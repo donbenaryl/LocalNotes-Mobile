@@ -171,6 +171,15 @@ export function SearchMap({
     return buildListMapMarkers(lists);
   }, [mode, lists, businesses, picks, people]);
 
+  // react-native-maps on iOS (Fabric interop) throws a native NSException in
+  // -[AIRMap insertReactSubview:atIndex:] when a live map's pin children are
+  // removed/reordered in one commit. Remounting the map whenever the pin set
+  // changes inserts pins at clean indexes into a fresh native view instead.
+  const markerSetKey = useMemo(
+    () => markers.map((marker) => marker.id).join("|"),
+    [markers],
+  );
+
   const region = useMemo(
     () => getSearchMapRegion(markers, fallbackCenter),
     [markers, fallbackCenter],
@@ -398,7 +407,7 @@ export function SearchMap({
       <>
         <View collapsable={false} style={hostStyle}>
           <MapView
-            key="search-map-fill"
+            key={`search-map-fill:${markerSetKey}`}
             ref={mapRef}
             style={mapViewStyle}
             initialRegion={region as Region}
@@ -427,7 +436,7 @@ export function SearchMap({
     <>
       <View collapsable={false} style={hostStyle}>
         <MapView
-          key="search-map"
+          key={`search-map:${markerSetKey}`}
           ref={mapRef}
           style={mapViewStyle}
           initialRegion={region as Region}

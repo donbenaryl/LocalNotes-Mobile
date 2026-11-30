@@ -26,14 +26,25 @@ export type SearchMapMarker =
 function hasValidCoordinates(
   location?: Location | null | { latitude?: number; longitude?: number },
 ): location is { latitude: number; longitude: number } {
+  // Apple Maps raises a native exception (uncatchable from JS) on out-of-range
+  // or non-finite coordinates, so reject them here.
   return (
     location != null &&
     typeof location.latitude === "number" &&
     typeof location.longitude === "number" &&
-    !Number.isNaN(location.latitude) &&
-    !Number.isNaN(location.longitude) &&
+    Number.isFinite(location.latitude) &&
+    Number.isFinite(location.longitude) &&
+    location.latitude >= -90 &&
+    location.latitude <= 90 &&
+    location.longitude >= -180 &&
+    location.longitude <= 180 &&
     !(location.latitude === 0 && location.longitude === 0)
   );
+}
+
+/** Same results must always yield the same pin order so native children don't churn. */
+function sortMarkersById<T extends { id: string }>(markers: T[]): T[] {
+  return markers.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 /** Match web MapPanel: collapse pins that share the same 6-decimal lat/lng. */
@@ -73,7 +84,7 @@ export function buildListMapMarkers(lists: ListItemDAO[]): SearchMapMarker[] {
     });
   }
 
-  return Array.from(grouped.values());
+  return sortMarkersById(Array.from(grouped.values()));
 }
 
 /** Place pins use the first branch with valid coordinates (web MapPanel). */
@@ -109,7 +120,7 @@ export function buildBusinessMapMarkers(
     });
   }
 
-  return Array.from(grouped.values());
+  return sortMarkersById(Array.from(grouped.values()));
 }
 
 function pickTitle(pick: ListItemPublic): string {
@@ -150,7 +161,7 @@ export function buildPickMapMarkers(picks: ListItemPublic[]): SearchMapMarker[] 
     });
   }
 
-  return Array.from(grouped.values());
+  return sortMarkersById(Array.from(grouped.values()));
 }
 
 function distanceKm(
@@ -239,7 +250,7 @@ export function buildPeopleMapMarkers(
     });
   }
 
-  return Array.from(grouped.values());
+  return sortMarkersById(Array.from(grouped.values()));
 }
 
 export type MapFallbackCenter = {
