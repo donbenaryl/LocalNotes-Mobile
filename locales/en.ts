@@ -1303,7 +1303,7 @@ const en = {
       },
       friends: {
         label: 'Friends only',
-        description: 'Only your followers can see this list',
+        description: 'Only people you follow who also follow you back can see this list',
       },
       private: {
         label: 'Private',
