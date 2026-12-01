@@ -3,6 +3,9 @@ import type {
   PrivacyPrefs,
 } from "@/components/PageComponents/Profile/AccountSettings/types";
 import type { UnifiedSearchPersonDAO } from "../search-api/type";
+import type { ListItemDAO, ListItemPublic } from "../list-api/types";
+import type { NoteDAO } from "../notes-api/types";
+import type { BusinessItemDAO } from "../business-api/types";
 
 export interface AccountLocationDTO {
   city: string;
@@ -477,4 +480,32 @@ export function mapPrivacyPrefsToDAO(
     dto.discoverable_by_phone = prefs.discoverableByPhone;
   }
   return dto;
+}
+
+export interface SharedRecipientDAO {
+  id: string;
+  name: string;
+  username?: string | null;
+  profile_image?: string | null;
+}
+
+export interface SharedProfileDAO {
+  id: string;
+  name: string;
+  username?: string | null;
+  profile_image?: string | null;
+}
+
+export interface SharedByMeEntry<T> {
+  entity: T;
+  shared_with: SharedRecipientDAO[];
+  shared_at: string;
+}
+
+export interface SharedByMeDAO {
+  lists: SharedByMeEntry<ListItemDAO>[];
+  picks: SharedByMeEntry<ListItemPublic>[];
+  offers: SharedByMeEntry<NoteDAO>[];
+  businesses: SharedByMeEntry<BusinessItemDAO>[];
+  profiles: SharedByMeEntry<SharedProfileDAO>[];
 }

@@ -1024,7 +1024,7 @@ const en = {
     tabs: {
       drafts: 'Drafts',
       saved: 'Saved',
-      sharedWithMe: 'Shared with me',
+      sharedWithMe: 'Shared',
     },
     drafts: {
       listDraftsHeading: 'List drafts',
@@ -1048,6 +1048,17 @@ const en = {
       emptyPicksDescription: 'Picks you bookmark from other people will show up here',
     },
     sharedWithMe: {
+      toggleWithMe: 'Shared With Me',
+      toggleWithOthers: 'Shared With Others',
+      emptyOthersTitle: "You haven't shared anything yet",
+      emptyOthersDescription: 'Lists, picks, offers, places and profiles you share with people will show up here',
+      sectionLists: 'Lists',
+      sectionPicks: 'Picks',
+      sectionOffers: 'Offers',
+      sectionBusinesses: 'Businesses',
+      sectionPeople: 'People',
+      sharedWithOne: 'Shared with {{name}}',
+      sharedWithMany: 'Shared with {{name}} and {{count}} more',
       collaborative: 'Collaborative',
       sharedWithMe: 'Shared with me',
       emptyTitle: 'Nothing shared yet',

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Ellipsis, Link2, MessageCircle, Search } from 'lucide-react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui/Modal';
@@ -119,6 +120,7 @@ export function ShareToUsersSheet({
   onShared,
 }: ShareToUsersSheetProps) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const { colorScheme } = useColorScheme();
   const searchIconColor = colorScheme === 'dark' ? '#F4F1EC' : '#1A1A1A';
   const meId = useAuthStore((s) => s.user?.id);
@@ -249,6 +251,7 @@ export function ShareToUsersSheet({
       setSendingIds((prev) => new Set(prev).add(user.id));
       try {
         await shareWithUsers(target, [user.id]);
+        void queryClient.invalidateQueries({ queryKey: ['shared-by-me'] });
         setSentIds((prev) => new Set(prev).add(user.id));
         toast.success(
           t('share.sentTo', { name: resolveUserLabels(user).primary }),
@@ -265,7 +268,7 @@ export function ShareToUsersSheet({
         });
       }
     },
-    [target, t, onShared],
+    [target, t, onShared, queryClient],
   );
 
   const handleSendSelected = useCallback(async () => {
@@ -276,6 +279,7 @@ export function ShareToUsersSheet({
         target,
         selectedUsers.map((u) => u.id),
       );
+      void queryClient.invalidateQueries({ queryKey: ['shared-by-me'] });
       toast.success(t('share.success'));
       setSelectedUsers([]);
       setSearchVisible(false);
@@ -288,7 +292,7 @@ export function ShareToUsersSheet({
     } finally {
       setIsSharing(false);
     }
-  }, [target, selectedUsers, isSharing, t, onShared, onClose]);
+  }, [target, selectedUsers, isSharing, t, onShared, onClose, queryClient]);
 
   const handleOpenSearch = useCallback(() => {
     setSearchOpen(true);

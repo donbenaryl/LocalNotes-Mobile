@@ -2,6 +2,7 @@ import { AppHttpService } from "..";
 import type { ViewTrackingDTO } from "../types";
 import type {
   profileItemDAO,
+  SharedByMeDAO,
   UserProfileData,
   topCreatorDAO,
   topCreatorItem,
@@ -114,6 +115,12 @@ class AccountService extends AppHttpService {
       method: "post",
       path: `/${userId}/share`,
       body: { user_ids: userIds },
+    });
+  }
+  async fetchSharedByMe() {
+    return await this.SendRequest<SharedByMeDAO>({
+      method: "get",
+      path: "/shared-by-me",
     });
   }
   async getNotification(dto:notificationDTO) {
