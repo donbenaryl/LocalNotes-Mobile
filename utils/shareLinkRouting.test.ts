@@ -32,6 +32,23 @@ describe('parseShareUrl', () => {
     expect(parseShareUrl('localnotes://list/abc')).toEqual({ kind: 'list', id: 'abc' });
   });
 
+  it('parses the custom scheme and bare paths used by the web hand-off', () => {
+    expect(parseShareUrl('localnotes://explore?pick_id=p1&origin=share_link')).toEqual({
+      kind: 'pick',
+      id: 'p1',
+    });
+    expect(parseShareUrl('localnotes://offers?id=n1')).toEqual({ kind: 'offer', id: 'n1' });
+    expect(parseShareUrl('/list/abc')).toEqual({ kind: 'list', id: 'abc' });
+    expect(parseShareUrl('/explore?pick_id=p1')).toEqual({ kind: 'pick', id: 'p1' });
+    expect(parseShareUrl('explore?pick_id=p1&origin=share_link')).toEqual({
+      kind: 'pick',
+      id: 'p1',
+    });
+    expect(parseShareUrl('list/abc')).toEqual({ kind: 'list', id: 'abc' });
+    expect(parseShareUrl('localnotes:///list/abc')).toEqual({ kind: 'list', id: 'abc' });
+    expect(parseShareUrl('/home/offers')).toBeNull();
+  });
+
   it('returns null for unknown hosts, paths, and missing ids', () => {
     expect(parseShareUrl('https://evil.com/list/abc')).toBeNull();
     expect(parseShareUrl('https://localnotesapp.com/list')).toBeNull();

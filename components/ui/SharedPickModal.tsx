@@ -23,6 +23,7 @@ export function SharedPickModal() {
     },
   });
 
+  console.log('[share-link] SharedPickModal', { pickId, hasData: Boolean(data), isError });
   const failed = Boolean(pickId) && (isError || data === null);
   useEffect(() => {
     if (!failed) return;

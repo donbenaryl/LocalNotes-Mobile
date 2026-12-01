@@ -7,8 +7,9 @@ import { buildOpenSharedPath, parseShareUrl } from '@/utils/shareLinkRouting';
  * https://localnotesapp.com/list/<id>) into in-app routes. Anything that is not a share link
  * is passed through untouched.
  */
-export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
+export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
   const target = parseShareUrl(path);
+  console.log('[share-link] redirectSystemPath', { path, initial, target });
   if (!target) return path;
 
   const { isAuthenticated, isSessionLocked } = useAuthStore.getState();

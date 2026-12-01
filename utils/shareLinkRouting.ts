@@ -12,6 +12,7 @@ export interface ShareLinkTarget {
 }
 
 const WEB_HOSTS = new Set(['localnotesapp.com', 'www.localnotesapp.com']);
+const WEB_ORIGIN = 'https://localnotesapp.com';
 const APP_SCHEME_PROTOCOL = 'localnotes:';
 
 /** Web path prefixes the OS should hand to the app (used by app.config.ts intent filters). */
@@ -23,6 +24,24 @@ export const SHARE_LINK_PATH_PREFIXES = [
   '/explore',
   '/smart-pick',
 ] as const;
+
+/**
+ * expo-router's `redirectSystemPath` can hand us a full URL, a path ("/list/abc") or even a path
+ * without the leading slash ("explore?pick_id=1"), so anything that is not an absolute URL is
+ * resolved against the web origin.
+ */
+function toUrl(input: string): URL | null {
+  try {
+    return new URL(input);
+  } catch {
+    // fall through to relative resolution
+  }
+  try {
+    return new URL(input.replace(/^\/+/, ''), `${WEB_ORIGIN}/`);
+  } catch {
+    return null;
+  }
+}
 
 function cleanId(value: string | null | undefined): string | null {
   const id = value?.trim();
@@ -42,12 +61,8 @@ export function parseShareUrl(rawUrl: string | null | undefined): ShareLinkTarge
   const input = rawUrl?.trim();
   if (!input) return null;
 
-  let url: URL;
-  try {
-    url = new URL(input);
-  } catch {
-    return null;
-  }
+  const url = toUrl(input);
+  if (!url) return null;
 
   const isWeb =
     (url.protocol === 'https:' || url.protocol === 'http:') && WEB_HOSTS.has(url.hostname);

@@ -152,7 +152,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       : 'com.localnotes.mobile',
     appleTeamId: '89352784N7',
     usesAppleSignIn: true,
-    ...(IS_DEV ? {} : { associatedDomains: [`applinks:${webAppHost}`] }),
+    ...(IS_DEV ? {} : { associatedDomains: [`applinks:${webAppHost}${process.env.ASSOCIATED_DOMAINS_DEV_MODE === '1' ? '?mode=developer' : ''}`] }),
     infoPlist: iosInfoPlist,
   },
   android: {

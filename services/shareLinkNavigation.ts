@@ -8,6 +8,7 @@ import type { ShareLinkTarget } from '@/utils/shareLinkRouting';
 
 /** Opens a parsed share target inside the app. Call only while authenticated. */
 export function openShareTarget(target: ShareLinkTarget): void {
+  console.log('[share-link] openShareTarget', target);
   const id = encodeURIComponent(target.id);
   switch (target.kind) {
     case 'profile':
@@ -37,5 +38,6 @@ export function openShareTarget(target: ShareLinkTarget): void {
 /** Opens a link that was held while the user was signed out, if there is one. */
 export function consumePendingShareLink(): void {
   const target = usePendingShareLinkStore.getState().take();
+  console.log('[share-link] consumePending', target);
   if (target) openShareTarget(target);
 }

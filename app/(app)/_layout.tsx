@@ -6,6 +6,7 @@ import { SharedPickModal } from '@/components/ui/SharedPickModal';
 import { consumePendingShareLink } from '@/services/shareLinkNavigation';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { usePendingShareLinkStore } from '../../stores/usePendingShareLinkStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useListDetailModalStore } from '../../stores/useListDetailModalStore';
 import { useOfferDetailModalStore } from '../../stores/useOfferDetailModalStore';
@@ -50,9 +51,10 @@ export default function AppLayout() {
   }, [isAuthenticated, isSessionLocked, user]);
 
   const isReady = isAuthenticated && !isSessionLocked && !isHydrating;
+  const pendingShareLink = usePendingShareLinkStore((s) => s.pending);
   useEffect(() => {
-    if (isReady) consumePendingShareLink();
-  }, [isReady]);
+    if (isReady && pendingShareLink) consumePendingShareLink();
+  }, [isReady, pendingShareLink]);
 
   if (isSessionLocked) {
     return <Redirect href="/sign-in" />;
