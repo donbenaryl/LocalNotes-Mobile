@@ -1,3 +1,4 @@
+import type { DisplaySocialNetwork } from "@/utils/socialLinks";
 import type { RNFile, ViewOrigin } from "../types";
 
 export type BusinessLocation = {
@@ -74,6 +75,8 @@ export type BusinessItemDAO = {
   owner_account_id?: string | null;
   /** Answers to the business type's requirements, keyed by requirement key. */
   profile_details?: ProfileDetails;
+  /** Social profile URLs for the whole business (not per branch), keyed by network. */
+  social_links?: Partial<Record<DisplaySocialNetwork, string>>;
 };
 
 export type ProfileDetails = Record<string, string>;
@@ -111,6 +114,8 @@ export interface UpdateBusinessDTO {
   bio?: string;
   /** Merged server-side; an empty string clears that key. */
   profile_details?: ProfileDetails;
+  /** Replaces the stored links; empty values are dropped. */
+  social_links?: Partial<Record<DisplaySocialNetwork, string>>;
 }
 
 export type BusinessTypeRequirementDAO = {

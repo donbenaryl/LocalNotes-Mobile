@@ -10,6 +10,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { ImageFullScreen } from '@/components/ui/ImageFullScreen';
 import { BusinessHomeRow } from '@/components/PageComponents/Profile/BusinessHomeRow';
 import { FeaturedInCard } from '@/components/PageComponents/Profile/FeaturedInCard';
+import { SocialLinksRow } from '@/components/PageComponents/Profile/SocialLinksRow';
 import { FollowersFollowingModal } from '@/components/PageComponents/Profile/FollowersFollowingModal';
 import { useBusinessOwnerProfileInsights } from '@/hooks/useBusinessOwnerProfileInsights';
 import type { FollowListTab } from '@/hooks/useFollowList';
@@ -344,6 +345,8 @@ function BusinessProfileInfo({
 
         {business.bio ? <ExpandableBio bio={business.bio} /> : null}
 
+        <SocialLinksRow links={business.social_links ?? {}} className="mt-3" />
+
         {locationLabel ? (
           <View className="mt-2 flex-row items-center gap-1.5">
             <MapPin size={12} color={mutedIconColor} />
@@ -521,6 +524,18 @@ function UserProfileInfo({
             </Text>
           </Text>
         ) : null}
+
+        <SocialLinksRow
+          links={{
+            instagram: profile.url_instagram,
+            tiktok: profile.url_tiktok,
+            x: profile.url_x,
+            youtube: profile.url_youtube,
+            facebook: profile.url_facebook,
+            linkedin: profile.url_linkedin,
+          }}
+          className="mt-3"
+        />
 
         {showBusinessSections ? (
           <>

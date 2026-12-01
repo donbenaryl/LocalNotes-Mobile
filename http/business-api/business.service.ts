@@ -127,6 +127,9 @@ class BusinessService extends AppHttpService{
         if (dto.profile_details !== undefined) {
           formData.append("profile_details", JSON.stringify(dto.profile_details));
         }
+        if (dto.social_links !== undefined) {
+          formData.append("social_links", JSON.stringify(dto.social_links));
+        }
         return await this.SendRequest<BusinessItemDAO, FormData>({
             method:"patch",
             path:"/update-business",

@@ -8,13 +8,19 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 import { TextInput } from "@/components/ui/TextInput";
 import { InputHint } from "@/components/ui/InputHint";
+import { FieldLabel } from "@/components/ui/FieldLabel";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { Modal } from "@/components/ui/Modal";
 import {
   ImageUploadField,
   type UploadedImageFile,
 } from "@/components/ui/ImageUploadField";
+import { SocialLinkInputs } from "@/components/PageComponents/Profile/SocialLinkInputs";
 import { cn } from "@/utils/cn";
+import {
+  DISPLAY_SOCIAL_NETWORKS,
+  type BusinessSocialValues,
+} from "@/utils/socialLinks";
 import type {
   BusinessLocation,
   BusinessTypeRequirementDAO,
@@ -43,6 +49,8 @@ export type BusinessProfileFormValues = {
   contactEmail: string;
   phoneNumber: string;
   businessWebsite: string;
+  /** Business-wide social links. When omitted, the social section is hidden. */
+  socialLinks?: BusinessSocialValues;
   logoUrl: string | null;
   logoFiles: UploadedImageFile[];
   logoDeleted: boolean;
@@ -365,6 +373,26 @@ export function BusinessProfileFields({
           autoCapitalize="none"
           editable={editable}
         />
+
+        {values.socialLinks ? (
+          <View className="gap-4">
+            <FieldLabel label={t("editProfile.business.socialLinks")} />
+            <Text className="-mt-2 font-geist text-xs text-gray-500 dark:text-dk-muted">
+              {t("editProfile.business.socialLinksHelper")}
+            </Text>
+            <SocialLinkInputs
+              networks={DISPLAY_SOCIAL_NETWORKS}
+              values={values.socialLinks}
+              onChange={(network, value) =>
+                patch("socialLinks", {
+                  ...(values.socialLinks as BusinessSocialValues),
+                  [network]: value,
+                })
+              }
+              editable={editable}
+            />
+          </View>
+        ) : null}
 
         <ImageUploadField
           label={t("editProfile.business.logo")}

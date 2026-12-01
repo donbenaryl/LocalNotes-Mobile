@@ -47,6 +47,9 @@ export interface profileItemDAO {
   url_linkedin?: string | null;
   url_facebook?: string | null;
   url_instagram?: string | null;
+  url_tiktok?: string | null;
+  url_x?: string | null;
+  url_youtube?: string | null;
   show_saved_lists?: boolean;
   show_saved_list?: boolean;
   show_contributed_lists?: boolean;
@@ -148,6 +151,9 @@ export interface updateAccountDTO {
   url_linkedin?: string | null;
   url_facebook?: string | null;
   url_instagram?: string | null;
+  url_tiktok?: string | null;
+  url_x?: string | null;
+  url_youtube?: string | null;
   show_saved_lists?: boolean;
   show_contributed_lists?: boolean;
   show_shared_with_me?: boolean;

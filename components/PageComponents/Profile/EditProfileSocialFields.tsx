@@ -1,18 +1,13 @@
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { TextInput } from "@/components/ui/TextInput";
+import { SocialLinkInputs } from "@/components/PageComponents/Profile/SocialLinkInputs";
+import { SOCIAL_NETWORKS, type SocialNetwork, type SocialValues } from "@/utils/socialLinks";
 
-const PLACEHOLDER_COLOR = "#6B7280";
-
-export interface EditProfileSocialValues {
-  urlLinkedin: string;
-  urlFacebook: string;
-  urlInstagram: string;
-}
+export type EditProfileSocialValues = SocialValues;
 
 interface EditProfileSocialFieldsProps {
   values: EditProfileSocialValues;
-  onChange: (key: keyof EditProfileSocialValues, value: string) => void;
+  onChange: (key: SocialNetwork, value: string) => void;
   editable: boolean;
 }
 
@@ -23,48 +18,17 @@ export function EditProfileSocialFields({
 }: EditProfileSocialFieldsProps) {
   const { t } = useTranslation();
 
-  const fields: {
-    key: keyof EditProfileSocialValues;
-    label: string;
-    placeholder: string;
-  }[] = [
-    {
-      key: "urlLinkedin",
-      label: t("editProfile.social.linkedin"),
-      placeholder: "https://linkedin.com/in/username",
-    },
-    {
-      key: "urlFacebook",
-      label: t("editProfile.social.facebook"),
-      placeholder: "https://facebook.com/username",
-    },
-    {
-      key: "urlInstagram",
-      label: t("editProfile.social.instagram"),
-      placeholder: "https://instagram.com/username",
-    },
-  ];
-
   return (
     <View className="px-6 gap-4 py-4">
       <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
         {t("editProfile.social.helper")}
       </Text>
-      {fields.map((field, index) => (
-        <TextInput
-          key={field.key}
-          label={field.label}
-          value={values[field.key]}
-          onChangeText={(value) => onChange(field.key, value)}
-          placeholder={field.placeholder}
-          placeholderTextColor={PLACEHOLDER_COLOR}
-          keyboardType="url"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType={index === fields.length - 1 ? "done" : "next"}
-          editable={editable}
-        />
-      ))}
+      <SocialLinkInputs
+        networks={SOCIAL_NETWORKS}
+        values={values}
+        onChange={onChange}
+        editable={editable}
+      />
     </View>
   );
 }

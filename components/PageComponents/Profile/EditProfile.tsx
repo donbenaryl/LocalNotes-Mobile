@@ -59,6 +59,18 @@ import {
 import { useBusinessTypes } from "@/hooks/useBusinessTypes";
 import { useUpdateBranchHours } from "@/hooks/useUpdateBranchHours";
 import { findBusinessType } from "@/utils/businessTypes";
+import {
+  DISPLAY_SOCIAL_NETWORKS,
+  EMPTY_BUSINESS_SOCIAL_VALUES,
+  EMPTY_SOCIAL_VALUES,
+  SOCIAL_NETWORKS,
+  getSocialNetworkConfig,
+  isValidSocialUrl,
+  normalizeSocialUrl,
+  type BusinessSocialValues,
+  type DisplaySocialNetwork,
+  type SocialNetwork,
+} from "@/utils/socialLinks";
 
 const BIO_MAX_LENGTH = 160;
 const EDIT_PROFILE_FOOTER_OFFSET = 120;
@@ -73,6 +85,7 @@ const EMPTY_BUSINESS_FORM: BusinessProfileFormValues = {
   contactEmail: "",
   phoneNumber: "",
   businessWebsite: "",
+  socialLinks: EMPTY_BUSINESS_SOCIAL_VALUES,
   logoUrl: null,
   logoFiles: [],
   logoDeleted: false,
@@ -87,11 +100,28 @@ const EMPTY_PERSONAL: EditProfilePersonalValues = {
   bio: "",
 };
 
-const EMPTY_SOCIAL: EditProfileSocialValues = {
-  urlLinkedin: "",
-  urlFacebook: "",
-  urlInstagram: "",
+const EMPTY_SOCIAL: EditProfileSocialValues = EMPTY_SOCIAL_VALUES;
+
+type ProfileSocialField =
+  | "url_instagram"
+  | "url_tiktok"
+  | "url_x"
+  | "url_youtube"
+  | "url_facebook"
+  | "url_linkedin";
+
+const PROFILE_SOCIAL_FIELDS: Record<SocialNetwork, ProfileSocialField> = {
+  instagram: "url_instagram",
+  tiktok: "url_tiktok",
+  x: "url_x",
+  youtube: "url_youtube",
+  facebook: "url_facebook",
+  linkedin: "url_linkedin",
 };
+
+function socialLinksFromBusiness(info: BusinessItemDAO): BusinessSocialValues {
+  return { ...EMPTY_BUSINESS_SOCIAL_VALUES, ...(info.social_links ?? {}) };
+}
 
 function personalFromProfile(profile: profileItemDAO): EditProfilePersonalValues {
   return {
@@ -104,11 +134,12 @@ function personalFromProfile(profile: profileItemDAO): EditProfilePersonalValues
 }
 
 function socialFromProfile(profile: profileItemDAO): EditProfileSocialValues {
-  return {
-    urlLinkedin: profile.url_linkedin ?? "",
-    urlFacebook: profile.url_facebook ?? "",
-    urlInstagram: profile.url_instagram ?? "",
-  };
+  const values = { ...EMPTY_SOCIAL_VALUES };
+  for (const { key } of SOCIAL_NETWORKS) {
+    const raw = profile[PROFILE_SOCIAL_FIELDS[key]];
+    values[key] = typeof raw === "string" ? raw : "";
+  }
+  return values;
 }
 
 export default function EditProfile() {
@@ -212,7 +243,7 @@ export default function EditProfile() {
   );
 
   const updateSocial = useCallback(
-    (key: keyof EditProfileSocialValues, value: string) => {
+    (key: SocialNetwork, value: string) => {
       setSocial((prev) => ({ ...prev, [key]: value }));
     },
     [],
@@ -241,6 +272,7 @@ export default function EditProfile() {
       contactEmail: info.contact_email ?? "",
       phoneNumber: info.phone_number ?? "",
       businessWebsite: info.website ?? "",
+      socialLinks: socialLinksFromBusiness(info),
       logoUrl: info.logo || null,
       logoFiles: [],
       logoDeleted: false,
@@ -264,10 +296,22 @@ export default function EditProfile() {
       (profile?.username ?? "").trim().toLowerCase() ||
     personal.bio.trim() !== (profile?.bio ?? "").trim();
 
-  const isSocialDirty =
-    social.urlLinkedin.trim() !== (profile?.url_linkedin ?? "").trim() ||
-    social.urlFacebook.trim() !== (profile?.url_facebook ?? "").trim() ||
-    social.urlInstagram.trim() !== (profile?.url_instagram ?? "").trim();
+  const isSocialDirty = profile
+    ? SOCIAL_NETWORKS.some(({ key }) => {
+        const saved = profile[PROFILE_SOCIAL_FIELDS[key]];
+        return social[key].trim() !== (typeof saved === "string" ? saved : "").trim();
+      })
+    : false;
+
+  const isBusinessSocialDirty =
+    !!businessInfo &&
+    DISPLAY_SOCIAL_NETWORKS.some(({ key }) => {
+      const k = key as DisplaySocialNetwork;
+      return (
+        (businessForm.socialLinks?.[k] ?? "").trim() !==
+        (businessInfo.social_links?.[k] ?? "").trim()
+      );
+    });
 
   const typeRequirements = useMemo(
     () => findBusinessType(businessTypes, businessForm.businessType)?.requirements ?? [],
@@ -286,6 +330,7 @@ export default function EditProfile() {
     isBusiness &&
     !!businessInfo &&
     (isProfileDetailsDirty ||
+      isBusinessSocialDirty ||
       businessForm.businessName.trim() !== (businessInfo.name ?? "").trim() ||
       businessForm.businessType.trim() !==
         (businessInfo.business_type ?? "").trim() ||
@@ -451,33 +496,16 @@ export default function EditProfile() {
   }
 
   async function saveSocial() {
-    const linkedinVal = social.urlLinkedin.trim();
-    if (
-      linkedinVal &&
-      !linkedinVal.match(/^https?:\/\/(www\.)?linkedin\.com\//)
-    ) {
-      throw new Error(t("editProfile.validation.linkedinInvalid"));
-    }
-    const facebookVal = social.urlFacebook.trim();
-    if (
-      facebookVal &&
-      !facebookVal.match(/^https?:\/\/(www\.)?facebook\.com\//)
-    ) {
-      throw new Error(t("editProfile.validation.facebookInvalid"));
-    }
-    const instagramVal = social.urlInstagram.trim();
-    if (
-      instagramVal &&
-      !instagramVal.match(/^https?:\/\/(www\.)?instagram\.com\//)
-    ) {
-      throw new Error(t("editProfile.validation.instagramInvalid"));
+    const dto: updateAccountDTO = {};
+    for (const { key, errorKey } of SOCIAL_NETWORKS) {
+      const raw = social[key].trim();
+      if (raw && !isValidSocialUrl(key, raw)) {
+        throw new Error(t(errorKey));
+      }
+      dto[PROFILE_SOCIAL_FIELDS[key]] = raw ? normalizeSocialUrl(raw) : null;
     }
 
-    const res = await accountService.updateAccount({
-      url_linkedin: linkedinVal || null,
-      url_facebook: facebookVal || null,
-      url_instagram: instagramVal || null,
-    });
+    const res = await accountService.updateAccount(dto);
     if (res.error) {
       throw new Error(res.error.message ?? t("editProfile.saveFailed"));
     }
@@ -499,6 +527,17 @@ export default function EditProfile() {
     const websiteVal = businessForm.businessWebsite.trim();
     if (websiteVal && !/^https?:\/\/.+/i.test(websiteVal)) {
       throw new Error(t("editProfile.business.websiteInvalid"));
+    }
+
+    const socialLinks: Partial<Record<DisplaySocialNetwork, string>> = {};
+    for (const { key, errorKey } of DISPLAY_SOCIAL_NETWORKS) {
+      const k = key as DisplaySocialNetwork;
+      const raw = (businessForm.socialLinks?.[k] ?? "").trim();
+      if (!raw) continue;
+      if (!isValidSocialUrl(key, raw)) {
+        throw new Error(t(errorKey));
+      }
+      socialLinks[k] = normalizeSocialUrl(raw);
     }
 
     if (businessForm.logoDeleted && !businessForm.logoFiles[0]) {
@@ -526,6 +565,7 @@ export default function EditProfile() {
       contact_email: businessForm.contactEmail.trim(),
       phone_number: businessForm.phoneNumber.trim(),
       website: websiteVal,
+      social_links: socialLinks,
       ...(typeRequirements.length > 0 && {
         profile_details: Object.fromEntries(
           typeRequirements.map(({ key }) => [key, (profileDetails[key] ?? "").trim()]),
@@ -699,12 +739,8 @@ export default function EditProfile() {
     ? [homeLocation.city, homeLocation.region].filter(Boolean).join(", ")
     : undefined;
 
-  const socialSummary = [
-    social.urlLinkedin.trim() ? t("editProfile.social.linkedin") : null,
-    social.urlFacebook.trim() ? t("editProfile.social.facebook") : null,
-    social.urlInstagram.trim() ? t("editProfile.social.instagram") : null,
-  ]
-    .filter(Boolean)
+  const socialSummary = SOCIAL_NETWORKS.filter(({ key }) => social[key].trim())
+    .map(({ key }) => t(getSocialNetworkConfig(key).labelKey))
     .join(", ");
 
   const isSaveDisabled =

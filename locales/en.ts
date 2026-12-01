@@ -2856,10 +2856,13 @@ const en = {
     },
     social: {
       title: 'Social links',
-      helper: 'Shown on your profile so people can find you elsewhere.',
+      helper: 'Add links to your social profiles. Valid links show as icons on your profile.',
       linkedin: 'LinkedIn',
       facebook: 'Facebook',
       instagram: 'Instagram',
+      tiktok: 'TikTok',
+      x: 'X',
+      youtube: 'YouTube',
     },
     businessEditor: {
       title: 'Business profile',
@@ -2872,6 +2875,9 @@ const en = {
       linkedinInvalid: 'LinkedIn URL must start with https://linkedin.com/in/username.',
       facebookInvalid: 'Facebook URL must start with https://facebook.com/username.',
       instagramInvalid: 'Instagram URL must start with https://instagram.com/username.',
+      tiktokInvalid: 'TikTok URL must start with https://tiktok.com/@username.',
+      xInvalid: 'X URL must start with https://x.com/username.',
+      youtubeInvalid: 'YouTube URL must start with https://youtube.com/@channel.',
     },
     business: {
       section: 'Business information',
@@ -2887,6 +2893,8 @@ const en = {
       phonePlaceholder: '+1 (555) 123-4567',
       website: 'Website',
       websitePlaceholder: 'https://example.com',
+      socialLinks: 'Social links',
+      socialLinksHelper: 'Shown once on your business profile, not per location.',
       logo: 'Business logo',
       logoHelper: 'PNG or JPG up to 5MB',
       hoursSection: 'Opening hours',
