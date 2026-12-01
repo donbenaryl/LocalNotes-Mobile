@@ -2,6 +2,8 @@ import { Redirect, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { OfferDetailsMain } from '@/components/PageComponents/Offers/OfferDetailsMain';
 import { ListDetailModal } from '@/components/ui/ListDetailModal';
+import { SharedPickModal } from '@/components/ui/SharedPickModal';
+import { consumePendingShareLink } from '@/services/shareLinkNavigation';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -47,6 +49,11 @@ export default function AppLayout() {
     };
   }, [isAuthenticated, isSessionLocked, user]);
 
+  const isReady = isAuthenticated && !isSessionLocked && !isHydrating;
+  useEffect(() => {
+    if (isReady) consumePendingShareLink();
+  }, [isReady]);
+
   if (isSessionLocked) {
     return <Redirect href="/sign-in" />;
   }
@@ -73,6 +80,7 @@ export default function AppLayout() {
         onClose={closeListModal}
         viewOrigin={listModalViewOrigin ?? undefined}
       />
+      <SharedPickModal />
       <OfferDetailsMain
         visible={Boolean(offerModalId)}
         noteId={offerModalId ?? undefined}

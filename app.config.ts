@@ -129,7 +129,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: IS_DEV ? 'LocalNotes (Dev)' : 'LocalNotes',
   slug: IS_DEV ? 'LocalNotesMobile-dev' : 'LocalNotesMobile',
   owner: 'akaxcile99',
-  version: '1.0.8',
+  version: '1.0.9',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
@@ -150,7 +150,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: IS_DEV
       ? 'com.localnotes.mobile.dev'
       : 'com.localnotes.mobile',
+    appleTeamId: '89352784N7',
     usesAppleSignIn: true,
+    ...(IS_DEV ? {} : { associatedDomains: [`applinks:${webAppHost}`] }),
     infoPlist: iosInfoPlist,
   },
   android: {
@@ -161,6 +163,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     package: IS_DEV ? 'com.localnotes.mobile.dev' : 'com.localnotes.mobile',
     edgeToEdgeEnabled: true,
+    ...(IS_DEV
+      ? {}
+      : {
+          intentFilters: [
+            {
+              action: 'VIEW',
+              autoVerify: true,
+              data: SHARE_LINK_PATH_PREFIXES.map((pathPrefix) => ({
+                scheme: 'https',
+                host: webAppHost,
+                pathPrefix,
+              })),
+              category: ['BROWSABLE', 'DEFAULT'],
+            },
+          ],
+        }),
     predictiveBackGestureEnabled: false,
     config: {
       googleMaps: {

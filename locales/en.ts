@@ -1,6 +1,8 @@
 const en = {
   common: {
     goBack: 'Go back',
+    sharedLinkUnavailable: "We couldn't open that link in the app.",
+    openOnWeb: 'Open on web',
     continue: 'Continue',
     cancel: 'Cancel',
     close: 'Close',
