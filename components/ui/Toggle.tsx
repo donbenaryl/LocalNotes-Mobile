@@ -113,14 +113,16 @@ export function SwitchToggle({
       accessibilityState={{ checked: value, disabled }}
       className={cn(
         "h-[26px] w-[44px] justify-center rounded-full p-0.5 cursor-pointer",
-        value ? "bg-brand/30" : "bg-gray-200 dark:bg-dk-elevated",
+        value
+          ? "bg-brand/30 dark:bg-dk-accent/50"
+          : "bg-gray-200 dark:bg-dk-select",
         disabled ? "opacity-50" : "",
         className,
       )}
     >
       <View
         className={cn(
-          "h-[22px] w-[22px] rounded-full bg-brand",
+          "h-[22px] w-[22px] rounded-full bg-brand dark:bg-dk-text",
           value ? "self-end" : "self-start",
         )}
         style={THUMB_SHADOW}
