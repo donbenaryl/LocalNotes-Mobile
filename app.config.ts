@@ -52,6 +52,14 @@ const plugins: ExpoConfig['plugins'] = [
       android: {
         enableMinifyInReleaseBuilds: true,
         enableShrinkResourcesInReleaseBuilds: true,
+        // Android 11+ package visibility: lets Linking.openURL resolve social apps.
+        manifestQueries: {
+          package: [
+            'com.whatsapp',
+            'com.facebook.orca',
+            'com.instagram.android',
+          ],
+        },
       },
     },
   ],
@@ -114,6 +122,12 @@ const iosInfoPlist: NonNullable<ExpoConfig['ios']>['infoPlist'] = {
   NSCameraUsageDescription: CAMERA_USAGE,
   NSFaceIDUsageDescription: FACE_ID_USAGE,
   NSContactsUsageDescription: CONTACTS_USAGE,
+  // Required for Linking.canOpenURL / reliable openURL to social share targets.
+  LSApplicationQueriesSchemes: [
+    'whatsapp',
+    'fb-messenger',
+    'instagram',
+  ],
 };
 
 if (IS_DEV) {
