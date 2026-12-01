@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { TextInput } from '@/components/ui/TextInput';
+import { UserRadioRow } from '@/components/ui/share/UserRadioRow';
 import accountService from '@/http/account-api/account.services';
 import type { searchUserDAO } from '@/http/account-api/types';
 import { resolveImageUrl } from '@/utils/httpHelpers';
@@ -37,6 +38,11 @@ interface UserSearchInputProps {
   selectedClassName?: string;
   /** Optional preview of the content being shared. */
   shareInfo?: ShareInfo | null;
+  /**
+   * `chips` (default): "+" result rows, picked users become removable chips.
+   * `radio`: one list of radio rows; selected users stay pinned on top across searches.
+   */
+  selectionVariant?: 'chips' | 'radio';
 }
 
 export function UserSearchInput({
@@ -49,7 +55,9 @@ export function UserSearchInput({
   resultsClassName = 'max-h-40',
   selectedClassName,
   shareInfo,
+  selectionVariant = 'chips',
 }: UserSearchInputProps) {
+  const isRadio = selectionVariant === 'radio';
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
   const iconColor = colorScheme === 'dark' ? '#FFFFFF' : '#1A1714';
@@ -96,10 +104,25 @@ export function UserSearchInput({
     [results, selectedUsers],
   );
 
+  // Radio mode: selected users pinned first, then results not already selected.
+  const radioRows = useMemo(() => {
+    if (!isRadio) return [];
+    const selectedIds = new Set(selectedUsers.map((u) => u.id));
+    return [...selectedUsers, ...results.filter((u) => !selectedIds.has(u.id))];
+  }, [isRadio, selectedUsers, results]);
+
   const handleSelect = (user: searchUserDAO) => {
     onAddUser(user);
     setQuery('');
     setShowResults(false);
+  };
+
+  const handleToggle = (user: searchUserDAO) => {
+    if (selectedUsers.some((s) => s.id === user.id)) {
+      onRemoveUser(user.id);
+    } else {
+      onAddUser(user);
+    }
   };
 
   const resolvedShareImage = resolveImageUrl(shareInfo?.imageUrl ?? undefined);
@@ -160,7 +183,25 @@ export function UserSearchInput({
         <ActivityIndicator size="small" color="#1A1714" />
       ) : null}
 
-      {showResults && availableResults.length > 0 ? (
+      {isRadio && radioRows.length > 0 ? (
+        <ScrollView
+          className={resultsClassName}
+          style={{ flexShrink: 1 }}
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+        >
+          {radioRows.map((user) => (
+            <UserRadioRow
+              key={user.id}
+              user={user}
+              selected={selectedUsers.some((s) => s.id === user.id)}
+              onToggle={() => handleToggle(user)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {!isRadio && showResults && availableResults.length > 0 ? (
         <ScrollView
           className={resultsClassName}
           style={{ flexShrink: 1 }}
@@ -191,7 +232,7 @@ export function UserSearchInput({
         </ScrollView>
       ) : null}
 
-      {selectedUsers.length > 0 ? (
+      {!isRadio && selectedUsers.length > 0 ? (
         <View className="gap-2" style={{ flexShrink: 1, minHeight: 0 }}>
           {showSelectedLabel ? (
             <Text className="font-geist-medium text-sm text-ink dark:text-dk-text">

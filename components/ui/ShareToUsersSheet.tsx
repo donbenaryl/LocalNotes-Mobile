@@ -1,26 +1,48 @@
-import { useCallback, useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
-import { ChevronRight, Send } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { Ellipsis, Link2, MessageCircle, Search } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
-import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
 import { Modal } from '@/components/ui/Modal';
 import { toast } from '@/components/ui/Toast';
+import type { ShareInfo } from '@/components/ui/UserSearchInput';
 import {
-  UserSearchInput,
-  type ShareInfo,
-} from '@/components/ui/UserSearchInput';
+  ShareAppsRow,
+  type ShareAppItem,
+} from '@/components/ui/share/ShareAppsRow';
+import {
+  FacebookGlyph,
+  InstagramGlyph,
+  MessengerGlyph,
+  SHARE_BRAND_COLORS,
+  WhatsAppGlyph,
+  XGlyph,
+} from '@/components/ui/share/ShareBrandIcons';
+import { ShareSearchSheet } from '@/components/ui/share/ShareSearchSheet';
+import { ShareUserRow } from '@/components/ui/share/ShareUserRow';
 import accountService from '@/http/account-api/account.services';
 import type { searchUserDAO } from '@/http/account-api/types';
 import businessService from '@/http/business-api/business.service';
 import { getWebAppUrl } from '@/http/environment.config';
 import listService from '@/http/list-api/list.service';
 import notesService from '@/http/notes-api/notes.service';
+import { useShareRecipients } from '@/hooks/useShareRecipients';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { inviteFriends } from '@/utils/inviteFriends';
+import {
+  buildShareAppUrl,
+  INSTALL_CHECK_URLS,
+  type ShareAppKey,
+} from '@/utils/shareApps';
+import { resolveUserLabels } from '@/utils/userDisplayName';
 
-const SHEET_MAX_HEIGHT_RATIO = 0.9;
-const NATIVE_SHARE_ICON_SIZE = 22;
-const NATIVE_SHARE_ICON_COLOR = '#FFFFFF';
-const NATIVE_SHARE_ICON_BG = '#1A1A1A';
+/** iOS can't present a second RN Modal until the first has finished dismissing. */
+const MODAL_HANDOFF_DELAY_MS = 350;
+const ICON_COLOR = '#FFFFFF';
+const COPY_LINK_BG = '#3B82F6';
+const SMS_BG = '#34C759';
+const MORE_BG = '#4B93F5';
 
 export type ShareToUsersTarget =
   | { kind: 'list'; listId: string }
@@ -57,6 +79,37 @@ function buildNativeShareUrl(target: ShareToUsersTarget | null): string | null {
   }
 }
 
+async function shareWithUsers(
+  target: ShareToUsersTarget,
+  userIds: string[],
+): Promise<void> {
+  let response;
+  switch (target.kind) {
+    case 'list':
+      response = await listService.shareList(target.listId, {
+        user_ids: userIds,
+        medium: 'in_app',
+      });
+      break;
+    case 'profile':
+      response = await accountService.shareProfile(target.userId, userIds);
+      break;
+    case 'business':
+      response = await businessService.shareBusiness(target.businessId, userIds);
+      break;
+    case 'pick':
+      response = await listService.shareListItem(target.itemId, userIds);
+      break;
+    case 'offer':
+      response = await notesService.shareNote(target.noteId, userIds);
+      break;
+  }
+
+  if (response.error) {
+    throw new Error(response.error.message ?? 'Share failed');
+  }
+}
+
 export function ShareToUsersSheet({
   visible,
   onClose,
@@ -67,15 +120,60 @@ export function ShareToUsersSheet({
 }: ShareToUsersSheetProps) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
-  const chevronColor = colorScheme === 'dark' ? '#A79E92' : '#6C727F';
+  const searchIconColor = colorScheme === 'dark' ? '#F4F1EC' : '#1A1A1A';
+  const meId = useAuthStore((s) => s.user?.id);
+  const { recipients } = useShareRecipients(visible);
+
   const [selectedUsers, setSelectedUsers] = useState<searchUserDAO[]>([]);
   const [isSharing, setIsSharing] = useState(false);
+  const [sentIds, setSentIds] = useState<ReadonlySet<string>>(new Set());
+  const [sendingIds, setSendingIds] = useState<ReadonlySet<string>>(new Set());
+  // `searchOpen` hides the main sheet; `searchVisible` shows the search sheet after the handoff.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchVisible, setSearchVisible] = useState(false);
+  const handoffTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (handoffTimerRef.current) clearTimeout(handoffTimerRef.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!visible) {
+      setSentIds(new Set());
+      setSendingIds(new Set());
+    }
+  }, [visible]);
+
+  const nativeShareUrl = useMemo(() => buildNativeShareUrl(target), [target]);
+
+  const shareMessage = useMemo(() => {
+    const shareTitle = shareInfo?.title?.trim() || '';
+    if (nativeShareUrl) {
+      return shareTitle
+        ? t('share.nativeMessage', { title: shareTitle, url: nativeShareUrl })
+        : t('share.nativeMessageUrlOnly', { url: nativeShareUrl });
+    }
+    return shareTitle
+      ? t('share.nativeMessageTitleOnly', { title: shareTitle })
+      : t('home.following.findFriends.inviteMessageNoUrl');
+  }, [nativeShareUrl, shareInfo?.title, t]);
 
   const handleClose = useCallback(() => {
     if (isSharing) return;
     setSelectedUsers([]);
     onClose();
   }, [isSharing, onClose]);
+
+  const recordLinkShare = useCallback(() => {
+    if (target?.kind === 'list') {
+      void listService
+        .shareList(target.listId, { medium: 'link' })
+        .catch(() => undefined);
+    }
+  }, [target]);
 
   const handleAddUser = useCallback((user: searchUserDAO) => {
     setSelectedUsers((prev) =>
@@ -89,68 +187,99 @@ export function ShareToUsersSheet({
 
   const handleNativeShare = useCallback(async () => {
     if (isSharing) return;
-
-    const url = buildNativeShareUrl(target);
-    const shareTitle = shareInfo?.title?.trim() || '';
-    const message = url
-      ? shareTitle
-        ? t('share.nativeMessage', { title: shareTitle, url })
-        : t('share.nativeMessageUrlOnly', { url })
-      : shareTitle
-        ? t('share.nativeMessageTitleOnly', { title: shareTitle })
-        : t('home.following.findFriends.inviteMessageNoUrl');
-
     try {
-      const result = await Share.share({ message });
+      const result = await Share.share({ message: shareMessage });
       if (result.action !== Share.sharedAction) return;
 
-      if (target?.kind === 'list') {
-        void listService
-          .shareList(target.listId, { medium: 'link' })
-          .catch(() => undefined);
-      }
-
+      recordLinkShare();
       setSelectedUsers([]);
       onShared?.();
       onClose();
     } catch {
       // User dismissed or share unavailable — match invite-friends quiet handling.
     }
-  }, [isSharing, target, shareInfo?.title, t, onShared, onClose]);
+  }, [isSharing, shareMessage, recordLinkShare, onShared, onClose]);
 
-  const handleShare = useCallback(async () => {
+  const handleCopyLink = useCallback(async () => {
+    try {
+      await Clipboard.setStringAsync(nativeShareUrl ?? shareMessage);
+      toast.success(t('share.linkCopied'));
+    } catch {
+      toast.error(t('share.error'));
+    }
+  }, [nativeShareUrl, shareMessage, t]);
+
+  const handleAppPress = useCallback(
+    async (app: ShareAppKey) => {
+      const link = buildShareAppUrl(app, {
+        message: shareMessage,
+        url: nativeShareUrl,
+        platform: Platform.OS,
+      });
+      if (!link) {
+        await handleNativeShare();
+        return;
+      }
+
+      // Custom-scheme apps: skip straight to the system share sheet when not installed.
+      const probeUrl = INSTALL_CHECK_URLS[app];
+      if (probeUrl) {
+        const installed = await Linking.canOpenURL(probeUrl).catch(() => false);
+        if (!installed) {
+          await handleNativeShare();
+          return;
+        }
+      }
+
+      try {
+        await Linking.openURL(link);
+        recordLinkShare();
+        onShared?.();
+      } catch {
+        // App not installed / scheme blocked — fall back to the system share sheet.
+        await handleNativeShare();
+      }
+    },
+    [shareMessage, nativeShareUrl, handleNativeShare, recordLinkShare, onShared],
+  );
+
+  const handleSendToUser = useCallback(
+    async (user: searchUserDAO) => {
+      if (!target) return;
+      setSendingIds((prev) => new Set(prev).add(user.id));
+      try {
+        await shareWithUsers(target, [user.id]);
+        setSentIds((prev) => new Set(prev).add(user.id));
+        toast.success(
+          t('share.sentTo', { name: resolveUserLabels(user).primary }),
+        );
+        onShared?.();
+      } catch (error) {
+        console.error('Failed to share with user:', error);
+        toast.error(t('share.error'));
+      } finally {
+        setSendingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(user.id);
+          return next;
+        });
+      }
+    },
+    [target, t, onShared],
+  );
+
+  const handleSendSelected = useCallback(async () => {
     if (!target || selectedUsers.length === 0 || isSharing) return;
     setIsSharing(true);
-    const userIds = selectedUsers.map((u) => u.id);
     try {
-      let response;
-      switch (target.kind) {
-        case 'list':
-          response = await listService.shareList(target.listId, {
-            user_ids: userIds,
-            medium: 'in_app',
-          });
-          break;
-        case 'profile':
-          response = await accountService.shareProfile(target.userId, userIds);
-          break;
-        case 'business':
-          response = await businessService.shareBusiness(target.businessId, userIds);
-          break;
-        case 'pick':
-          response = await listService.shareListItem(target.itemId, userIds);
-          break;
-        case 'offer':
-          response = await notesService.shareNote(target.noteId, userIds);
-          break;
-      }
-
-      if (response.error) {
-        throw new Error(response.error.message ?? 'Share failed');
-      }
-
+      await shareWithUsers(
+        target,
+        selectedUsers.map((u) => u.id),
+      );
       toast.success(t('share.success'));
       setSelectedUsers([]);
+      setSearchVisible(false);
+      setSearchOpen(false);
       onShared?.();
       onClose();
     } catch (error) {
@@ -161,70 +290,133 @@ export function ShareToUsersSheet({
     }
   }, [target, selectedUsers, isSharing, t, onShared, onClose]);
 
+  const handleOpenSearch = useCallback(() => {
+    setSearchOpen(true);
+    handoffTimerRef.current = setTimeout(
+      () => setSearchVisible(true),
+      MODAL_HANDOFF_DELAY_MS,
+    );
+  }, []);
+
+  const handleCloseSearch = useCallback(() => {
+    if (isSharing) return;
+    setSearchVisible(false);
+    handoffTimerRef.current = setTimeout(
+      () => setSearchOpen(false),
+      MODAL_HANDOFF_DELAY_MS,
+    );
+  }, [isSharing]);
+
+  const apps = useMemo<ShareAppItem[]>(
+    () => [
+      {
+        key: 'copy',
+        label: t('share.apps.copyLink'),
+        backgroundColor: COPY_LINK_BG,
+        icon: <Link2 size={26} color={ICON_COLOR} />,
+        onPress: () => void handleCopyLink(),
+      },
+      {
+        key: 'whatsapp',
+        label: t('share.apps.whatsapp'),
+        backgroundColor: SHARE_BRAND_COLORS.whatsapp,
+        icon: <WhatsAppGlyph />,
+        onPress: () => void handleAppPress('whatsapp'),
+      },
+      {
+        key: 'messenger',
+        label: t('share.apps.messenger'),
+        backgroundColor: SHARE_BRAND_COLORS.messenger,
+        icon: <MessengerGlyph />,
+        onPress: () => void handleAppPress('messenger'),
+      },
+      {
+        key: 'sms',
+        label: t('share.apps.sms'),
+        backgroundColor: SMS_BG,
+        icon: <MessageCircle size={26} color={ICON_COLOR} fill={ICON_COLOR} />,
+        onPress: () => void handleAppPress('sms'),
+      },
+      {
+        key: 'facebook',
+        label: t('share.apps.facebook'),
+        backgroundColor: SHARE_BRAND_COLORS.facebook,
+        icon: <FacebookGlyph />,
+        onPress: () => void handleAppPress('facebook'),
+      },
+      {
+        key: 'x',
+        label: t('share.apps.x'),
+        backgroundColor: SHARE_BRAND_COLORS.x,
+        icon: <XGlyph />,
+        onPress: () => void handleAppPress('x'),
+      },
+      {
+        key: 'instagram',
+        label: t('share.apps.instagram'),
+        backgroundColor: SHARE_BRAND_COLORS.instagram,
+        icon: <InstagramGlyph />,
+        onPress: () => void handleAppPress('instagram'),
+      },
+      {
+        key: 'more',
+        label: t('share.apps.more'),
+        backgroundColor: MORE_BG,
+        icon: <Ellipsis size={26} color={ICON_COLOR} />,
+        onPress: () => void handleNativeShare(),
+      },
+    ],
+    [t, handleCopyLink, handleAppPress, handleNativeShare],
+  );
+
   return (
-    <Modal
-      visible={visible}
-      onClose={handleClose}
-      title={title ?? t('share.sheetTitle')}
-      avoidKeyboard={false}
-      sheetMaxHeightRatio={SHEET_MAX_HEIGHT_RATIO}
-      sheetClassName="pb-6"
-    >
-      <View className="gap-4" style={{ flexShrink: 1, minHeight: 0 }}>
-        <Pressable
-          onPress={() => void handleNativeShare()}
-          disabled={isSharing}
-          accessibilityRole="button"
-          accessibilityLabel={t('share.native.title')}
-          className="cursor-pointer flex-row items-center gap-4"
-        >
-          <View
-            className="h-12 w-12 items-center justify-center rounded-full"
-            style={{ backgroundColor: NATIVE_SHARE_ICON_BG }}
-          >
-            <Send
-              size={NATIVE_SHARE_ICON_SIZE}
-              color={NATIVE_SHARE_ICON_COLOR}
-              fill={NATIVE_SHARE_ICON_COLOR}
-            />
-          </View>
-          <View className="min-w-0 flex-1">
-            <Text className="font-geist-semibold text-base text-ink dark:text-dk-text">
-              {t('share.native.title')}
-            </Text>
-            <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
-              {t('share.native.subtitle')}
+    <>
+      <Modal
+        visible={visible && !searchOpen}
+        onClose={handleClose}
+        sheetClassName="pb-6"
+      >
+        <View className="gap-5">
+          <View className="h-9 items-center justify-center">
+            <Pressable
+              onPress={handleOpenSearch}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('share.search')}
+              className="absolute left-0 cursor-pointer"
+            >
+              <Search size={24} color={searchIconColor} />
+            </Pressable>
+            <Text className="font-geist-bold text-lg text-ink dark:text-dk-text">
+              {title ?? t('share.sendTo')}
             </Text>
           </View>
-          <ChevronRight size={20} color={chevronColor} />
-        </Pressable>
 
-        <View className="flex-row items-center gap-3">
-          <View className="h-px flex-1 bg-brand/15 dark:bg-dk-border" />
-          <Text className="font-geist-medium text-xs uppercase tracking-wide text-gray-400 dark:text-dk-muted">
-            {t('share.orWithPeople')}
-          </Text>
-          <View className="h-px flex-1 bg-brand/15 dark:bg-dk-border" />
+          <ShareUserRow
+            users={recipients}
+            sentIds={sentIds}
+            sendingIds={sendingIds}
+            onSelectUser={(user) => void handleSendToUser(user)}
+            onInvite={() => inviteFriends(t, meId)}
+          />
+
+          <View className="h-px bg-brand/15 dark:bg-dk-border" />
+
+          <ShareAppsRow apps={apps} />
         </View>
+      </Modal>
 
-        <UserSearchInput
-          selectedUsers={selectedUsers}
-          onAddUser={handleAddUser}
-          onRemoveUser={handleRemoveUser}
-          shareInfo={shareInfo}
-          className="gap-3"
-          placeholderKey="share.searchPlaceholder"
-          showSelectedLabel={false}
-          resultsClassName="max-h-48"
-          selectedClassName="max-h-28"
-        />
-        <LocalNotesButton
-          label={isSharing ? t('common.pleaseWait') : t('share.submit')}
-          onPress={() => void handleShare()}
-          variant="brand"
-          disabled={selectedUsers.length === 0 || isSharing || !target}
-        />
-      </View>
-    </Modal>
+      <ShareSearchSheet
+        visible={visible && searchVisible}
+        onClose={handleCloseSearch}
+        shareInfo={shareInfo}
+        selectedUsers={selectedUsers}
+        onAddUser={handleAddUser}
+        onRemoveUser={handleRemoveUser}
+        onSend={() => void handleSendSelected()}
+        isSharing={isSharing}
+        canSend={Boolean(target)}
+      />
+    </>
   );
 }

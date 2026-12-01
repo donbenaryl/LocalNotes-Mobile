@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, Share, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { BookUser, ChevronRight, Contact2Icon, RadioTower, Send } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
 import { FACEBOOK_BLUE, FacebookIcon } from "@/components/ui/icons/FacebookIcon";
-import { getWebAppUrl } from "@/http/environment.config";
+import { inviteFriends } from "@/utils/inviteFriends";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { BRAND, BRAND_ON_DARK } from "@/constants/colors";
 import { ConnectNowModal } from "./ConnectNow/ConnectNowModal";
@@ -83,14 +83,7 @@ export function FollowingFindFriends() {
       return;
     }
     if (id === "inviteFriends") {
-      const webUrl = getWebAppUrl();
-      // Sign-up link tagged with the inviter so the backend can record `referred_by`.
-      const url = webUrl && userId ? `${webUrl}/sign-up?ref=${encodeURIComponent(userId)}` : webUrl;
-      void Share.share({
-        message: url
-          ? t("home.following.findFriends.inviteMessage", { url })
-          : t("home.following.findFriends.inviteMessageNoUrl"),
-      }).catch(() => undefined);
+      inviteFriends(t, userId);
       return;
     }
     toast.info(t("alerts.comingSoonMessage"), { title: t("alerts.comingSoon") });
