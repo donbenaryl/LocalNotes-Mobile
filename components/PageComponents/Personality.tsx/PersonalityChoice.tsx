@@ -170,7 +170,19 @@ export function PersonalityChoice({
         description={t("personality.choiceSubtitle")}
       />
 
-      <Pressable onPress={onDiscover} className="mb-3 active:opacity-90">
+      <Pressable onPress={onExplore} className="active:opacity-90">
+        <WhiteBox>
+          <ExploreIllustration />
+          <Text className="font-geist-bold text-lg text-ink dark:text-dk-text mb-2">
+            {t("personality.exploreTitle")}
+          </Text>
+          <Text className="font-geist text-[14px] leading-5 text-gray-500 dark:text-dk-body">
+            {t("personality.exploreBody")}
+          </Text>
+        </WhiteBox>
+      </Pressable>
+
+      <Pressable onPress={onDiscover} className="mt-3 active:opacity-90">
         <WhiteBox>
           <SliderIllustration />
           <View className="flex-row items-center justify-between gap-2 mb-2">
@@ -195,18 +207,6 @@ export function PersonalityChoice({
               </View>
             ))}
           </View>
-        </WhiteBox>
-      </Pressable>
-
-      <Pressable onPress={onExplore} className="active:opacity-90">
-        <WhiteBox>
-          <ExploreIllustration />
-          <Text className="font-geist-bold text-lg text-ink dark:text-dk-text mb-2">
-            {t("personality.exploreTitle")}
-          </Text>
-          <Text className="font-geist text-[14px] leading-5 text-gray-500 dark:text-dk-body">
-            {t("personality.exploreBody")}
-          </Text>
         </WhiteBox>
       </Pressable>
     </AppScrollView>

@@ -1218,7 +1218,7 @@ const en = {
       kicker: 'YOUR TASTE TRIBE',
       titleRegular: 'Six curators',
       titleItalic: 'who match your blend.',
-      description: 'Picked because their lists align with what you said you care about. Follow at least 3 to make Home actually useful on day one.',
+      description: 'Picked because their lists align with what you said you care about.',
       cta: 'Open my Home feed',
       loading: 'Loading curators...',
       loadError: 'Could not load your taste tribe right now.',

@@ -31,8 +31,6 @@ const PLACEHOLDER_COVERS = [
   "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=1200&q=80",
 ];
 
-const MIN_SELECTION = 3;
-
 export function StepStarters() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -67,8 +65,6 @@ export function StepStarters() {
     });
   };
 
-  const isReady = selected.size >= MIN_SELECTION;
-
   const followMutation = useMutation({
     mutationFn: async (userIds: string[]) => {
       await Promise.all(userIds.map((id) => accountServices.followUser(id)));
@@ -82,7 +78,11 @@ export function StepStarters() {
   });
 
   const handleComplete = () => {
-    if (!isReady || followMutation.isPending) return;
+    if (followMutation.isPending) return;
+    if (selected.size === 0) {
+      router.replace("/(app)/(tabs)/home");
+      return;
+    }
     followMutation.mutate(Array.from(selected));
   };
 
@@ -102,22 +102,6 @@ export function StepStarters() {
           subtitle={t("preHomeOnboarding.step2.titleItalic")}
           description={t("preHomeOnboarding.step2.description")}
         />
-
-        <Text className="font-geist-semibold text-sm mb-5">
-          <Text className="text-ink dark:text-dk-text">
-            {selected.size} selected
-          </Text>
-          <Text
-            className={
-              isReady
-                ? "text-brand dark:text-dk-text"
-                : "text-gray-400 dark:text-dk-faint"
-            }
-          >
-            {" "}
-            · {MIN_SELECTION} minimum
-          </Text>
-        </Text>
 
         {peopleQuery.isLoading ? (
           <View className="rounded-2xl border border-gray-200 bg-card p-4 dark:border-dk-border dark:bg-dk-page">
@@ -183,20 +167,15 @@ export function StepStarters() {
       <PageFooterWrapper>
         <Text className="font-geist-medium text-sm text-center text-gray-500 dark:text-dk-muted mb-2">
           {selected.size} of {people.length} selected
-          {isReady && <Text className="text-brand dark:text-dk-text"> · ready to go</Text>}
         </Text>
         <LocalNotesButton
           label={t("preHomeOnboarding.step2.cta")}
           onPress={handleComplete}
           variant="dark"
-          disabled={!isReady}
           loading={followMutation.isPending}
           rightIcon={
             followMutation.isPending ? undefined : (
-              <ChevronRight
-                size={18}
-                color={isReady ? "white" : "#9CA3AF"}
-              />
+              <ChevronRight size={18} color="white" />
             )
           }
         />
