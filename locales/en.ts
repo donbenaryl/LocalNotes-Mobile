@@ -415,10 +415,9 @@ const en = {
     },
     sections: {
       vibeAtmosphere: 'Vibe & Atmosphere',
-      styleApproach: 'Style & Approach',
-      tasteDiscovery: 'Taste & Discovery',
-      environmentMovement: 'Environment & Movement',
-      energyPlanning: 'Energy & Planning',
+      styleBudget: 'Style & Budget',
+      placesExploring: 'Places & Exploring',
+      activitiesExperiences: 'Activities & Experiences',
     },
   },
   settings: {
