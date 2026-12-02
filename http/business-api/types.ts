@@ -52,6 +52,17 @@ export type BusinessBranchDAO = {
   /** Only on owned-business (`/mine`) payloads; absent means not a paid member. */
   insights_membership?: InsightsMembershipDAO;
 };
+export type BusinessMediaType = "image" | "pdf";
+
+export type BusinessMediaDAO = {
+  id: string;
+  url: string;
+  media_type: BusinessMediaType;
+  title: string;
+  sort_order: number;
+  created_at?: string;
+};
+
 export type BusinessItemDAO = {
   id: string;
   name: string;
@@ -65,6 +76,8 @@ export type BusinessItemDAO = {
   logo: string;
   bio?: string;
   branches: BusinessBranchDAO[];
+  /** Public gallery images and menu/document PDFs. */
+  media?: BusinessMediaDAO[];
   is_followed?: boolean;
   is_liked?: boolean;
   list_count: number;

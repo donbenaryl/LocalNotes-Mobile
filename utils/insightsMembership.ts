@@ -31,3 +31,15 @@ export function getBranchInsightsMembership(
   if (!membership) return NOT_PAID;
   return { isPaid: membership.active === true, status: membership.status ?? null };
 }
+
+/** True when any branch of the business has an active Insights membership. */
+export function businessHasInsights(
+  ownedBusinesses: OwnedBusinessDAO[],
+  businessId: string | null | undefined,
+): boolean {
+  if (!businessId) return false;
+  const business = ownedBusinesses.find((item) => item.id === businessId);
+  return Boolean(
+    business?.branches?.some((branch) => branch.insights_membership?.active === true),
+  );
+}

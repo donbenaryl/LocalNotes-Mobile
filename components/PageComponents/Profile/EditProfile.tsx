@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ChevronDown } from "lucide-react-native";
+import { Building, ChevronDown } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
@@ -58,7 +58,10 @@ import {
 } from "@/hooks/useUsernameAvailability";
 import { useBusinessTypes } from "@/hooks/useBusinessTypes";
 import { useUpdateBranchHours } from "@/hooks/useUpdateBranchHours";
+import { useOpenBusinessInsightsOnWeb } from "@/hooks/useOpenBusinessInsightsOnWeb";
 import { findBusinessType } from "@/utils/businessTypes";
+import { businessHasInsights } from "@/utils/insightsMembership";
+import { getBusinessMediaLimits } from "@/constants/businessMediaLimits";
 import {
   DISPLAY_SOCIAL_NETWORKS,
   EMPTY_BUSINESS_SOCIAL_VALUES,
@@ -71,6 +74,7 @@ import {
   type DisplaySocialNetwork,
   type SocialNetwork,
 } from "@/utils/socialLinks";
+import { withViewOrigin } from "@/utils/viewTracking";
 
 const BIO_MAX_LENGTH = 160;
 const EDIT_PROFILE_FOOTER_OFFSET = 120;
@@ -89,6 +93,10 @@ const EMPTY_BUSINESS_FORM: BusinessProfileFormValues = {
   logoUrl: null,
   logoFiles: [],
   logoDeleted: false,
+  existingMedia: [],
+  removedMediaIds: [],
+  newGalleryFiles: [],
+  newDocuments: [],
   branches: [],
 };
 
@@ -157,6 +165,7 @@ export default function EditProfile() {
   const { colorScheme } = useColorScheme();
   const addBranchIconColor = colorScheme === "dark" ? "#F7F3EC" : "#1A1714";
   const authAccountType = useAuthStore((s) => s.accountType);
+  const openInsightsOnWeb = useOpenBusinessInsightsOnWeb();
 
   const {
     data: profile,
@@ -276,6 +285,10 @@ export default function EditProfile() {
       logoUrl: info.logo || null,
       logoFiles: [],
       logoDeleted: false,
+      existingMedia: [...(info.media ?? [])],
+      removedMediaIds: [],
+      newGalleryFiles: [],
+      newDocuments: [],
       branches: mapBranchesFromApi(info),
     });
     setProfileDetails({ ...(info.profile_details ?? {}) });
@@ -318,6 +331,17 @@ export default function EditProfile() {
     [businessTypes, businessForm.businessType],
   );
 
+  const mediaLimits = useMemo(
+    () =>
+      getBusinessMediaLimits(
+        businessHasInsights(
+          ownedBusinesses,
+          businessInfo?.id ?? storeBusinessId,
+        ),
+      ),
+    [ownedBusinesses, businessInfo?.id, storeBusinessId],
+  );
+
   const isProfileDetailsDirty =
     !!businessInfo &&
     typeRequirements.some(
@@ -342,7 +366,10 @@ export default function EditProfile() {
       businessForm.businessWebsite.trim() !==
         (businessInfo.website ?? "").trim() ||
       businessForm.logoFiles.length > 0 ||
-      businessForm.logoDeleted);
+      businessForm.logoDeleted ||
+      businessForm.removedMediaIds.length > 0 ||
+      businessForm.newGalleryFiles.length > 0 ||
+      businessForm.newDocuments.length > 0);
 
   const isViewDirty =
     view === "personal"
@@ -550,6 +577,36 @@ export default function EditProfile() {
     } else if (businessForm.logoFiles[0]) {
       const uploadRes = await businessService.uploadLogo(
         businessForm.logoFiles[0].file,
+      );
+      if (uploadRes.error) {
+        throw new Error(
+          uploadRes.error.message ?? t("editProfile.business.saveFailed"),
+        );
+      }
+    }
+
+    for (const mediaId of businessForm.removedMediaIds) {
+      const deleteRes = await businessService.deleteBusinessMedia(mediaId);
+      if (deleteRes.error) {
+        throw new Error(
+          deleteRes.error.message ?? t("editProfile.business.saveFailed"),
+        );
+      }
+    }
+
+    for (const item of businessForm.newGalleryFiles) {
+      const uploadRes = await businessService.uploadBusinessMedia(item.file);
+      if (uploadRes.error) {
+        throw new Error(
+          uploadRes.error.message ?? t("editProfile.business.saveFailed"),
+        );
+      }
+    }
+
+    for (const doc of businessForm.newDocuments) {
+      const uploadRes = await businessService.uploadBusinessMedia(
+        doc.file,
+        doc.title,
       );
       if (uploadRes.error) {
         throw new Error(
@@ -845,27 +902,63 @@ export default function EditProfile() {
             requirements={typeRequirements}
             profileDetails={profileDetails}
             onChangeProfileDetails={setProfileDetails}
+            showMedia
+            mediaLimits={mediaLimits}
+            onUpgradePress={() => void openInsightsOnWeb()}
             header={
-              canSwitchBusiness ? (
-                <Pressable
-                  onPress={() => setBusinessPickerVisible(true)}
-                  accessibilityRole="button"
-                  className="mx-6 mb-2 flex-row items-center justify-between rounded-xl border border-gray-100 bg-card px-4 py-3 dark:border-dk-border dark:bg-dk-page"
-                >
-                  <View className="min-w-0 flex-1 pr-3">
+              <View className="mx-6 mb-2 rounded-xl border border-gray-100 bg-soft px-3 py-3 dark:border-dk-border dark:bg-dk-elevated">
+                <View className="flex-row items-start justify-between gap-3">
+                  <View className="min-w-0 flex-1">
                     <Text className="font-geist text-xs uppercase tracking-wider text-gray-400 dark:text-dk-faint">
                       {t("editProfile.business.editingBusiness")}
                     </Text>
-                    <Text
-                      className="mt-0.5 font-geist-semibold text-sm text-ink dark:text-dk-text"
-                      numberOfLines={1}
-                    >
-                      {businessInfo?.name ?? businessForm.businessName}
-                    </Text>
+                    {canSwitchBusiness ? (
+                      <Pressable
+                        onPress={() => setBusinessPickerVisible(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t(
+                          "editProfile.business.switchBusiness",
+                        )}
+                        className="mt-0.5 flex-row items-center gap-1"
+                      >
+                        <Text
+                          className="min-w-0 flex-1 font-geist-semibold text-sm text-ink dark:text-dk-text"
+                          numberOfLines={1}
+                        >
+                          {businessInfo?.name ?? businessForm.businessName}
+                        </Text>
+                        <ChevronDown size={18} color="#9CA3AF" />
+                      </Pressable>
+                    ) : (
+                      <Text
+                        className="mt-0.5 font-geist-semibold text-sm text-ink dark:text-dk-text"
+                        numberOfLines={1}
+                      >
+                        {businessInfo?.name ?? businessForm.businessName}
+                      </Text>
+                    )}
                   </View>
-                  <ChevronDown size={18} color="#9CA3AF" />
-                </Pressable>
-              ) : null
+                  <LocalNotesButton
+                    label={t("editProfile.business.viewProfile")}
+                    onPress={() => {
+                      if (!activeBusinessId) return;
+                      router.push(
+                        withViewOrigin(
+                          `/business/${activeBusinessId}`,
+                          "other",
+                        ) as never,
+                      );
+                    }}
+                    variant="light"
+                    size="xs"
+                    isWidthFull={false}
+                    disabled={!activeBusinessId}
+                    leftIcon={
+                      <Building size={14} color={addBranchIconColor} />
+                    }
+                  />
+                </View>
+              </View>
             }
           />
         ) : null}

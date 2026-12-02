@@ -15,14 +15,23 @@ import {
   ImageUploadField,
   type UploadedImageFile,
 } from "@/components/ui/ImageUploadField";
+import {
+  BusinessDocumentsField,
+  type NewBusinessDocument,
+} from "@/components/PageComponents/Profile/BusinessDocumentsField";
 import { SocialLinkInputs } from "@/components/PageComponents/Profile/SocialLinkInputs";
 import { cn } from "@/utils/cn";
 import {
   DISPLAY_SOCIAL_NETWORKS,
   type BusinessSocialValues,
 } from "@/utils/socialLinks";
+import {
+  formatMb,
+  type BusinessMediaLimits,
+} from "@/constants/businessMediaLimits";
 import type {
   BusinessLocation,
+  BusinessMediaDAO,
   BusinessTypeRequirementDAO,
   ProfileDetails,
 } from "@/http/business-api/types";
@@ -54,6 +63,11 @@ export type BusinessProfileFormValues = {
   logoUrl: string | null;
   logoFiles: UploadedImageFile[];
   logoDeleted: boolean;
+  /** Existing public media from the API (gallery + docs). */
+  existingMedia: BusinessMediaDAO[];
+  removedMediaIds: string[];
+  newGalleryFiles: UploadedImageFile[];
+  newDocuments: NewBusinessDocument[];
   branches: BusinessBranchListItem[];
 };
 
@@ -74,6 +88,10 @@ interface BusinessProfileFieldsProps {
   requirements?: BusinessTypeRequirementDAO[];
   profileDetails?: ProfileDetails;
   onChangeProfileDetails?: (next: ProfileDetails) => void;
+  /** Gallery + menu/docs; omit on convert-to-business (no business id yet). */
+  showMedia?: boolean;
+  mediaLimits?: BusinessMediaLimits;
+  onUpgradePress?: () => void;
 }
 
 function formatBranchAddress(location: BusinessLocation): string {
@@ -265,6 +283,9 @@ export function BusinessProfileFields({
   requirements = [],
   profileDetails = {},
   onChangeProfileDetails,
+  showMedia = false,
+  mediaLimits,
+  onUpgradePress,
 }: BusinessProfileFieldsProps) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
@@ -281,6 +302,17 @@ export function BusinessProfileFields({
     values.logoUrl && !values.logoDeleted
       ? [{ id: "logo", url: values.logoUrl }]
       : [];
+
+  const existingGalleryImages = values.existingMedia
+    .filter(
+      (item) =>
+        item.media_type === "image" && !values.removedMediaIds.includes(item.id),
+    )
+    .map((item) => ({ id: item.id, url: item.url }));
+
+  const existingDocuments = values.existingMedia.filter(
+    (item) => item.media_type === "pdf",
+  );
 
   return (
     <>
@@ -419,6 +451,94 @@ export function BusinessProfileFields({
           }}
           onRemoveNewAt={() => patch("logoFiles", [])}
         />
+
+        {showMedia && mediaLimits ? (
+          <>
+            <ImageUploadField
+              label={t("editProfile.business.gallery")}
+              helperText={t("editProfile.business.galleryHelper", {
+                max: mediaLimits.maxImages,
+                size: formatMb(mediaLimits.maxImageBytes),
+              })}
+              maxFiles={mediaLimits.maxImages}
+              allowsMultipleSelection
+              existingImages={existingGalleryImages}
+              onRemoveExisting={(id) =>
+                patch("removedMediaIds", [...values.removedMediaIds, id])
+              }
+              newFiles={values.newGalleryFiles}
+              onAppendNewFiles={(files) => {
+                const room = Math.max(
+                  mediaLimits.maxImages -
+                    existingGalleryImages.length -
+                    values.newGalleryFiles.length,
+                  0,
+                );
+                const accepted = files.slice(0, room).map((file) => ({
+                  uri: file.uri,
+                  file,
+                }));
+                if (accepted.length === 0) return;
+                patch("newGalleryFiles", [
+                  ...values.newGalleryFiles,
+                  ...accepted,
+                ]);
+              }}
+              onRemoveNewAt={(index) =>
+                patch(
+                  "newGalleryFiles",
+                  values.newGalleryFiles.filter((_, i) => i !== index),
+                )
+              }
+            />
+            {!mediaLimits.isPaid &&
+            existingGalleryImages.length + values.newGalleryFiles.length >=
+              mediaLimits.maxImages &&
+            onUpgradePress ? (
+              <View className="gap-2 rounded-xl bg-soft px-3 py-3 dark:bg-dk-elevated">
+                <Text className="font-geist text-xs text-gray-600 dark:text-dk-muted">
+                  {t("editProfile.business.galleryUpgradeHint")}
+                </Text>
+                <LocalNotesButton
+                  label={t("editProfile.business.upgradeInsights")}
+                  onPress={onUpgradePress}
+                  variant="light"
+                  size="sm"
+                  isWidthFull
+                />
+              </View>
+            ) : null}
+
+            <BusinessDocumentsField
+              existing={existingDocuments}
+              newFiles={values.newDocuments}
+              removedIds={values.removedMediaIds}
+              limits={mediaLimits}
+              editable={editable}
+              onRemoveExisting={(id) =>
+                patch("removedMediaIds", [...values.removedMediaIds, id])
+              }
+              onAppend={(doc) =>
+                patch("newDocuments", [...values.newDocuments, doc])
+              }
+              onRemoveNewAt={(index) =>
+                patch(
+                  "newDocuments",
+                  values.newDocuments.filter((_, i) => i !== index),
+                )
+              }
+              onChangeNewTitle={(index, title) =>
+                patch(
+                  "newDocuments",
+                  values.newDocuments.map((doc, i) =>
+                    i === index ? { ...doc, title } : doc,
+                  ),
+                )
+              }
+              onUpgradePress={onUpgradePress}
+            />
+          </>
+        ) : null}
       </View>
 
       {requirements.length > 0 && onChangeProfileDetails ? (

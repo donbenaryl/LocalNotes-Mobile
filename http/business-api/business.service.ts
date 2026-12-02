@@ -2,6 +2,7 @@ import { AppHttpService } from "..";
 import type { RNFile, ViewTrackingDTO } from "../types";
 import type {
     BusinessItemDAO,
+    BusinessMediaDAO,
     BusinessDAO,
     searchBusinessDTO,
     UpdateBusinessDTO,
@@ -168,6 +169,24 @@ class BusinessService extends AppHttpService{
         return await this.SendRequest<BusinessItemDAO>({
             method: "delete",
             path: "/logo",
+        });
+    }
+    async uploadBusinessMedia(file: RNFile, title?: string) {
+        const formData = new FormData();
+        formData.append("file", file as never);
+        if (title?.trim()) {
+            formData.append("title", title.trim());
+        }
+        return await this.SendRequest<BusinessMediaDAO, FormData>({
+            method: "post",
+            path: "/media",
+            body: formData,
+        });
+    }
+    async deleteBusinessMedia(mediaId: string) {
+        return await this.SendRequest({
+            method: "delete",
+            path: `/media/${mediaId}`,
         });
     }
     async deleteBranch(branchId: string) {

@@ -43,6 +43,10 @@ const EMPTY_BUSINESS_FORM: BusinessProfileFormValues = {
   logoUrl: null,
   logoFiles: [],
   logoDeleted: false,
+  existingMedia: [],
+  removedMediaIds: [],
+  newGalleryFiles: [],
+  newDocuments: [],
   branches: [],
 };
 

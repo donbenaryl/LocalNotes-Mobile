@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Heart, MapPin } from 'lucide-react-native';
+import { FileText, Heart, MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/ui/Avatar';
@@ -28,7 +28,11 @@ import { resolveUserLabels } from '@/utils/userDisplayName';
 import { cn } from '@/utils/cn';
 import businessService from '@/http/business-api/business.service';
 import type { AccountLocationDTO, profileItemDAO } from '@/http/account-api/types';
-import type { BusinessItemDAO, BusinessLocation } from '@/http/business-api/types';
+import type {
+  BusinessItemDAO,
+  BusinessLocation,
+  BusinessMediaDAO,
+} from '@/http/business-api/types';
 
 interface ProfileInfoProps {
   profile?: profileItemDAO | null;
@@ -179,6 +183,104 @@ function ExpandableBio({ bio }: { bio: string }) {
             {t('profile.info.bioLess')}
           </Text>
         </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function BusinessPublicMedia({ media }: { media: BusinessMediaDAO[] }) {
+  const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
+  const mutedIconColor = colorScheme === 'dark' ? '#A79E92' : '#9EA4AF';
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
+
+  const images = useMemo(
+    () => media.filter((item) => item.media_type === 'image'),
+    [media],
+  );
+  const documents = useMemo(
+    () => media.filter((item) => item.media_type === 'pdf'),
+    [media],
+  );
+  const galleryUris = useMemo(
+    () =>
+      images
+        .map((item) => resolveImageUrl(item.url) ?? item.url)
+        .filter(Boolean),
+    [images],
+  );
+
+  if (images.length === 0 && documents.length === 0) return null;
+
+  return (
+    <View className="mt-4 gap-3">
+      {images.length > 0 ? (
+        <View className="gap-2">
+          <Text className="font-geist-medium text-xs uppercase tracking-wider text-gray-400 dark:text-dk-faint">
+            {t('profile.info.gallery')}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerClassName="flex-row gap-2"
+          >
+            {images.map((item, index) => {
+              const uri = resolveImageUrl(item.url) ?? item.url;
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() => setGalleryIndex(index)}
+                  accessibilityRole="imagebutton"
+                  className="overflow-hidden rounded-xl"
+                >
+                  <Image
+                    source={{ uri }}
+                    className="h-24 w-24 bg-gray-100 dark:bg-dk-elevated"
+                    resizeMode="cover"
+                  />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {documents.length > 0 ? (
+        <View className="gap-2">
+          <Text className="font-geist-medium text-xs uppercase tracking-wider text-gray-400 dark:text-dk-faint">
+            {t('profile.info.documents')}
+          </Text>
+          {documents.map((item) => {
+            const url = resolveImageUrl(item.url) ?? item.url;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => {
+                  if (url) void Linking.openURL(url);
+                }}
+                accessibilityRole="link"
+                className="flex-row items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 px-3 py-3 dark:border-dk-border dark:bg-dk-card"
+              >
+                <FileText size={18} color={mutedIconColor} />
+                <Text
+                  className="min-w-0 flex-1 font-geist-medium text-sm text-ink dark:text-dk-text"
+                  numberOfLines={1}
+                >
+                  {item.title?.trim() || t('profile.info.documentUntitled')}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+
+      {galleryUris.length > 0 ? (
+        <ImageFullScreen
+          uris={galleryUris}
+          initialIndex={galleryIndex ?? 0}
+          visible={galleryIndex !== null}
+          onClose={() => setGalleryIndex(null)}
+        />
       ) : null}
     </View>
   );
@@ -358,6 +460,8 @@ function BusinessProfileInfo({
             </Text>
           </View>
         ) : null}
+
+        <BusinessPublicMedia media={business.media ?? []} />
       </View>
 
       {avatarImageUri ? (
