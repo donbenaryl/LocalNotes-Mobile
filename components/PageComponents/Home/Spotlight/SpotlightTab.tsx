@@ -32,6 +32,7 @@ function SpotlightLocationBar({
         cityLabel={cityLabel}
         isLoading={isLoading}
         onLocationSelected={onLocationSelected}
+        citiesOnly
       />
     </View>
   );
@@ -66,10 +67,15 @@ export function SpotlightTab() {
     cityLabel,
     isLoading: isLocationLoading,
     cityForQuery,
+    coordinates,
     onLocationSelected,
   } = useSelectableLocation();
   const { data, isLoading, isRefetching, error, refetch } = useSpotlightEdition(
-    cityForQuery,
+    {
+      city: cityForQuery,
+      latitude: coordinates?.latitude,
+      longitude: coordinates?.longitude,
+    },
     !isLocationLoading,
   );
 
@@ -115,8 +121,12 @@ export function SpotlightTab() {
       <SpotlightShell {...shellProps}>
         <View className="items-center justify-center px-6 py-20">
           <EmptyScreen
-            title={t("spotlight.empty")}
-            description={t("spotlight.emptyDescription")}
+            title={
+              cityForQuery
+                ? t("spotlight.noDataForLocation", { city: cityForQuery })
+                : t("spotlight.noDataForLocationFallback")
+            }
+            description={t("spotlight.noDataForLocationDescription")}
             className="justify-center py-20"
           />
         </View>
@@ -133,6 +143,14 @@ export function SpotlightTab() {
   return (
     <SpotlightShell {...shellProps}>
       <View className="px-4">
+        {data.distance_km != null ? (
+          <Text className="mb-2 font-geist text-xs text-gray-500 dark:text-dk-muted">
+            {t("spotlight.nearbyNotice", {
+              city: data.city,
+              km: Math.round(data.distance_km),
+            })}
+          </Text>
+        ) : null}
         <SpotlightHero edition={data} />
         {picksSection ? <SpotlightPicksSection section={picksSection} /> : null}
         {listsSection ? <SpotlightListsSection section={listsSection} /> : null}

@@ -6,6 +6,11 @@ import { PageLoader } from "@/components/ui/PageLoader";
 import { MapPin, Search, X } from "lucide-react-native";
 import * as Location from "expo-location";
 import { mapboxToken } from "@/http/environment.config";
+import {
+  extractMapboxLocation,
+  searchMapboxCities,
+  type CitySuggestion,
+} from "@/utils/mapboxCities";
 import type { Location as GeoLocation } from "@/http/list-api/types";
 import placesService from "@/http/places-api/places.service";
 import type {
@@ -33,32 +38,11 @@ interface LocationInputProps {
    * Set false for city/filter pickers so far-away places are not deprioritized.
    */
   biasToUserLocation?: boolean;
-}
-
-function extractMapboxLocation(place: Record<string, unknown>): GeoLocation {
-  const [longitude, latitude] = place.center as [number, number];
-  const context = (place.context as Record<string, string>[] | undefined) ?? [];
-
-  let city = place.text as string;
-  let region = "";
-  let country = "";
-
-  context.forEach((item) => {
-    if (item.id.startsWith("region")) region = item.text;
-    if (item.id.startsWith("country")) country = item.text;
-  });
-
-  const placeType = place.place_type as string[];
-  if (placeType.includes("region")) {
-    region = place.text as string;
-    city = place.text as string;
-  } else if (placeType.includes("country")) {
-    country = place.text as string;
-    region = place.text as string;
-    city = place.text as string;
-  }
-
-  return { city, region, country, latitude, longitude };
+  /**
+   * City-only search via Mapbox (types=place) instead of Google Places autocomplete.
+   * Cheaper and returns no addresses/POIs. Selection needs no details request.
+   */
+  citiesOnly?: boolean;
 }
 
 /** DB `street_address` is CharField(max_length=255). */
@@ -108,6 +92,7 @@ export function LocationInput({
   showAddressFields = false,
   initialLocation = null,
   biasToUserLocation = true,
+  citiesOnly = false,
 }: LocationInputProps) {
   const initialQuery = initialLocation
     ? formatLocationLabel(initialLocation)
@@ -121,6 +106,7 @@ export function LocationInput({
   const [streetAddress, setStreetAddress] = useState(initialLocation?.street_address ?? "");
   const [postalCode, setPostalCode] = useState(initialLocation?.postal_code ?? "");
   const fetchGenerationRef = useRef(0);
+  const citySuggestionsRef = useRef<Map<string, CitySuggestion>>(new Map());
   const sessionTokenRef = useRef<string | null>(null);
   const locationBiasRef = useRef<{ latitude: number; longitude: number } | null>(null);
   // When set, `query` was committed via selection/default — never geocode it until the user edits.
@@ -190,6 +176,20 @@ export function LocationInput({
 
       void (async () => {
         try {
+          if (citiesOnly) {
+            const cities = await searchMapboxCities(query);
+            if (generation !== fetchGenerationRef.current) return;
+            citySuggestionsRef.current = new Map(cities.map((c) => [c.id, c]));
+            setSuggestions(
+              cities.map((c) => ({
+                place_id: c.id,
+                primary_text: c.primaryText,
+                secondary_text: c.secondaryText,
+              })),
+            );
+            return;
+          }
+
           let latitude: number | undefined;
           let longitude: number | undefined;
 
@@ -242,7 +242,7 @@ export function LocationInput({
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [query, usePreciseLocation, biasToUserLocation]);
+  }, [query, usePreciseLocation, biasToUserLocation, citiesOnly]);
 
   const handleUserQueryChange = (text: string) => {
     if (isProgrammaticUpdateRef.current) return;
@@ -288,6 +288,14 @@ export function LocationInput({
   };
 
   const handleGooglePlaceSelect = async (place: PlaceAutocompleteSuggestionDAO) => {
+    if (citiesOnly) {
+      const city = citySuggestionsRef.current.get(place.place_id);
+      if (city) {
+        commitLocationSelection(city.location, formatLocationLabel(city.location));
+      }
+      return;
+    }
+
     const generation = ++fetchGenerationRef.current;
     setIsLoading(true);
 

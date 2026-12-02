@@ -58,6 +58,8 @@ interface LocationInputModalProps {
   onAllSelected?: () => void;
   isAllSelected?: boolean;
   defaultValue?: string;
+  /** City-only search (Mapbox) instead of Google Places. */
+  citiesOnly?: boolean;
 }
 
 interface LocationInputModalTriggerProps {
@@ -65,6 +67,7 @@ interface LocationInputModalTriggerProps {
   isAllSelected?: boolean;
   onLocationSelected: (location: GeoLocation) => void;
   onAllSelected?: () => void;
+  citiesOnly?: boolean;
 }
 
 export function LocationInputModalTrigger({
@@ -72,6 +75,7 @@ export function LocationInputModalTrigger({
   isAllSelected = false,
   onLocationSelected,
   onAllSelected,
+  citiesOnly = false,
 }: LocationInputModalTriggerProps) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
@@ -99,6 +103,7 @@ export function LocationInputModalTrigger({
       <LocationInputModal
         visible={visible}
         isAllSelected={isAllSelected}
+        citiesOnly={citiesOnly}
         onClose={() => setVisible(false)}
         onLocationSelected={(loc) => {
           setSelectedAddressLabel(formatLocationLabel(loc));
@@ -123,12 +128,14 @@ interface LocationPickerChipProps {
   cityLabel: string;
   isLoading?: boolean;
   onLocationSelected: (location: GeoLocation) => void;
+  citiesOnly?: boolean;
 }
 
 export function LocationPickerChip({
   cityLabel,
   isLoading = false,
   onLocationSelected,
+  citiesOnly = false,
 }: LocationPickerChipProps) {
   if (isLoading) {
     return (
@@ -144,6 +151,7 @@ export function LocationPickerChip({
       cityLabel={cityLabel}
       isAllSelected={false}
       onLocationSelected={onLocationSelected}
+      citiesOnly={citiesOnly}
     />
   );
 }
@@ -154,6 +162,7 @@ export function LocationInputModal({
   onLocationSelected,
   onAllSelected,
   isAllSelected = false,
+  citiesOnly = false,
 }: LocationInputModalProps) {
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
@@ -341,6 +350,7 @@ export function LocationInputModal({
                     <LocationInput
                     inModal
                     biasToUserLocation={false}
+                    citiesOnly={citiesOnly}
                     onLocationSelected={handleSelect}
                     onQueryChange={(q) => setIsSearchMode(q.length >= 2)}
                     placeholder="Search any city..."

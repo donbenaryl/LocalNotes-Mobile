@@ -1446,6 +1446,11 @@ const en = {
     loading: 'Loading Spotlight...',
     empty: 'No Spotlight this week',
     emptyDescription: 'Check back soon for a new edition',
+    noDataForLocation: 'No Spotlight for {{city}}',
+    noDataForLocationFallback: 'No Spotlight for this location',
+    noDataForLocationDescription:
+      'There is no Spotlight data for your selected location or anywhere within 50 km. Try choosing another city.',
+    nearbyNotice: 'Showing Spotlight from {{city}} ({{km}} km away)',
     error: 'Could not load Spotlight',
     retry: 'Try again',
     hero: {

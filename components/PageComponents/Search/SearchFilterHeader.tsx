@@ -242,6 +242,7 @@ export function SearchFilterHeader({
             isAllSelected={isAllLocations}
             onLocationSelected={onCitySelected}
             onAllSelected={onAllSelected}
+            citiesOnly
           />
           {showVibeFilter ? (
             <LocalNotesButton

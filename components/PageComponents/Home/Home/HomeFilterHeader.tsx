@@ -151,6 +151,7 @@ export function HomeFilterHeader({
               isAllSelected={isAllLocations}
               onLocationSelected={onCitySelected}
               onAllSelected={onAllSelected}
+              citiesOnly
             />
           </>
         )}

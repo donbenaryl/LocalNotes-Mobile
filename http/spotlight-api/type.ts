@@ -131,6 +131,9 @@ export type SpotlightHeroDAO = {
 export type SpotlightEditionDAO = {
   edition_id: string;
   city: string;
+  /** Set only when a nearby edition (≤50 km) is served for a different requested city. */
+  requested_city?: string | null;
+  distance_km?: number | null;
   iso_week: string;
   week_start_date: string;
   week_end_date: string;
@@ -141,6 +144,8 @@ export type SpotlightEditionDAO = {
 
 export type SpotlightEditionDQO = {
   city?: string;
+  latitude?: number;
+  longitude?: number;
 };
 
 export type SpotlightBidRoundStatus =
