@@ -29,6 +29,7 @@ export interface similarUserScore{
   reason:{
     overall_score:number;
     reasons: SimilarityReason[];
+    summary?: string;
   };
   last_calculated:Date;
 }
