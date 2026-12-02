@@ -100,6 +100,7 @@ export function FindFriendsUsersModal<T extends UnifiedSearchPersonDAO>({
       onClose={onClose}
       title={title}
       sheetHeightRatio={0.9}
+      avoidKeyboard={false}
       footer={
         <LocalNotesButton
           label={t("home.following.findFriends.usersModal.followAll")}

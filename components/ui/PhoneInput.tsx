@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, Text, TextInput as RNTextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput as RNTextInput, View } from "react-native";
 import {
   AsYouType,
   getCountryCallingCode,
@@ -26,7 +26,9 @@ interface PhoneInputProps {
   containerClassName?: string;
 }
 
-const digitsOf = (text: string) => text.replace(/\D/g, "");
+const usesPlaceholderOverlay = Platform.OS === "ios";
+
+const digitsOf =(text: string) => text.replace(/\D/g, "");
 
 export function PhoneInput({
   value,
@@ -80,21 +82,34 @@ export function PhoneInput({
         <Text className="mr-2 font-geist text-[16px] text-gray-500 dark:text-dk-muted">
           +{getCountryCallingCode(country)}
         </Text>
-        <RNTextInput
-          className="flex-1 text-ink dark:text-dk-text font-geist py-0 text-[16px]"
-          // NativeWind can't express these; they keep the placeholder vertically centered like the value.
-          style={{ textAlignVertical: "center", includeFontPadding: false }}
-          placeholder={examplePlaceholder}
-          placeholderTextColor="#6B7280"
-          value={value}
-          onChangeText={handleChange}
-          keyboardType="phone-pad"
-          textContentType="telephoneNumber"
-          autoComplete="tel"
-          returnKeyType="done"
-          onSubmitEditing={onSubmitEditing}
-          maxLength={24}
-        />
+        <View className="h-full flex-1 justify-center">
+          {/* iOS UITextField draws its native placeholder off-center with custom fonts, so render it as Text
+              (same metrics as the "+1" prefix) and hide the native one. */}
+          {usesPlaceholderOverlay && !value && examplePlaceholder ? (
+            <Text
+              pointerEvents="none"
+              numberOfLines={1}
+              className="absolute left-0 right-0 font-geist text-[16px] text-gray-500"
+            >
+              {examplePlaceholder}
+            </Text>
+          ) : null}
+          <RNTextInput
+            className="h-full w-full text-ink dark:text-dk-text font-geist py-0 text-[16px]"
+            // NativeWind can't express these; they keep the placeholder vertically centered like the value.
+            style={{ textAlignVertical: "center", includeFontPadding: false }}
+            placeholder={usesPlaceholderOverlay ? undefined : examplePlaceholder}
+            placeholderTextColor="#6B7280"
+            value={value}
+            onChangeText={handleChange}
+            keyboardType="phone-pad"
+            textContentType="telephoneNumber"
+            autoComplete="tel"
+            returnKeyType="done"
+            onSubmitEditing={onSubmitEditing}
+            maxLength={24}
+          />
+        </View>
       </View>
       {error ? <Text className="mt-1 font-geist text-xs text-error">{error}</Text> : null}
       <CountryPickerModal
