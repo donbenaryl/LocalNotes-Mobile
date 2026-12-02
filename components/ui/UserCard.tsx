@@ -1,5 +1,4 @@
 import { Image, Pressable, Text, View } from "react-native";
-import { Check } from "lucide-react-native";
 import { Avatar } from "./Avatar";
 import { WhiteBox } from "./WhiteBox";
 import {
