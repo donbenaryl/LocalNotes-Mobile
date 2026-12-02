@@ -515,3 +515,19 @@ export interface SharedByMeDAO {
   businesses: SharedByMeEntry<BusinessItemDAO>[];
   profiles: SharedByMeEntry<SharedProfileDAO>[];
 }
+
+export interface SharedWithMeEntry<T> {
+  entity: T;
+  shared_by: SharedRecipientDAO;
+  shared_at: string;
+}
+
+export interface SharedWithMeDAO {
+  lists: SharedWithMeEntry<ListItemDAO>[];
+  picks: SharedWithMeEntry<ListItemPublic>[];
+  offers: SharedWithMeEntry<NoteDAO>[];
+  businesses: SharedWithMeEntry<BusinessItemDAO>[];
+  profiles: SharedWithMeEntry<SharedProfileDAO>[];
+}
+
+export type SharedEntityType = "list" | "pick" | "offer" | "business" | "profile";

@@ -3,6 +3,8 @@ import type { ViewTrackingDTO } from "../types";
 import type {
   profileItemDAO,
   SharedByMeDAO,
+  SharedEntityType,
+  SharedWithMeDAO,
   UserProfileData,
   topCreatorDAO,
   topCreatorItem,
@@ -121,6 +123,18 @@ class AccountService extends AppHttpService {
     return await this.SendRequest<SharedByMeDAO>({
       method: "get",
       path: "/shared-by-me",
+    });
+  }
+  async fetchSharedWithMe() {
+    return await this.SendRequest<SharedWithMeDAO>({
+      method: "get",
+      path: "/shared-with-me",
+    });
+  }
+  async dismissSharedWithMe(entityType: SharedEntityType, entityId: string) {
+    return await this.SendRequest({
+      method: "delete",
+      path: `/shared-with-me/${entityType}/${entityId}`,
     });
   }
   async getNotification(dto:notificationDTO) {

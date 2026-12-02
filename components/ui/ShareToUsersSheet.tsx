@@ -4,6 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Ellipsis, Link2, MessageCircle, Search } from 'lucide-react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useColorScheme } from 'nativewind';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui/Modal';
 import { toast } from '@/components/ui/Toast';
@@ -123,6 +124,8 @@ export function ShareToUsersSheet({
   const queryClient = useQueryClient();
   const { colorScheme } = useColorScheme();
   const searchIconColor = colorScheme === 'dark' ? '#F4F1EC' : '#1A1A1A';
+  const insets = useSafeAreaInsets();
+  const androidBottomInset = Platform.OS === 'android' ? insets.bottom - 24 : 0;
   const meId = useAuthStore((s) => s.user?.id);
   const { recipients } = useShareRecipients(visible);
 
@@ -407,6 +410,11 @@ export function ShareToUsersSheet({
           <View className="h-px bg-brand/15 dark:bg-dk-border" />
 
           <ShareAppsRow apps={apps} />
+
+          {/* Edge-to-edge Android: keep content above the system navigation bar. */}
+          {androidBottomInset > 0 ? (
+            <View style={{ height: androidBottomInset }} />
+          ) : null}
         </View>
       </Modal>
 

@@ -10,6 +10,7 @@ interface ConfirmDeleteModalProps {
   isLoading?: boolean;
   title?: string;
   message?: string;
+  confirmLabel?: string;
 }
 
 export function ConfirmDeleteModal({
@@ -19,6 +20,7 @@ export function ConfirmDeleteModal({
   isLoading = false,
   title,
   message,
+  confirmLabel,
 }: ConfirmDeleteModalProps) {
   const { t } = useTranslation();
 
@@ -42,7 +44,7 @@ export function ConfirmDeleteModal({
           className="flex-1"
         />
         <LocalNotesButton
-          label={t("profile.lists.delete")}
+          label={confirmLabel ?? t("profile.lists.delete")}
           onPress={onConfirm}
           variant="dark"
           size="sm"
