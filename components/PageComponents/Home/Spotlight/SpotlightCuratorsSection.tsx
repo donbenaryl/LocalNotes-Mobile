@@ -8,6 +8,8 @@ import { SpotlightSectionTitle } from "./SpotlightSectionTitle";
 
 interface SpotlightCuratorsSectionProps {
   section: SpotlightSectionDAO;
+  /** Display counter (e.g. "02"); omitted when the counter should be hidden. */
+  number?: string;
 }
 
 const MAX_WATCH_CARDS = 4;
@@ -19,7 +21,7 @@ function isCuratorEntity(item: SpotlightEntityDAO): item is SpotlightCuratorEnti
   return item.type === "curator";
 }
 
-export function SpotlightCuratorsSection({ section }: SpotlightCuratorsSectionProps) {
+export function SpotlightCuratorsSection({ section, number }: SpotlightCuratorsSectionProps) {
   const { t } = useTranslation();
 
   const curators = section.items.filter(isCuratorEntity);
@@ -31,7 +33,7 @@ export function SpotlightCuratorsSection({ section }: SpotlightCuratorsSectionPr
   return (
     <View className="mt-[18px]">
       <View className="flex-row items-baseline gap-2">
-        <SpotlightNumberSection>{t("spotlight.sections.curators.number")}</SpotlightNumberSection>
+        {number ? <SpotlightNumberSection>{number}</SpotlightNumberSection> : null}
         <SpotlightSectionTitle>{t("spotlight.sections.curators.title")}</SpotlightSectionTitle>
       </View>
 

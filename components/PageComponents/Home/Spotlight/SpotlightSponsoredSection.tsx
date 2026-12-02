@@ -7,9 +7,11 @@ import { SpotlightSponsoredCard } from "./SpotlightSponsoredCard";
 
 interface SpotlightSponsoredSectionProps {
   sponsored: SpotlightEntityDAO | undefined;
+  /** Display counter (e.g. "02"); omitted when the counter should be hidden. */
+  number?: string;
 }
 
-export function SpotlightSponsoredSection({ sponsored }: SpotlightSponsoredSectionProps) {
+export function SpotlightSponsoredSection({ sponsored, number }: SpotlightSponsoredSectionProps) {
   const { t } = useTranslation();
 
   // §1.9: sponsored is omitted from the payload entirely (not an empty
@@ -23,7 +25,7 @@ export function SpotlightSponsoredSection({ sponsored }: SpotlightSponsoredSecti
           number other sections use — matches the reference mock's
           `.sechead.quiet` lower-visual-weight styling. */}
       <View className="flex-row items-baseline gap-2">
-        <SpotlightNumberSection quiet>{t("spotlight.sections.sponsored.number")}</SpotlightNumberSection>
+        {number ? <SpotlightNumberSection quiet>{number}</SpotlightNumberSection> : null}
         <SpotlightSectionTitle quiet>{t("spotlight.sections.sponsored.title")}</SpotlightSectionTitle>
       </View>
 

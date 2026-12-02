@@ -11,6 +11,8 @@ import { SpotlightSectionTitle } from "./SpotlightSectionTitle";
 
 interface SpotlightBusinessesSectionProps {
   section: SpotlightSectionDAO;
+  /** Display counter (e.g. "02"); omitted when the counter should be hidden. */
+  number?: string;
 }
 
 function isBusinessEntity(item: SpotlightEntityDAO): item is SpotlightBusinessEntityDAO {
@@ -20,7 +22,7 @@ function isBusinessEntity(item: SpotlightEntityDAO): item is SpotlightBusinessEn
 // Business card width (152) + the carousel's gap-2.5 (10).
 const CARD_SNAP_INTERVAL = 162;
 
-export function SpotlightBusinessesSection({ section }: SpotlightBusinessesSectionProps) {
+export function SpotlightBusinessesSection({ section, number }: SpotlightBusinessesSectionProps) {
   const { t } = useTranslation();
 
   const businesses = section.items.filter(isBusinessEntity);
@@ -29,7 +31,7 @@ export function SpotlightBusinessesSection({ section }: SpotlightBusinessesSecti
   return (
     <View className="mt-[18px]">
       <View className="flex-row items-baseline gap-2">
-        <SpotlightNumberSection>{t("spotlight.sections.businesses.number")}</SpotlightNumberSection>
+        {number ? <SpotlightNumberSection>{number}</SpotlightNumberSection> : null}
         <SpotlightSectionTitle>{t("spotlight.sections.businesses.title")}</SpotlightSectionTitle>
       </View>
 

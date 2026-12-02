@@ -7,13 +7,15 @@ import { SpotlightSectionTitle } from "./SpotlightSectionTitle";
 
 interface SpotlightCollectionsSectionProps {
   section: SpotlightSectionDAO;
+  /** Display counter (e.g. "02"); omitted when the counter should be hidden. */
+  number?: string;
 }
 
 function isCollectionEntity(item: SpotlightEntityDAO): item is SpotlightCollectionEntityDAO {
   return item.type === "collection";
 }
 
-export function SpotlightCollectionsSection({ section }: SpotlightCollectionsSectionProps) {
+export function SpotlightCollectionsSection({ section, number }: SpotlightCollectionsSectionProps) {
   const { t } = useTranslation();
 
   const collections = section.items.filter(isCollectionEntity);
@@ -26,7 +28,7 @@ export function SpotlightCollectionsSection({ section }: SpotlightCollectionsSec
   return (
     <View className="mt-[18px]">
       <View className="flex-row items-baseline gap-2">
-        <SpotlightNumberSection>{t("spotlight.sections.collections.number")}</SpotlightNumberSection>
+        {number ? <SpotlightNumberSection>{number}</SpotlightNumberSection> : null}
         <SpotlightSectionTitle>{t("spotlight.sections.collections.title")}</SpotlightSectionTitle>
       </View>
 

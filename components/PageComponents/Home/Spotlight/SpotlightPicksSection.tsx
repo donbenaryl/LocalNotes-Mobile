@@ -11,6 +11,8 @@ import { SpotlightSectionTitle } from "./SpotlightSectionTitle";
 
 interface SpotlightPicksSectionProps {
   section: SpotlightSectionDAO;
+  /** Display counter (e.g. "02"); omitted when the counter should be hidden. */
+  number?: string;
 }
 
 // Poster card width (168) + the carousel's gap-2.5 (10) — keeps momentum
@@ -22,7 +24,7 @@ function isPickEntity(item: SpotlightEntityDAO): item is SpotlightPickEntityDAO 
   return item.type === "pick";
 }
 
-export function SpotlightPicksSection({ section }: SpotlightPicksSectionProps) {
+export function SpotlightPicksSection({ section, number }: SpotlightPicksSectionProps) {
   const { t } = useTranslation();
   const { visible: showSwipeCue, dismiss: dismissSwipeCue } = useSpotlightSwipeCue();
   const hasDismissedOnScroll = useRef(false);
@@ -39,7 +41,7 @@ export function SpotlightPicksSection({ section }: SpotlightPicksSectionProps) {
   return (
     <View className="mt-[18px]">
       <View className="flex-row items-baseline gap-2">
-        <SpotlightNumberSection>{t("spotlight.sections.picks.number")}</SpotlightNumberSection>
+        {number ? <SpotlightNumberSection>{number}</SpotlightNumberSection> : null}
         <SpotlightSectionTitle>{t("spotlight.sections.picks.title")}</SpotlightSectionTitle>
       </View>
 

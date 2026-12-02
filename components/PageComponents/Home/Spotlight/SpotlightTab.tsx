@@ -134,17 +134,35 @@ export function SpotlightTab() {
     );
   }
 
-  const picksSection = data.sections.find((section) => section.section_key === "picks");
-  const listsSection = data.sections.find((section) => section.section_key === "lists");
-  const curatorsSection = data.sections.find((section) => section.section_key === "curators");
-  const collectionsSection = data.sections.find((section) => section.section_key === "collections");
-  const businessesSection = data.sections.find((section) => section.section_key === "businesses");
+  const findSection = (key: string, entityType: string) => {
+    const section = data.sections.find((s) => s.section_key === key);
+    return section?.items.some((item) => item.type === entityType) ? section : undefined;
+  };
+  const picksSection = findSection("picks", "pick");
+  const listsSection = findSection("lists", "list");
+  const curatorsSection = findSection("curators", "curator");
+  const collectionsSection = findSection("collections", "collection");
+  const businessesSection = findSection("businesses", "business");
+  const hasSponsored = data.sponsored?.type === "business";
+
+  // Number only the sections that actually render; hide counters entirely
+  // when fewer than two sections are visible.
+  const visibleKeys = [
+    picksSection && "picks",
+    listsSection && "lists",
+    curatorsSection && "curators",
+    collectionsSection && "collections",
+    businessesSection && "businesses",
+    hasSponsored && "sponsored",
+  ].filter((key): key is string => Boolean(key));
+  const numberFor = (key: string): string | undefined =>
+    visibleKeys.length < 2 ? undefined : String(visibleKeys.indexOf(key) + 1).padStart(2, "0");
 
   return (
     <SpotlightShell {...shellProps}>
       <View className="px-4">
         {data.distance_km != null ? (
-          <Text className="mb-2 font-geist text-xs text-gray-500 dark:text-dk-muted">
+          <Text className="mt-1 font-geist text-sm text-gray-800 dark:text-dk-muted">
             {t("spotlight.nearbyNotice", {
               city: data.city,
               km: Math.round(data.distance_km),
@@ -152,12 +170,12 @@ export function SpotlightTab() {
           </Text>
         ) : null}
         <SpotlightHero edition={data} />
-        {picksSection ? <SpotlightPicksSection section={picksSection} /> : null}
-        {listsSection ? <SpotlightListsSection section={listsSection} /> : null}
-        {curatorsSection ? <SpotlightCuratorsSection section={curatorsSection} /> : null}
-        {collectionsSection ? <SpotlightCollectionsSection section={collectionsSection} /> : null}
-        {businessesSection ? <SpotlightBusinessesSection section={businessesSection} /> : null}
-        <SpotlightSponsoredSection sponsored={data.sponsored} />
+        {picksSection ? <SpotlightPicksSection section={picksSection} number={numberFor("picks")} /> : null}
+        {listsSection ? <SpotlightListsSection section={listsSection} number={numberFor("lists")} /> : null}
+        {curatorsSection ? <SpotlightCuratorsSection section={curatorsSection} number={numberFor("curators")} /> : null}
+        {collectionsSection ? <SpotlightCollectionsSection section={collectionsSection} number={numberFor("collections")} /> : null}
+        {businessesSection ? <SpotlightBusinessesSection section={businessesSection} number={numberFor("businesses")} /> : null}
+        <SpotlightSponsoredSection sponsored={data.sponsored} number={numberFor("sponsored")} />
       </View>
     </SpotlightShell>
   );

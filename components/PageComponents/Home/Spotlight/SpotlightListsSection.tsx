@@ -11,6 +11,8 @@ import { SpotlightSectionTitle } from "./SpotlightSectionTitle";
 
 interface SpotlightListsSectionProps {
   section: SpotlightSectionDAO;
+  /** Display counter (e.g. "02"); omitted when the counter should be hidden. */
+  number?: string;
 }
 
 const MAX_LANDSCAPE_CARDS = 5;
@@ -22,7 +24,7 @@ function isListEntity(item: SpotlightEntityDAO): item is SpotlightListEntityDAO 
   return item.type === "list";
 }
 
-export function SpotlightListsSection({ section }: SpotlightListsSectionProps) {
+export function SpotlightListsSection({ section, number }: SpotlightListsSectionProps) {
   const { t } = useTranslation();
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
 
@@ -35,7 +37,7 @@ export function SpotlightListsSection({ section }: SpotlightListsSectionProps) {
   return (
     <View className="mt-[18px]">
       <View className="flex-row items-baseline gap-2">
-        <SpotlightNumberSection>{t("spotlight.sections.lists.number")}</SpotlightNumberSection>
+        {number ? <SpotlightNumberSection>{number}</SpotlightNumberSection> : null}
         <SpotlightSectionTitle>{t("spotlight.sections.lists.title")}</SpotlightSectionTitle>
         {section.fallback_label ? (
           <View className="ml-auto flex-row items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 dark:bg-dk-card">
