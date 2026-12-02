@@ -18,7 +18,6 @@ import { FollowButton } from "@/components/ui/FollowButton";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { similarCreatorItem } from "@/http/recommendations-api/types";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { formatCityRegion } from "@/utils/followingFeed";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { clampPercent, getMatchPercentColor } from "@/utils/matchScore";
 import { getPersonalityGradientColors, getPersonalityRoleColor } from "@/utils/personalityRing";
@@ -41,14 +40,8 @@ function FreshPerspectiveCard({ user, width }: { user: similarCreatorItem; width
   const { colorScheme } = useColorScheme();
   const displayName = resolveUserLabels(user).primary;
   const personalityName = user.personality_name?.trim() ?? "";
-  const locationLabel = formatCityRegion(
-    user.location
-      ? {
-          city: user.location.city ?? "",
-          region: user.location.region ?? "",
-        }
-      : null,
-  );
+  const locationLabel =
+    user.location?.city?.trim() || user.location?.region?.trim() || "";
   const matchValue = user.match == null ? null : clampPercent(user.match);
   const matchColor = getMatchPercentColor(matchValue ?? 0);
   const matchForTone = matchValue ?? 0;
@@ -128,7 +121,7 @@ function FreshPerspectiveCard({ user, width }: { user: similarCreatorItem; width
             count: user.posts_this_month ?? 0,
           })}
         </Text>
-        {matchValue != null ? (
+        {matchValue != null && matchValue > 0 ? (
           <View className="rounded-lg px-2.5 py-1" style={{ backgroundColor: badgeBackground }}>
             <Text className="font-geist-bold text-xs" style={{ color: badgeTextColor }}>
               {matchValue}%
