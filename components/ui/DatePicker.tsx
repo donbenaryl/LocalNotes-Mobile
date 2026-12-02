@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Keyboard, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from 'nativewind';
 import { Calendar, ChevronDown } from 'lucide-react-native';
@@ -8,6 +8,7 @@ import DateTimePicker, {
   useDefaultStyles,
   type DateType,
 } from 'react-native-ui-datepicker';
+import { ClickableText } from '@/components/ui/ClickableText';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { Modal } from '@/components/ui/Modal';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
@@ -52,6 +53,36 @@ function toIso(value: DateType): string {
   return isoFromPickerValue(value as Date | string | number | null | undefined);
 }
 
+function MonthYearSelector({
+  label,
+  isOpen,
+  onPress,
+}: {
+  label: string;
+  isOpen: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <ClickableText
+      onPress={onPress}
+      active={isOpen}
+      accessibilityLabel={label}
+      accessibilityState={{ expanded: isOpen }}
+      textClassName="text-lg"
+      trailing={
+        <ChevronDown
+          size={14}
+          color={isOpen ? '#5C4A3A' : '#78716C'}
+          strokeWidth={2.4}
+          style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}
+        />
+      }
+    >
+      {label}
+    </ClickableText>
+  );
+}
+
 export function DatePicker(props: DatePickerProps) {
   const {
     displayValue,
@@ -75,6 +106,7 @@ export function DatePicker(props: DatePickerProps) {
   const defaultStyles = useDefaultStyles(colorScheme === 'dark' ? 'dark' : 'light');
 
   const [visible, setVisible] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
   const [draftSingle, setDraftSingle] = useState(isRange ? '' : props.value);
   const [draftStart, setDraftStart] = useState(isRange ? props.dateFrom : '');
   const [draftEnd, setDraftEnd] = useState(isRange ? props.dateTo : '');
@@ -83,15 +115,51 @@ export function DatePicker(props: DatePickerProps) {
   const dateFrom = isRange ? props.dateFrom : undefined;
   const dateTo = isRange ? props.dateTo : undefined;
 
+  // Wait for the keyboard to hide before presenting the sheet, like DropDown.
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) {
+      setModalVisible(false);
+      return;
+    }
+
+    let cancelled = false;
+    let hideListener: { remove: () => void } | undefined;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    const showModal = () => {
+      if (!cancelled) {
+        setModalVisible(true);
+      }
+    };
+
+    if (Keyboard.isVisible()) {
+      Keyboard.dismiss();
+      hideListener = Keyboard.addListener('keyboardDidHide', () => {
+        hideListener?.remove();
+        if (timeoutId) clearTimeout(timeoutId);
+        showModal();
+      });
+      timeoutId = setTimeout(showModal, 400);
+    } else {
+      showModal();
+    }
+
+    return () => {
+      cancelled = true;
+      hideListener?.remove();
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [visible]);
+
+  useEffect(() => {
+    if (!modalVisible) return;
     if (isRange) {
       setDraftStart(dateFrom ?? '');
       setDraftEnd(dateTo ?? '');
     } else {
       setDraftSingle(value ?? '');
     }
-  }, [visible, isRange, value, dateFrom, dateTo]);
+  }, [modalVisible, isRange, value, dateFrom, dateTo]);
 
   const shownValue = isRange
     ? (displayValue ?? formatPeriodLabel(props.dateFrom, props.dateTo))
@@ -162,6 +230,40 @@ export function DatePicker(props: DatePickerProps) {
     [colorScheme, defaultStyles],
   );
 
+  const pickerComponents = useMemo(
+    () => ({
+      MonthSelector: ({
+        text,
+        isOpen,
+        onPress,
+      }: {
+        text: string;
+        isOpen: boolean;
+        onPress: () => void;
+      }) => (
+        <MonthYearSelector label={text} isOpen={isOpen} onPress={onPress} />
+      ),
+      YearSelector: ({
+        year,
+        yearRange,
+        isOpen,
+        onPress,
+      }: {
+        year: string;
+        yearRange: string;
+        isOpen: boolean;
+        onPress: () => void;
+      }) => (
+        <MonthYearSelector
+          label={isOpen ? yearRange : year}
+          isOpen={isOpen}
+          onPress={onPress}
+        />
+      ),
+    }),
+    [],
+  );
+
   function close() {
     setVisible(false);
   }
@@ -175,6 +277,12 @@ export function DatePicker(props: DatePickerProps) {
     }
     close();
   }
+
+  const calendarHint = (
+    <Text className="font-geist text-xs text-gray-500 dark:text-dk-muted mb-3">
+      {t('common.datePicker.monthYearHint')}
+    </Text>
+  );
 
   return (
     <View className={isCompact ? undefined : 'w-full'}>
@@ -225,7 +333,9 @@ export function DatePicker(props: DatePickerProps) {
         <Text className="text-error text-xs mt-1 font-geist">{error}</Text>
       ) : null}
 
-      <Modal visible={visible} onClose={close} title={modalTitle}>
+      <Modal visible={modalVisible} onClose={close} title={modalTitle}>
+        {calendarHint}
+
         {isRange ? (
           <DateTimePicker
             mode="range"
@@ -240,6 +350,7 @@ export function DatePicker(props: DatePickerProps) {
             allowRangeReset
             classNames={classNames}
             styles={styles}
+            components={pickerComponents}
           />
         ) : (
           <DateTimePicker
@@ -252,6 +363,7 @@ export function DatePicker(props: DatePickerProps) {
             maxDate={maxDate}
             classNames={classNames}
             styles={styles}
+            components={pickerComponents}
           />
         )}
 

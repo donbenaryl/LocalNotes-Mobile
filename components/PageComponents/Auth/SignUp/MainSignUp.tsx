@@ -12,16 +12,15 @@ import { TextInput } from '../../../ui/TextInput';
 import { UsernameField } from '../../../ui/UsernameField';
 import { LocalNotesButton } from '../../../ui/LocalNotesButton';
 import { SocialAuthButton } from '../../../ui/SocialAuthButton';
+import { Toggle } from '@/components/ui/Toggle';
 import authService from '../../../../http/auth-api/auth.service';
 import { toast } from '../../../ui/Toast';
 import { EnterOTP } from './EnterOTP';
 import { PageTitleHeading } from '@/components/ui/PageTitleHeading';
 import { TermsConsent } from '../TermsConsent';
+import { SocialTermsConsentSheet } from '../SocialTermsConsentSheet';
 import { useOnboardingForm } from '@/hooks/useOnboardingForm';
-import { UserTypeCard } from '../OnBoarding/UserTypeCard';
 import { OnboardingDetailsFields } from '../OnBoarding/OnboardingDetailsFields';
-import { UserIcon } from '../../../ui/icons/UserIcon';
-import { BuildingIcon } from '../../../ui/icons/BuildingIcon';
 import {
   useSocialAuth,
   type SocialAuthResult,
@@ -30,8 +29,10 @@ import {
   isUsernameBlocking,
   type UsernameAvailabilityStatus,
 } from '@/hooks/useUsernameAvailability';
+import { FieldLabel } from '@/components/ui/FieldLabel';
 
 type Step = 'email' | 'verify' | 'social';
+type SocialProvider = 'google' | 'apple';
 
 export function MainSignUp() {
   const { t } = useTranslation();
@@ -51,6 +52,8 @@ export function MainSignUp() {
   const [emailError, setEmailError] = useState<string | undefined>();
   const [userEmail, setUserEmail] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [pendingSocialProvider, setPendingSocialProvider] =
+    useState<SocialProvider | null>(null);
 
   const mode = step === 'social' ? 'social' : 'email';
   const {
@@ -166,6 +169,20 @@ export function MainSignUp() {
     }
   }
 
+  function handleSocialPress(provider: SocialProvider) {
+    if (agreed) {
+      void signInWithProvider(provider);
+      return;
+    }
+    setPendingSocialProvider(provider);
+  }
+
+  function handleSocialConsentContinue(provider: SocialProvider) {
+    setAgreed(true);
+    setPendingSocialProvider(null);
+    void signInWithProvider(provider);
+  }
+
   const usernameBlocking = isUsernameBlocking(usernameStatus);
   const createDisabled = useMemo(
     () =>
@@ -176,36 +193,33 @@ export function MainSignUp() {
     [agreed, isSubmitting, signUpMutation.isPending, usernameBlocking],
   );
 
+  const socialBusy = socialPending || signUpMutation.isPending;
+
   const accountTypeSection = (
     <>
-      <View className="flex-row items-center gap-2.5 mb-3.5">
-        <Text className="font-geist-semibold text-[11px] tracking-[0.16em] uppercase text-gray-400 dark:text-gray-500">
-          {t('auth.onboarding.accountTypeKicker')}
-        </Text>
-      </View>
+      <FieldLabel required label={t('auth.onboarding.accountTypeKicker')} />
 
-      <View className="flex-row gap-2 mb-6">
-        <UserTypeCard
-          selected={userType === 'individual'}
-          onPress={() => setUserType('individual')}
-          icon={<UserIcon />}
-          title={t('auth.onboarding.individualTitle')}
-          description={t('auth.onboarding.individualDesc')}
-        />
-        <UserTypeCard
-          selected={userType === 'business'}
-          onPress={() => setUserType('business')}
-          icon={<BuildingIcon />}
-          title={t('auth.onboarding.businessTitle')}
-          description={t('auth.onboarding.businessDesc')}
-        />
-      </View>
+      <Toggle
+        value={userType}
+        onChange={setUserType}
+        options={[
+          {
+            value: 'individual',
+            label: t('auth.onboarding.individualTitle'),
+          },
+          {
+            value: 'business',
+            label: t('auth.onboarding.businessTitle'),
+          },
+        ]}
+        className="self-start mb-6"
+      />
     </>
   );
 
   return (
     <KeyboardAwareScrollView
-      className="flex-1 bg-page dark:bg-gray-900"
+      className="flex-1 bg-page dark:bg-dk-page"
       contentContainerStyle={{ paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
@@ -219,6 +233,36 @@ export function MainSignUp() {
       <View className="px-6">
         {step === 'email' ? (
           <View>
+            <View className="flex-row items-center mb-5 gap-2">
+              <View className="flex-1 h-px bg-gray-200 dark:bg-dk-elevated" />
+              <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
+                {t('auth.signUp.fastestWayIn')}
+              </Text>
+              <View className="flex-1 h-px bg-gray-200 dark:bg-dk-elevated" />
+            </View>
+            <View className="flex-row gap-3 mb-7">
+              <SocialAuthButton
+                provider="google"
+                onPress={() => handleSocialPress('google')}
+                disabled={socialBusy}
+              />
+              {Platform.OS === 'ios' ? (
+                <SocialAuthButton
+                  provider="apple"
+                  onPress={() => handleSocialPress('apple')}
+                  disabled={socialBusy}
+                />
+              ) : null}
+            </View>
+
+            <View className="flex-row items-center mb-7 gap-2">
+              <View className="flex-1 h-px bg-gray-200 dark:bg-dk-elevated" />
+              <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
+                {t('auth.signUp.orEmail')}
+              </Text>
+              <View className="flex-1 h-px bg-gray-200 dark:bg-dk-elevated" />
+            </View>
+
             {accountTypeSection}
 
             <View className="mb-5">
@@ -284,29 +328,7 @@ export function MainSignUp() {
               }
             />
 
-            <View className="flex-row items-center mt-7 mb-7 gap-2">
-              <View className="flex-1 h-px bg-gray-200 dark:bg-dk-elevated" />
-              <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
-                {t('auth.signUp.fastestWayIn')}
-              </Text>
-              <View className="flex-1 h-px bg-gray-200 dark:bg-dk-elevated" />
-            </View>
-            <View className="flex-row gap-3 mb-5">
-              <SocialAuthButton
-                provider="google"
-                onPress={() => signInWithProvider('google')}
-                disabled={socialPending || signUpMutation.isPending || !agreed}
-              />
-              {Platform.OS === 'ios' ? (
-                <SocialAuthButton
-                  provider="apple"
-                  onPress={() => signInWithProvider('apple')}
-                  disabled={socialPending || signUpMutation.isPending || !agreed}
-                />
-              ) : null}
-            </View>
-
-            <View className="flex-row justify-center items-center mt-0 gap-1 mb-4">
+            <View className="flex-row justify-center items-center mt-7 gap-1 mb-4">
               <Text className="font-geist text-gray-500 dark:text-dk-muted">
                 {t('auth.signUpFooter.haveAccount')}
               </Text>
@@ -385,6 +407,13 @@ export function MainSignUp() {
           />
         ) : null}
       </View>
+
+      <SocialTermsConsentSheet
+        visible={pendingSocialProvider != null}
+        provider={pendingSocialProvider}
+        onClose={() => setPendingSocialProvider(null)}
+        onContinue={handleSocialConsentContinue}
+      />
     </KeyboardAwareScrollView>
   );
 }

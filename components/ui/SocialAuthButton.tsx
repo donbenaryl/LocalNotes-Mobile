@@ -10,7 +10,7 @@ interface SocialAuthButtonProps {
   disabled?: boolean;
 }
 
-const PROVIDERS: Record<Provider, { label: string; logo: () => React.JSX.Element }> = {
+const PROVIDERS: Record<Provider, { label: string; logo: React.ComponentType }> = {
   google: { label: 'Google', logo: GoogleLogoIcon },
   apple: { label: 'Apple', logo: AppleLogoIcon },
 };

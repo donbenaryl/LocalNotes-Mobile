@@ -54,6 +54,7 @@ export function BusinessOnboardingFields({
         value={values.contactName}
         onChangeText={(value) => patch("contactName", value)}
         autoCapitalize="words"
+        required
         error={errors.contactName}
       />
       <TextInput
@@ -64,6 +65,7 @@ export function BusinessOnboardingFields({
         autoCapitalize="none"
         keyboardType="email-address"
         autoCorrect={false}
+        required
         error={errors.businessEmail}
       />
       <InputHint hint={t("auth.signUpBusiness.workEmailHint")} />
@@ -77,6 +79,7 @@ export function BusinessOnboardingFields({
         value={values.businessName}
         onChangeText={(value) => patch("businessName", value)}
         error={errors.businessName}
+        required
       />
       <TextInput
         label={t("auth.signUpBusiness.businessWebsiteLabel")}

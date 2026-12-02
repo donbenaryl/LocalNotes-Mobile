@@ -26,6 +26,7 @@ const en = {
     stepOf: '{{current}} of {{total}}',
     datePicker: {
       title: 'Select date',
+      monthYearHint: 'Tap the month or year to jump quickly.',
     },
   },
   share: {
@@ -234,6 +235,11 @@ const en = {
       zeroTolerance:
         'LocalNotes has zero tolerance for objectionable content and abusive users.',
       error: 'Please agree to continue',
+      socialSheetTitle: 'Agree to continue',
+      socialSheetBody:
+        'To create your account with {{provider}}, please agree to our Terms, Privacy Policy, and Community Guidelines.',
+      continueWithGoogle: 'Continue with Google',
+      continueWithApple: 'Continue with Apple',
     },
     signUp: {
       title: 'Sign Up',
