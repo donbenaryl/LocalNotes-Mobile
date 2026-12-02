@@ -79,6 +79,8 @@ export function PhoneVerificationForm({ onVerified, compact = false }: PhoneVeri
       setCode("");
       setStep("code");
       setCooldown(response.data?.data?.resend_after ?? DEFAULT_RESEND_SECONDS);
+    } catch {
+      setError(t("phoneVerification.sendFailed"));
     } finally {
       setIsSending(false);
     }
@@ -125,6 +127,9 @@ export function PhoneVerificationForm({ onVerified, compact = false }: PhoneVeri
       queryClient.setQueryData(["profile"], profile);
       void queryClient.invalidateQueries({ queryKey: ["contactUsers"] });
       onVerified?.(profile);
+    } catch {
+      setError(t("phoneVerification.verifyFailed"));
+      setCode("");
     } finally {
       setIsVerifying(false);
     }

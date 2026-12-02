@@ -10,6 +10,7 @@ import { getApiBaseUrl } from './environment.config';
 import { useAuthStore } from '../stores/useAuthStore';
 
 const API_TIMEOUT_MS = 15_000;
+const SERVER_ERROR_MESSAGE = 'Request failed. Please try again later';
 
 type HttpServiceConstructorParams = CreateAxiosDefaults<unknown>;
 
@@ -149,10 +150,15 @@ export class HttpService {
       const { data: apiResponse } = await fn;
       data = apiResponse;
     } catch (_error: unknown) {
-      if (axios.isAxiosError(_error)) {
-        const body = _error.response?.data as
-          | Partial<HttpServiceResolverError>
-          | undefined;
+      if (axios.isAxiosError(_error) && _error.response?.status === 500) {
+        error = { message: SERVER_ERROR_MESSAGE, statusCode: 500 };
+      } else if (axios.isAxiosError(_error)) {
+        const rawBody: unknown = _error.response?.data;
+        // Gateway/server failures can return an HTML or text body; only trust JSON objects.
+        const body =
+          rawBody && typeof rawBody === 'object'
+            ? (rawBody as Partial<HttpServiceResolverError>)
+            : undefined;
         // Backend error bodies carry no status; fill it from the HTTP response.
         error = body
           ? {
