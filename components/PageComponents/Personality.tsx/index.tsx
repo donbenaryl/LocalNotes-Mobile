@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { AppScrollView } from "@/components/ui/AppScrollView";
 import { PageLoader } from "@/components/ui/PageLoader";
 import { LinearGradient } from "expo-linear-gradient";
@@ -69,8 +70,11 @@ export const Personality = forwardRef<PersonalityHandle, PersonalityProps>(
   ) {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
+    const router = useRouter();
     const user = useAuthStore((state) => state.user);
-    const [phase, setPhase] = useState<PersonalityPhase>("choice");
+    const [phase, setPhase] = useState<PersonalityPhase>(
+      fromOnboarding ? "choice" : "quiz",
+    );
     const [answers, setAnswers] = useState<Record<number, number>>({});
     const [touched, setTouched] = useState<Record<number, boolean>>({});
     const [profile, setProfile] = useState<UserProfileData | null>(null);
@@ -86,6 +90,14 @@ export const Personality = forwardRef<PersonalityHandle, PersonalityProps>(
       user?.personalityName,
       user?.personalitySource,
     );
+
+    const leaveQuiz = () => {
+      if (fromOnboarding) {
+        setPhase("choice");
+        return;
+      }
+      router.back();
+    };
 
     const profileQuery = useQuery({
       queryKey: ["personality-profile"],
@@ -107,7 +119,7 @@ export const Personality = forwardRef<PersonalityHandle, PersonalityProps>(
           return;
         }
         if (phase === "quiz") {
-          setPhase("choice");
+          leaveQuiz();
         }
       },
     }));
@@ -312,7 +324,7 @@ export const Personality = forwardRef<PersonalityHandle, PersonalityProps>(
       );
     }
 
-    if (phase === "choice") {
+    if (phase === "choice" && fromOnboarding) {
       return (
         <PersonalityChoice
           questionCount={allQuestions.length}
@@ -474,7 +486,7 @@ export const Personality = forwardRef<PersonalityHandle, PersonalityProps>(
 
     return (
       <View className="flex-1">
-        <PageHeader hideBack={false} onBack={() => setPhase("choice")}>
+        <PageHeader hideBack={false} onBack={leaveQuiz}>
           <Text className="font-geist-semibold text-[12px] tracking-[0.16em] uppercase text-brand dark:text-dk-text">
             {t("personality.header")} . {allQuestions.length}Q
           </Text>
