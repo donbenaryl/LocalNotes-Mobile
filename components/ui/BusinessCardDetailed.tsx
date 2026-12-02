@@ -110,7 +110,6 @@ export function BusinessCardDetailed({
     Boolean(currentUserId) && business.owner_account_id === currentUserId;
   const listCount = business.list_count ?? 0;
   const followerCount = business.follower_count ?? 0;
-  const shareCount = business.share_count ?? 0;
   const isDark = theme === "dark";
   const iconColor = isDark ? "#A79E92" : "#6C727F";
   const showHeroFollow = Boolean(logoUrl) && !isOwnBusiness;
@@ -286,7 +285,7 @@ export function BusinessCardDetailed({
           onPress={handleOpen}
           accessibilityRole="button"
           accessibilityLabel={business.name}
-          className="cursor-pointer flex-row items-center gap-3"
+          className="min-w-0 flex-1 cursor-pointer flex-row items-center gap-3"
         >
           <Text className="font-geist-medium text-sm text-gray-500 dark:text-dk-muted">
             {t("home.business.listsCount", { count: listCount })}
@@ -297,8 +296,6 @@ export function BusinessCardDetailed({
           </Text>
         </Pressable>
 
-        <Text className="text-sm text-gray-300 dark:text-dk-faint">·</Text>
-
         <Pressable
           onPress={(e) => {
             e.stopPropagation?.();
@@ -306,13 +303,10 @@ export function BusinessCardDetailed({
           }}
           accessibilityRole="button"
           accessibilityLabel={t("profile.info.shareBusiness")}
-          className="cursor-pointer flex-row items-center gap-1.5"
+          className="cursor-pointer shrink-0"
           hitSlop={4}
         >
-          <Send size={11} color={iconColor} />
-          {/* <Text className="font-geist-semibold text-sm text-gray-500 dark:text-dk-muted">
-            {shareCount}
-          </Text> */}
+          <Send size={16} color={iconColor} />
         </Pressable>
       </View>
     </WhiteBox>

@@ -206,13 +206,13 @@ export function ListEngagementRow({
           hitSlop={4}
         >
           <Heart
-            size={13}
+            size={16}
             color={isLiked ? iconBrand : iconMuted}
             fill={isLiked ? iconBrand : "transparent"}
           />
           <Text
             className={cn(
-              "font-geist-semibold text-[12.5px]",
+              "font-geist-semibold text-md",
               isLiked
                 ? "text-brand dark:text-dk-text"
                 : "text-gray-500 dark:text-dk-muted",
@@ -231,20 +231,10 @@ export function ListEngagementRow({
           className="cursor-pointer flex-row items-center gap-1.5"
           hitSlop={4}
         >
-          <MessageCircle size={13} color={iconMuted} />
-          <Text className="font-geist-semibold text-[12.5px] text-gray-500 dark:text-dk-muted">
+          <MessageCircle size={16} color={iconMuted} />
+          <Text className="font-geist-semibold text-md text-gray-500 dark:text-dk-muted">
             {t("home.commentsCountShort", { count: commentsCount })}
           </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => setIsShareOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t("share.sheetTitle")}
-          className="cursor-pointer flex-row items-center gap-1.5"
-          hitSlop={4}
-        >
-          <Send size={13} color={iconMuted} />
         </Pressable>
         
         <Pressable
@@ -262,13 +252,13 @@ export function ListEngagementRow({
           hitSlop={4}
         >
           <Bookmark
-            size={13}
+            size={16}
             color={isSaved ? iconBrand : iconMuted}
             fill={isSaved ? iconBrand : "transparent"}
           />
           <Text
             className={cn(
-              "font-geist-semibold text-[12.5px]",
+              "font-geist-semibold text-md",
               isSaved
                 ? "text-brand dark:text-dk-text"
                 : "text-gray-500 dark:text-dk-muted",
@@ -291,6 +281,16 @@ export function ListEngagementRow({
             {locationLabel}
           </Text>
         ) : null}
+
+        <Pressable
+          onPress={() => setIsShareOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t("share.sheetTitle")}
+          className="cursor-pointer shrink-0"
+          hitSlop={4}
+        >
+          <Send size={16} color={iconMuted} />
+        </Pressable>
       </View>
 
       <ListCommentsSheet

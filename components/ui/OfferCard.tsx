@@ -297,13 +297,13 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
             hitSlop={4}
           >
             <Heart
-              size={13}
+              size={16}
               color={isLiked ? iconBrand : iconMuted}
               fill={isLiked ? iconBrand : "transparent"}
             />
             <Text
               className={cn(
-                "font-geist-semibold text-[12.5px]",
+                "font-geist-semibold text-md",
                 isLiked
                   ? "text-brand dark:text-dk-text"
                   : "text-gray-500 dark:text-dk-muted",
@@ -312,6 +312,13 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
               {likes}
             </Text>
           </Pressable>
+          
+          <View className="flex-row items-center gap-1.5">
+            <Eye size={16} color={iconMuted} />
+            <Text className="font-geist-semibold text-md text-gray-500 dark:text-dk-muted">
+              {offer.views}
+            </Text>
+          </View>
 
           <Pressable
             onPress={(e) => {
@@ -323,29 +330,22 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
             className="cursor-pointer flex-row items-center gap-1.5"
             hitSlop={4}
           >
-            <Send size={13} color={iconMuted} />
-            <Text className="font-geist-semibold text-[12.5px] text-gray-500 dark:text-dk-muted">
+            <Send size={16} color={iconMuted} />
+            {/* <Text className="font-geist-semibold text-md text-gray-500 dark:text-dk-muted">
               {offer.shares}
-            </Text>
+            </Text> */}
           </Pressable>
-          
-          <View className="flex-row items-center gap-1.5">
-            <Eye size={13} color={iconMuted} />
-            <Text className="font-geist-semibold text-[12.5px] text-gray-500 dark:text-dk-muted">
-              {offer.views}
-            </Text>
-          </View>
 
           <View className="flex-1" />
 
           <View className="max-w-[45%] flex-row items-center gap-1.5">
             {isLessThanADay ? (
-              <Clock size={13} color="#de4f2d" />
+              <Clock size={16} color="#de4f2d" />
             ) : (
-              <Calendar size={13} color={iconMuted} />
+              <Calendar size={16} color={iconMuted} />
             )}
             <Text
-              className={`font-geist-semibold text-[12.5px] ${
+              className={`font-geist-semibold text-md ${
                 isLessThanADay
                   ? "text-[#de4f2d]"
                   : "text-gray-500 dark:text-dk-muted"

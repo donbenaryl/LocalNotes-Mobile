@@ -86,34 +86,34 @@ export function ActiveOfferCard({ offer, onPress }: ActiveOfferCardProps) {
 
         <View className="flex-row items-center gap-3 border-t border-gray-100 px-3 py-2.5 dark:border-dk-line">
           <View className="flex-row items-center gap-1.5">
-            <Eye size={13} color={iconMuted} />
-            <Text className="font-geist-semibold text-[12.5px] text-gray-500 dark:text-dk-muted">
+            <Eye size={16} color={iconMuted} />
+            <Text className="font-geist-semibold text-md text-gray-500 dark:text-dk-muted">
               {offer.views}
             </Text>
           </View>
           <View className="flex-row items-center gap-1.5">
-            <Heart size={13} color={iconMuted} />
-            <Text className="font-geist-semibold text-[12.5px] text-gray-500 dark:text-dk-muted">
+            <Heart size={16} color={iconMuted} />
+            <Text className="font-geist-semibold text-md text-gray-500 dark:text-dk-muted">
               {offer.likes}
             </Text>
           </View>
           <View className="flex-row items-center gap-1.5">
-            <Send size={13} color={iconMuted} />
-            <Text className="font-geist-semibold text-[12.5px] text-gray-500 dark:text-dk-muted">
+            <Send size={16} color={iconMuted} />
+            {/* <Text className="font-geist-semibold text-md text-gray-500 dark:text-dk-muted">
               {offer.shares}
-            </Text>
+            </Text> */}
           </View>
 
           <View className="flex-1" />
 
           <View className="max-w-[45%] flex-row items-center gap-1.5">
             {isLessThanADay ? (
-              <Clock size={13} color="#de4f2d" />
+              <Clock size={16} color="#de4f2d" />
             ) : (
-              <Calendar size={13} color={iconMuted} />
+              <Calendar size={16} color={iconMuted} />
             )}
             <Text
-              className={`font-geist-semibold text-[12.5px] ${
+              className={`font-geist-semibold text-md ${
                 isLessThanADay ? 'text-[#de4f2d]' : 'text-gray-500 dark:text-dk-muted'
               }`}
               numberOfLines={1}
