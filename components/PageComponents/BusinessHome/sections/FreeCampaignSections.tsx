@@ -10,6 +10,7 @@ import { useBusinessStore } from '@/stores/useBusinessStore';
 import { gradeBusinessProfile, type ProfileHealthGap } from '@/utils/profileHealth';
 import { cn } from '@/utils/cn';
 import { BusinessHomeCard } from '../ui/BusinessHomeCard';
+import { BusinessHomeCardTitle } from '../ui/BusinessHomeCardTitle';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
 import { MembershipGate } from '../ui/MembershipGate';
 import { Badge } from '@/components/ui/Badge';
@@ -106,9 +107,9 @@ export function ProfileHealthSection({
     <MembershipGate isPaidMember={isPaidMember} tier="all">
       <BusinessHomeCard className={cn('mt-2', className)}>
         <View className="flex-row items-center justify-between">
-          <Text className="font-geist-extrabold text-md text-ink dark:text-dk-text">
+          <BusinessHomeCardTitle>
             {t('businessHome.profileHealth.title', { score: health.score })}
-          </Text>
+          </BusinessHomeCardTitle>
           {!isPaidMember ? (
             <Badge
               label={t('businessHome.profileHealth.freeBadge')}

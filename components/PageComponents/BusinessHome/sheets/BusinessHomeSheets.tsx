@@ -42,6 +42,7 @@ import { useToastStore } from '@/stores/useToastStore';
 import businessService from '@/http/business-api/business.service';
 import { closedMentionedDays } from '@/utils/openingHours';
 import { BusinessHomeCard } from '../ui/BusinessHomeCard';
+import { BusinessHomeCardTitle } from '../ui/BusinessHomeCardTitle';
 import { KeyValueRow } from '../ui/KeyValueRow';
 import { ProfileHealthSection } from '../sections/FreeCampaignSections';
 import { PlansSheetBody } from './PlansSheetBody';
@@ -355,6 +356,7 @@ export function BusinessHomeSheets({
 
   return (
     <>
+      {/* Improve Profile Section */}
       <Modal
         visible={profileOpen}
         onClose={onClose}
@@ -370,9 +372,9 @@ export function BusinessHomeSheets({
           {/* Mentioned on days the branch is not open */}
           {hoursGapDays.length > 0 ? (
             <BusinessHomeCard className="mx-0 mt-2">
-              <Text className="font-geist-extrabold text-sm">
+              <BusinessHomeCardTitle>
                 {t('businessHome.sheets.profile.hoursTitle', { days: hoursGapLabel })}
-              </Text>
+              </BusinessHomeCardTitle>
               <Text className="mt-1 font-geist text-xs text-gray-600 dark:text-dk-muted">
                 {t('businessHome.sheets.profile.hoursBody', { days: hoursGapLabel })}
               </Text>
@@ -388,7 +390,9 @@ export function BusinessHomeSheets({
           ) : null}
           {/* Suggest Business Description */}
           <BusinessHomeCard className="mx-0 mt-2">
-            <Text className="font-geist-extrabold text-sm">{t('businessHome.sheets.profile.descriptionTitle')}</Text>
+            <BusinessHomeCardTitle>
+              {t('businessHome.sheets.profile.descriptionTitle')}
+            </BusinessHomeCardTitle>
             <Text className="mt-1 font-geist text-xs text-gray-600 dark:text-dk-muted">
               {t('businessHome.sheets.profile.descriptionBody')}
             </Text>
