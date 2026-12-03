@@ -26,6 +26,8 @@ interface BranchLocationCardProps {
   businessName: string;
   logoUri: string | null;
   userCoordinates: UserCoordinates | null;
+  /** Render without the card chrome/title (used inside an expanded list row). */
+  embedded?: boolean;
 }
 
 function hasValidCoordinates(
@@ -85,6 +87,7 @@ export function BranchLocationCard({
   businessName,
   logoUri,
   userCoordinates,
+  embedded = false,
 }: BranchLocationCardProps) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
@@ -124,11 +127,15 @@ export function BranchLocationCard({
     openInMaps(location.latitude, location.longitude, businessName);
   };
 
+  const Wrapper = embedded ? View : WhiteBox;
+
   return (
-    <WhiteBox>
-      <Text className="font-geist-bold text-[10.5px] uppercase tracking-[0.14em] text-gray-400 dark:text-dk-faint">
-        {t('profile.about.location')}
-      </Text>
+    <Wrapper>
+      {embedded ? null : (
+        <Text className="font-geist-bold text-[10.5px] uppercase tracking-[0.14em] text-gray-400 dark:text-dk-faint">
+          {t('profile.about.location')}
+        </Text>
+      )}
 
       <View
         className="mt-3 overflow-hidden rounded-2xl bg-soft dark:bg-dk-page"
@@ -189,6 +196,6 @@ export function BranchLocationCard({
           </Text>
         </Pressable>
       ) : null}
-    </WhiteBox>
+    </Wrapper>
   );
 }

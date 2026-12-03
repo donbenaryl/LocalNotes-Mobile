@@ -7,14 +7,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import {
-  Globe,
-  Mail,
-  Phone,
-} from 'lucide-react-native';
+import { Globe, Phone } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from 'nativewind';
-import { BranchLocationCard } from '@/components/PageComponents/Profile/BranchLocationCard';
+import { BusinessBranchesSection } from '@/components/PageComponents/Profile/BusinessBranchesSection';
+import { BusinessProfileDetailsCard } from '@/components/PageComponents/Profile/BusinessProfileDetailsCard';
 import { WhiteBox } from '@/components/ui/WhiteBox';
 import { useUserCoordinates } from '@/hooks/useUserCoordinates';
 import { useBusinessStore } from '@/stores/useBusinessStore';
@@ -107,75 +104,30 @@ function AboutBusinessContent({ businessInfo }: { businessInfo: BusinessItemDAO 
     void Linking.openURL(url);
   };
 
+  // contact_email is intentionally never shown on the public/profile About tab.
   const hasContact =
-    Boolean(businessInfo.contact_email) ||
     Boolean(businessInfo.phone_number) ||
     Boolean(businessInfo.website);
 
   return (
     <View className="gap-3 px-4 pt-4">
-      <WhiteBox>
-        <View className="flex-row items-center gap-3">
-          <View className="h-14 w-14 overflow-hidden rounded-xl bg-soft dark:bg-dk-elevated">
-            {logoUri ? (
-              <Image
-                source={{ uri: logoUri }}
-                className="h-full w-full"
-                resizeMode="cover"
-              />
-            ) : (
-              <View className="h-full w-full items-center justify-center">
-                <Text className="font-geist-bold text-lg text-gray-400">
-                  {businessInfo.name.charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            )}
-          </View>
-          <View className="min-w-0 flex-1">
-            <Text
-              className="font-geist-extrabold text-[17px] text-ink dark:text-dk-text"
-              numberOfLines={2}
-            >
-              {businessInfo.name}
-            </Text>
-            {businessInfo.business_type ? (
-              <Text className="mt-0.5 font-geist-semibold text-[11px] uppercase tracking-wide text-gray-400 dark:text-dk-faint">
-                {businessInfo.business_type}
-              </Text>
-            ) : null}
-          </View>
-        </View>
+      <BusinessBranchesSection
+        branches={businessInfo.branches ?? []}
+        businessName={businessInfo.name}
+        logoUri={logoUri}
+        userCoordinates={userCoordinates}
+      />
 
-        {businessInfo.bio ? (
-          <Text className="mt-3 font-geist text-[13.5px] leading-[1.45] text-gray-600 dark:text-dk-muted">
-            {businessInfo.bio}
-          </Text>
-        ) : null}
-      </WhiteBox>
-
-      {businessInfo.branches?.map((branch) => (
-        <BranchLocationCard
-          key={branch.id}
-          branch={branch}
-          businessName={businessInfo.name}
-          logoUri={logoUri}
-          userCoordinates={userCoordinates}
-        />
-      ))}
+      <BusinessProfileDetailsCard
+        businessType={businessInfo.business_type}
+        details={businessInfo.profile_details}
+      />
 
       {hasContact ? (
         <WhiteBox>
           <Text className="font-geist-bold text-[10.5px] uppercase tracking-[0.14em] text-gray-400 dark:text-dk-faint">
             {t('profile.about.contact')}
           </Text>
-          {businessInfo.contact_email ? (
-            <AboutRow
-              icon={<Mail size={16} color={iconColor} strokeWidth={2} />}
-              label={t('profile.about.email')}
-              value={businessInfo.contact_email}
-              onPress={() => openUrl(`mailto:${businessInfo.contact_email}`)}
-            />
-          ) : null}
           {businessInfo.phone_number ? (
             <AboutRow
               icon={<Phone size={16} color={iconColor} strokeWidth={2} />}
