@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from 'nativewind';
 import { useRouter, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { LayoutGrid, Bookmark, Search, Plus, Star } from 'lucide-react-native';
+import { LayoutGrid, Bookmark, Search, Plus, Sparkles } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { brandColor } from '@/constants/colors';
 import {
@@ -49,7 +49,7 @@ interface FooterTab {
  */
 const TABS: readonly (FooterTab | null)[] = [
   { id: 'home', label: 'Home', Icon: LayoutGrid },
-  { id: 'smart-pick', label: 'Smart Picks', Icon: Star },
+  { id: 'smart-pick', label: 'Smart Picks', Icon: Sparkles },
   null,
   { id: 'saved', label: 'Saved', Icon: Bookmark },
   { id: 'search', label: 'Search', Icon: Search },
