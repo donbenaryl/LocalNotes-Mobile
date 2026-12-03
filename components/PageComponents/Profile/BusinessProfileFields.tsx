@@ -80,7 +80,7 @@ interface BusinessProfileFieldsProps {
   onPressBusinessType: () => void;
   onAddBranch: () => void;
   onRemoveBranch: (branchId: string) => void;
-  onEditBranchHours: (branchId: string) => void;
+  onEditBranch: (branchId: string) => void;
   addBranchIconColor?: string;
   /** Optional content rendered above the business fields (e.g. contact name). */
   header?: ReactNode;
@@ -265,7 +265,7 @@ export function BusinessProfileFields({
   onPressBusinessType,
   onAddBranch,
   onRemoveBranch,
-  onEditBranchHours,
+  onEditBranch,
   addBranchIconColor = "#6B7280",
   header,
   contactEmailHint,
@@ -621,13 +621,13 @@ export function BusinessProfileFields({
                 </Pressable>
               </View>
               <Pressable
-                onPress={() => onEditBranchHours(branch.id)}
+                onPress={() => onEditBranch(branch.id)}
                 disabled={!editable}
                 accessibilityRole="button"
                 className="mt-3 self-start"
               >
                 <Text className="font-geist-semibold text-xs text-brand dark:text-dk-text">
-                  {t("editProfile.business.editBranchHours")}
+                  {t("editProfile.business.editBranch")}
                 </Text>
               </Pressable>
             </View>

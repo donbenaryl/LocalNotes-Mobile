@@ -13,15 +13,24 @@ import type { Location as GeoLocation } from "@/http/list-api/types";
 import type { BusinessLocation } from "@/http/business-api/types";
 import {
   emptyOpeningHours,
+  normalizeOpeningHours,
   openingHoursForApi,
   validateOpeningHours,
   type OpeningHours,
 } from "@/utils/openingHours";
 import { toast } from "@/components/ui/Toast";
 
-/** Clears absolute footer (Cancel / Add branch) when scrolling to the last hours row. */
+/** Clears absolute footer (Cancel / Save) when scrolling to the last hours row. */
 const FOOTER_CONTENT_PAD = 88;
+/** Keeps focused inputs above the Cancel / Add branch footer while the keyboard is open. */
+const FOOTER_BOTTOM_OFFSET = 96;
 const SHEET_HEIGHT_RATIO = 0.92;
+
+export type BranchFormInitial = {
+  name: string;
+  location: BusinessLocation;
+  openingHours: OpeningHours;
+};
 
 interface AddBranchModalProps {
   visible: boolean;
@@ -32,6 +41,8 @@ interface AddBranchModalProps {
     openingHours: OpeningHours,
   ) => Promise<void>;
   loading?: boolean;
+  mode?: "add" | "edit";
+  initial?: BranchFormInitial;
 }
 
 function toBusinessLocation(location: GeoLocation): BusinessLocation {
@@ -47,13 +58,28 @@ function toBusinessLocation(location: GeoLocation): BusinessLocation {
   };
 }
 
+function toGeoLocation(location: BusinessLocation): GeoLocation {
+  return {
+    street_address: location.street_address,
+    postal_code: location.postal_code,
+    city: location.city,
+    region: location.region ?? "",
+    country: location.country,
+    latitude: location.latitude,
+    longitude: location.longitude,
+  };
+}
+
 export function AddBranchModal({
   visible,
   onClose,
   onSave,
   loading = false,
+  mode = "add",
+  initial,
 }: AddBranchModalProps) {
   const { t } = useTranslation();
+  const isEdit = mode === "edit";
   const [name, setName] = useState("");
   const [location, setLocation] = useState<GeoLocation | null>(null);
   const [openingHours, setOpeningHours] = useState<OpeningHours>(emptyOpeningHours());
@@ -67,7 +93,18 @@ export function AddBranchModal({
       setOpeningHours(emptyOpeningHours());
       setNameError(undefined);
       setLocationError(undefined);
+      return;
     }
+    // Prefill once when the sheet opens; ignore later `initial` identity changes
+    // so parent re-renders do not wipe in-progress edits.
+    if (isEdit && initial) {
+      setName(initial.name);
+      setLocation(toGeoLocation(initial.location));
+      setOpeningHours(normalizeOpeningHours(initial.openingHours));
+      setNameError(undefined);
+      setLocationError(undefined);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- open transition only
   }, [visible]);
 
   const handleSave = async () => {
@@ -97,12 +134,27 @@ export function AddBranchModal({
     );
   };
 
+  const title = isEdit
+    ? initial?.name
+      ? t("editProfile.business.editBranchTitle", { name: initial.name })
+      : t("editProfile.business.editBranch")
+    : t("editProfile.business.addBranch");
+
+  const saveLabel = loading
+    ? isEdit
+      ? t("editProfile.business.savingBranch")
+      : t("editProfile.business.addingBranch")
+    : isEdit
+      ? t("common.save")
+      : t("editProfile.business.addBranch");
+
   return (
     <Modal
       visible={visible}
       onClose={onClose}
-      title={t("editProfile.business.addBranch")}
+      title={title}
       sheetHeightRatio={SHEET_HEIGHT_RATIO}
+      avoidKeyboard={false}
       footer={
         <View className="flex-row items-center gap-3">
           <View className="flex-1">
@@ -115,11 +167,7 @@ export function AddBranchModal({
           </View>
           <View className="flex-1">
             <LocalNotesButton
-              label={
-                loading
-                  ? t("editProfile.business.addingBranch")
-                  : t("editProfile.business.addBranch")
-              }
+              label={saveLabel}
               onPress={() => void handleSave()}
               variant="dark"
               disabled={loading}
@@ -135,6 +183,7 @@ export function AddBranchModal({
         <KeyboardAwareScrollView
           className="flex-1"
           keyboardShouldPersistTaps="handled"
+          bottomOffset={FOOTER_BOTTOM_OFFSET}
           contentContainerStyle={{ paddingBottom: FOOTER_CONTENT_PAD }}
         >
           <View className="gap-4">
@@ -154,6 +203,7 @@ export function AddBranchModal({
                 {t("editProfile.business.branchAddress")}
               </Text>
               <LocationInput
+                key={visible ? `${mode}:${initial?.name ?? "new"}` : "closed"}
                 inModal
                 showAddressFields
                 initialLocation={location}

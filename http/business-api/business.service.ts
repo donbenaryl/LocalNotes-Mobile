@@ -147,6 +147,19 @@ class BusinessService extends AppHttpService{
     async updateBranch(dto: UpdateBranchDTO) {
         const formData = new FormData();
         if (dto.name !== undefined) formData.append("name", dto.name);
+        if (dto.location !== undefined) {
+          formData.append("location[street_address]", dto.location.street_address);
+          formData.append("location[postal_code]", dto.location.postal_code);
+          formData.append("location[city]", dto.location.city);
+          formData.append("location[region]", dto.location.region ?? "");
+          formData.append("location[country]", dto.location.country);
+          if (dto.location.latitude != null) {
+            formData.append("location[latitude]", String(dto.location.latitude));
+          }
+          if (dto.location.longitude != null) {
+            formData.append("location[longitude]", String(dto.location.longitude));
+          }
+        }
         if (dto.opening_hours !== undefined) {
           formData.append("opening_hours", JSON.stringify(dto.opening_hours));
         }

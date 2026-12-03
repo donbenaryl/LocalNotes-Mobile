@@ -21,7 +21,6 @@ import {
   BusinessProfileFields,
   type BusinessProfileFormValues,
 } from "@/components/PageComponents/Profile/BusinessProfileFields";
-import { EditBranchHoursModal } from "@/components/PageComponents/Profile/EditBranchHoursModal";
 import { EditProfileHub } from "@/components/PageComponents/Profile/EditProfileHub";
 import { PhoneVerificationModal } from "@/components/PhoneVerification/PhoneVerificationModal";
 import { maskPhone } from "@/utils/phone";
@@ -57,7 +56,7 @@ import {
   type UsernameAvailabilityStatus,
 } from "@/hooks/useUsernameAvailability";
 import { useBusinessTypes } from "@/hooks/useBusinessTypes";
-import { useUpdateBranchHours } from "@/hooks/useUpdateBranchHours";
+import { useUpdateBranch } from "@/hooks/useUpdateBranch";
 import { useOpenBusinessInsightsOnWeb } from "@/hooks/useOpenBusinessInsightsOnWeb";
 import { findBusinessType } from "@/utils/businessTypes";
 import { businessHasInsights } from "@/utils/insightsMembership";
@@ -225,9 +224,7 @@ export default function EditProfile() {
   const [profileDetails, setProfileDetails] = useState<ProfileDetails>({});
   const [typePickerOpen, setTypePickerOpen] = useState(false);
   const [addBranchVisible, setAddBranchVisible] = useState(false);
-  const [editingHoursBranchId, setEditingHoursBranchId] = useState<
-    string | null
-  >(null);
+  const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
   const [pendingDeleteBranchId, setPendingDeleteBranchId] = useState<
     string | null
   >(null);
@@ -711,16 +708,20 @@ export default function EditProfile() {
     },
   });
 
-  const { mutateAsync: updateBranchHoursAsync, isPending: isUpdatingHours } =
-    useUpdateBranchHours({
+  const { mutateAsync: updateBranchAsync, isPending: isUpdatingBranch } =
+    useUpdateBranch({
       onSuccess: (data) => {
         setBusinessForm((prev) => ({
           ...prev,
           branches: mapBranchesFromApi(data),
         }));
-        setEditingHoursBranchId(null);
+        setEditingBranchId(null);
       },
     });
+
+  const editingBranch = businessForm.branches.find(
+    (branch) => branch.id === editingBranchId,
+  );
 
   const { mutate: deleteBranch, isPending: isDeletingBranch } = useMutation({
     mutationFn: async (branchId: string) => {
@@ -898,7 +899,7 @@ export default function EditProfile() {
             onPressBusinessType={() => setTypePickerOpen(true)}
             onAddBranch={() => setAddBranchVisible(true)}
             onRemoveBranch={(branchId) => setPendingDeleteBranchId(branchId)}
-            onEditBranchHours={(branchId) => setEditingHoursBranchId(branchId)}
+            onEditBranch={(branchId) => setEditingBranchId(branchId)}
             addBranchIconColor={addBranchIconColor}
             requirements={typeRequirements}
             profileDetails={profileDetails}
@@ -1028,23 +1029,27 @@ export default function EditProfile() {
               });
             }}
           />
-          <EditBranchHoursModal
-            visible={editingHoursBranchId !== null}
-            branchName={
-              businessForm.branches.find((b) => b.id === editingHoursBranchId)
-                ?.name
+          <AddBranchModal
+            mode="edit"
+            visible={editingBranchId !== null && editingBranch != null}
+            onClose={() => setEditingBranchId(null)}
+            loading={isUpdatingBranch}
+            initial={
+              editingBranch
+                ? {
+                    name: editingBranch.name,
+                    location: editingBranch.location,
+                    openingHours: editingBranch.openingHours,
+                  }
+                : undefined
             }
-            initialHours={
-              businessForm.branches.find((b) => b.id === editingHoursBranchId)
-                ?.openingHours
-            }
-            loading={isUpdatingHours}
-            onClose={() => setEditingHoursBranchId(null)}
-            onSave={async (hours) => {
-              if (!editingHoursBranchId) return;
-              await updateBranchHoursAsync({
-                branchId: editingHoursBranchId,
-                openingHours: hours,
+            onSave={async (branchName, branchLocation, openingHours) => {
+              if (!editingBranchId) return;
+              await updateBranchAsync({
+                branchId: editingBranchId,
+                name: branchName,
+                location: branchLocation,
+                openingHours,
               });
             }}
           />

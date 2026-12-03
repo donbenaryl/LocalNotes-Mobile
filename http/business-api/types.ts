@@ -152,6 +152,7 @@ export interface AddBranchDTO {
 export interface UpdateBranchDTO {
   id: string;
   name?: string;
+  location?: BusinessLocation;
   opening_hours?: OpeningHours;
 }
 

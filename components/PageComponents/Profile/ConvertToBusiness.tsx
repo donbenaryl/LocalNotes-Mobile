@@ -19,7 +19,6 @@ import {
   type BusinessProfileFormValues,
 } from "@/components/PageComponents/Profile/BusinessProfileFields";
 import { AddBranchModal } from "@/components/PageComponents/Profile/AddBranchModal";
-import { EditBranchHoursModal } from "@/components/PageComponents/Profile/EditBranchHoursModal";
 import accountService from "@/http/account-api/account.services";
 import businessService from "@/http/business-api/business.service";
 import { toast } from "@/components/ui/Toast";
@@ -67,9 +66,11 @@ export default function ConvertToBusiness() {
   const [seeded, setSeeded] = useState(false);
   const [typePickerOpen, setTypePickerOpen] = useState(false);
   const [addBranchVisible, setAddBranchVisible] = useState(false);
-  const [editingHoursBranchId, setEditingHoursBranchId] = useState<
-    string | null
-  >(null);
+  const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
+
+  const editingBranch = businessForm.branches.find(
+    (branch) => branch.id === editingBranchId,
+  );
 
   const addBranchIconColor = colorScheme === "dark" ? "#F7F3EC" : "#1A1714";
 
@@ -369,7 +370,7 @@ export default function ConvertToBusiness() {
               branches: prev.branches.filter((b) => b.id !== branchId),
             }));
           }}
-          onEditBranchHours={(branchId) => setEditingHoursBranchId(branchId)}
+          onEditBranch={(branchId) => setEditingBranchId(branchId)}
           addBranchIconColor={addBranchIconColor}
           contactEmailHint={t("auth.signUpBusiness.workEmailHint")}
         />
@@ -489,28 +490,35 @@ export default function ConvertToBusiness() {
           setAddBranchVisible(false);
         }}
       />
-      <EditBranchHoursModal
-        visible={editingHoursBranchId !== null}
-        branchName={
-          businessForm.branches.find((b) => b.id === editingHoursBranchId)
-            ?.name
+      <AddBranchModal
+        mode="edit"
+        visible={editingBranchId !== null && editingBranch != null}
+        onClose={() => setEditingBranchId(null)}
+        initial={
+          editingBranch
+            ? {
+                name: editingBranch.name,
+                location: editingBranch.location,
+                openingHours: editingBranch.openingHours,
+              }
+            : undefined
         }
-        initialHours={
-          businessForm.branches.find((b) => b.id === editingHoursBranchId)
-            ?.openingHours
-        }
-        onClose={() => setEditingHoursBranchId(null)}
-        onSave={async (hours) => {
-          if (!editingHoursBranchId) return;
+        onSave={async (branchName, branchLocation, openingHours) => {
+          if (!editingBranchId) return;
           setBusinessForm((prev) => ({
             ...prev,
             branches: prev.branches.map((branch) =>
-              branch.id === editingHoursBranchId
-                ? { ...branch, openingHours: hours }
+              branch.id === editingBranchId
+                ? {
+                    ...branch,
+                    name: branchName,
+                    location: branchLocation,
+                    openingHours,
+                  }
                 : branch,
             ),
           }));
-          setEditingHoursBranchId(null);
+          setEditingBranchId(null);
         }}
       />
     </SafeAreaView>
