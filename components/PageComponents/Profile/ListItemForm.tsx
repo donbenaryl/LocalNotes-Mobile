@@ -32,6 +32,9 @@ import listService from "@/http/list-api/list.service";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { useToastStore } from "@/stores/useToastStore";
 import { useCategories } from "@/hooks/useProfileList";
+import { useAiWritingQuota } from "@/hooks/useAiWritingQuota";
+import { useAiTextAssist } from "@/hooks/useAiTextAssist";
+import { useSuggestListDescription } from "@/hooks/useSuggestListDescription";
 import {
   hasOthersCategory,
   MAX_SELECTED_CATEGORIES,
@@ -41,6 +44,7 @@ import type { Location } from "@/http/list-api/types";
 import type { RNFile } from "@/http/types";
 import type { ListFormCategory } from "@/types/listForm";
 
+const DESCRIPTION_MAX_LENGTH = 180;
 const FORM_CHROME = 160;
 const FOOTER_BOTTOM_OFFSET = 96;
 
@@ -335,6 +339,31 @@ export function ListItemForm({
   const selectedCategories = categoryCatalog.filter((c) => selectedCategoryIds.includes(c.id));
   const isOthersSelected = hasOthersCategory(selectedCategories);
 
+  const suggestListDescription = useSuggestListDescription();
+  const { data: aiQuota } = useAiWritingQuota();
+  const descriptionAi = useAiTextAssist({
+    value: notesInput,
+    onChange: setNotesInput,
+    maxLength: DESCRIPTION_MAX_LENGTH,
+    request: async (text) =>
+      (
+        await suggestListDescription.mutateAsync({
+          kind: "pick",
+          text,
+          context: {
+            name: nameInput.trim(),
+            categories: selectedCategories.map((c) => c.name),
+            tags: innerTags,
+            location: resolvedBusinessLocation ?? location,
+          },
+        })
+      ).description,
+    remaining: aiQuota?.remaining ?? null,
+    // With no text there is nothing to polish: the business name is the only basis to write from.
+    blockedReason:
+      !notesInput.trim() && !nameInput.trim() ? t("common.ai.needBusinessName") : null,
+  });
+
   const noteWordCount = notesInput.trim() ? notesInput.trim().split(/\s+/).length : 0;
 
   const branches = selectedBusiness?.branches ?? [];
@@ -584,10 +613,12 @@ export function ListItemForm({
             label={t("profile.picks.descriptionLabel")}
             placeholder={t("profile.picks.descriptionPlaceholder")}
             value={notesInput}
-            maxLength={180}
+            maxLength={DESCRIPTION_MAX_LENGTH}
             multiline
             onChangeText={setNotesInput}
             onFocus={lockScrollPosition}
+            ai={descriptionAi}
+            enableVoice
           />
           <Text className="text-xs text-gray-500 dark:text-dk-muted -mt-2">
             {noteWordCount} / 25 {t("profile.picks.words")}

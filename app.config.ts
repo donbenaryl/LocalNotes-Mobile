@@ -44,6 +44,12 @@ const FACE_ID_USAGE =
 const CONTACTS_USAGE =
   'LocalNotes uses your contacts to show which of your friends are already on LocalNotes. Phone numbers are hashed before they leave your device and are never stored.';
 
+const MICROPHONE_USAGE =
+  'LocalNotes uses the microphone so you can dictate descriptions instead of typing them.';
+
+const SPEECH_RECOGNITION_USAGE =
+  'LocalNotes uses speech recognition to turn your voice into text for descriptions you dictate.';
+
 const plugins: ExpoConfig['plugins'] = [
   './plugins/withOptionalPortraitFeature',
   [
@@ -66,6 +72,14 @@ const plugins: ExpoConfig['plugins'] = [
   'expo-router',
   'expo-secure-store',
   [
+    // Voice dictation on multiline TextInputs (components/ui/VoiceInputButton).
+    'expo-speech-recognition',
+    {
+      microphonePermission: MICROPHONE_USAGE,
+      speechRecognitionPermission: SPEECH_RECOGNITION_USAGE,
+    },
+  ],
+  [
     'expo-location',
     {
       locationWhenInUsePermission: LOCATION_WHEN_IN_USE,
@@ -80,8 +94,9 @@ const plugins: ExpoConfig['plugins'] = [
     {
       photosPermission: PHOTO_LIBRARY_USAGE,
       cameraPermission: CAMERA_USAGE,
-      // Microphone is unused; avoid a generic NSMicrophoneUsageDescription.
-      microphonePermission: false,
+      // Must NOT be false: that strips NSMicrophoneUsageDescription (iOS crash) and
+      // blocks RECORD_AUDIO (Android) which voice dictation (expo-speech-recognition) needs.
+      microphonePermission: MICROPHONE_USAGE,
     },
   ],
   [
@@ -122,6 +137,8 @@ const iosInfoPlist: NonNullable<ExpoConfig['ios']>['infoPlist'] = {
   NSCameraUsageDescription: CAMERA_USAGE,
   NSFaceIDUsageDescription: FACE_ID_USAGE,
   NSContactsUsageDescription: CONTACTS_USAGE,
+  NSMicrophoneUsageDescription: MICROPHONE_USAGE,
+  NSSpeechRecognitionUsageDescription: SPEECH_RECOGNITION_USAGE,
   // Required for Linking.canOpenURL / reliable openURL to social share targets.
   LSApplicationQueriesSchemes: [
     'whatsapp',
@@ -207,6 +224,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.USE_BIOMETRIC',
       'android.permission.USE_FINGERPRINT',
       'android.permission.READ_CONTACTS',
+      'android.permission.RECORD_AUDIO',
     ],
     // expo-contacts' plugin adds WRITE_CONTACTS; we only read.
     // READ_MEDIA_* blocked so Play uses the system photo picker policy path.

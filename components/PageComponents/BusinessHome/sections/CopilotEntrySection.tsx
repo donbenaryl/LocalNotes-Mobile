@@ -5,6 +5,7 @@ import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
 import { copilotHref } from '@/utils/copilotRoutes';
 import { AiCreditsMeter } from '../ui/AiCreditsMeter';
 import { BusinessHomeCard } from '../ui/BusinessHomeCard';
+import { BusinessHomeCardTitle } from '../ui/BusinessHomeCardTitle';
 import { MembershipGate } from '../ui/MembershipGate';
 
 interface CopilotEntrySectionProps {
@@ -22,9 +23,7 @@ export function CopilotEntrySection({ isPaidMember }: CopilotEntrySectionProps) 
   return (
     <MembershipGate isPaidMember={isPaidMember} tier="paid">
       <BusinessHomeCard className="mt-3">
-        <Text className="font-geist-extrabold text-base text-ink dark:text-dk-text">
-          {`✦ ${t('businessHome.copilot.entry.title')}`}
-        </Text>
+        <BusinessHomeCardTitle>{`✦ ${t('businessHome.copilot.entry.title')}`}</BusinessHomeCardTitle>
         <Text className="mt-1 font-geist text-[13px] leading-[1.5] text-gray-600 dark:text-dk-muted">
           {t('businessHome.copilot.entry.body')}
         </Text>

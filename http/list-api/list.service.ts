@@ -1,6 +1,6 @@
 import { AppHttpService } from "..";
 import type { RNFile, ViewTrackingDTO } from "../types";
-import type { CreateListDTO, serchDTO, ListItemDAO, listDTO, Category, userListDTO, listedDTO, Comment, ListItemPublic, CreateListItemDTO, UpdateListItemDTO, Item, MatchHistogramDAO } from "./types";
+import type { AiWritingQuotaDAO, SuggestListDescriptionDAO, SuggestListDescriptionDTO, CreateListDTO, serchDTO, ListItemDAO, listDTO, Category, userListDTO, listedDTO, Comment, ListItemPublic, CreateListItemDTO, UpdateListItemDTO, Item, MatchHistogramDAO } from "./types";
 
 class ListService extends AppHttpService{
     constructor() {
@@ -250,6 +250,21 @@ async fetchListComments(listId: string, params?: { page?: number; parent_comment
         path: "/image",
         body: body as never,
         query: { item_id: itemId },
+      });
+    }
+
+    async suggestListDescription(dto: SuggestListDescriptionDTO) {
+      return await this.SendRequest<SuggestListDescriptionDAO, SuggestListDescriptionDTO>({
+        method: "post",
+        path: "/ai/suggest-description",
+        body: dto,
+      });
+    }
+
+    async getAiWritingQuota() {
+      return await this.SendRequest<AiWritingQuotaDAO>({
+        method: "get",
+        path: "/ai/quota",
       });
     }
 

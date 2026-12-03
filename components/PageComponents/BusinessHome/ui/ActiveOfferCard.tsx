@@ -16,6 +16,7 @@ import { WhiteBox } from '@/components/ui/WhiteBox';
 import type { OfferCardItem } from '@/types/offer';
 import { isOthersCategoryName } from '@/utils/listCategories';
 import { resolveImageUrl } from '@/utils/httpHelpers';
+import { brandColor } from '@/constants/colors';
 import { getTimeLeftLabel } from '@/utils/time';
 
 interface ActiveOfferCardProps {
@@ -57,7 +58,7 @@ export function ActiveOfferCard({ offer, onPress }: ActiveOfferCardProps) {
                 <Play size={20} color="#FFFFFF" fill="#FFFFFF" />
               </View>
             ) : (
-              <Tag size={22} color="#1A1714" />
+              <Tag size={22} color={brandColor(colorScheme === 'dark')} />
             )}
           </View>
 

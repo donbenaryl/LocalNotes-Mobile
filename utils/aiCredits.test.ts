@@ -185,6 +185,10 @@ describe('history and usage page helpers', () => {
     expect(featureLabelKey('suggest_description')).toBe(
       'businessHome.aiCredits.features.suggest_description',
     );
+    expect(featureLabelKey('list_description')).toBe(
+      'businessHome.aiCredits.features.list_description',
+    );
+    expect(typeof lookup(featureLabelKey('list_description'))).toBe('string');
     expect(featureLabelKey('campaign_draft')).toBe('businessHome.aiCredits.features.other');
     expect(typeof lookup(featureLabelKey('copilot_question'))).toBe('string');
     expect(typeof lookup(featureLabelKey('suggest_description'))).toBe('string');

@@ -6,7 +6,7 @@ import { ChevronDown, MapPin, Plus, X } from "lucide-react-native";
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
-import { TextInput } from "@/components/ui/TextInput";
+import { TextInput, type TextInputAiAssist } from "@/components/ui/TextInput";
 import { InputHint } from "@/components/ui/InputHint";
 import { FieldLabel } from "@/components/ui/FieldLabel";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
@@ -93,6 +93,11 @@ interface BusinessProfileFieldsProps {
   showMedia?: boolean;
   mediaLimits?: BusinessMediaLimits;
   onUpgradePress?: () => void;
+  /**
+   * AI "Write with AI / Polish / Undo" for the bio. Omit where no business exists yet
+   * (convert-to-business): the button is hidden there, the mic still works.
+   */
+  bioAi?: TextInputAiAssist;
 }
 
 function TimeChip({
@@ -275,6 +280,7 @@ export function BusinessProfileFields({
   showMedia = false,
   mediaLimits,
   onUpgradePress,
+  bioAi,
 }: BusinessProfileFieldsProps) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
@@ -360,6 +366,8 @@ export function BusinessProfileFields({
           numberOfLines={4}
           textAlignVertical="top"
           editable={editable}
+          ai={bioAi}
+          enableVoice={editable}
         />
 
         <TextInput

@@ -14,7 +14,7 @@ import type {
   BusinessAlertDAO,
   BusinessAlertsDAO,
 } from '@/http/business-api/types';
-import { BRAND } from '@/constants/colors';
+import { brandColor } from '@/constants/colors';
 
 /** Minimal i18n surface, so the helpers below stay pure and testable without react-i18next. */
 export type AlertTranslate = (key: string, options?: Record<string, unknown>) => string;
@@ -88,9 +88,8 @@ export type BusinessAlertVisual = {
   accentClass: string;
 };
 
-const VISUAL_BRAND: BusinessAlertVisual = {
+const VISUAL_BRAND: Omit<BusinessAlertVisual, 'iconColor'> = {
   icon: BellRing,
-  iconColor: BRAND,
   badgeClass: 'bg-brand-tint dark:bg-gray-800',
   accentClass: 'border-l-4 border-l-brand',
 };
@@ -123,6 +122,7 @@ const VISUAL_INFO: Omit<BusinessAlertVisual, 'icon'> = {
 /** Icon + tint for an alert. Unknown types fall back to the generic brand bell. */
 export function getAlertVisual(
   alert: Pick<BusinessAlertDAO, 'alert_type' | 'direction'>,
+  isDark = false,
 ): BusinessAlertVisual {
   const down = alert.direction === 'down' || alert.direction === 'removed';
   switch (alert.alert_type) {
@@ -141,7 +141,7 @@ export function getAlertVisual(
     case 'profile_incomplete':
       return { icon: UserRoundCog, ...VISUAL_INFO };
     default:
-      return VISUAL_BRAND;
+      return { ...VISUAL_BRAND, iconColor: brandColor(isDark) };
   }
 }
 

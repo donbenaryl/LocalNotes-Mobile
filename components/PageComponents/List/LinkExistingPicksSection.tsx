@@ -9,11 +9,13 @@ import {
   View,
 } from 'react-native';
 import { Plus } from 'lucide-react-native';
+import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 import { NoImage } from '@/components/ui/NoImage';
 import { TextInput } from '@/components/ui/TextInput';
 import listService from '@/http/list-api/list.service';
 import type { ListItemPublic } from '@/http/list-api/types';
+import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from '@/constants/colors';
 import { resolveImageUrl } from '@/utils/httpHelpers';
 import { mapListItemPublicToPickTag } from '@/utils/listPickMappers';
 import { useListFormStore, type ListFormMode } from '@/stores/useListFormStore';
@@ -29,6 +31,9 @@ export function LinkExistingPicksSection({
   selectedServerIds,
 }: LinkExistingPicksSectionProps) {
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
+  const iconColor =
+    colorScheme === 'dark' ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
   const { height: windowHeight } = useWindowDimensions();
   const [keyword, setKeyword] = useState('');
   const [debouncedKeyword, setDebouncedKeyword] = useState('');
@@ -104,7 +109,7 @@ export function LinkExistingPicksSection({
 
       {isLoading ? (
         <View className="flex-row items-center gap-2 py-2">
-          <ActivityIndicator size="small" color="#1A1714" />
+          <ActivityIndicator size="small" color={iconColor} />
           <Text className="font-geist text-sm text-gray-400">
             {t('listForm.linkPicks.loading')}
           </Text>
@@ -160,7 +165,7 @@ export function LinkExistingPicksSection({
                     ) : null}
                     {pick.owner ? <ListPickCreatorRow owner={pick.owner} /> : null}
                   </View>
-                  <Plus size={20} color="#1A1714" />
+                  <Plus size={20} color={iconColor} />
                 </Pressable>
               );
             })}

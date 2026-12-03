@@ -7,7 +7,7 @@ import { Modal } from '@/components/ui/Modal';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { brandColor, BRAND } from '@/constants/colors';
+import { brandColor } from '@/constants/colors';
 import type { BusinessLocationCompareItemDAO } from '@/http/business-api/types';
 import { EditBranchHoursModal } from '@/components/PageComponents/Profile/EditBranchHoursModal';
 import { useMentionWeekdays } from '@/hooks/useMentionWeekdays';
@@ -176,6 +176,7 @@ export function BusinessHomeSheets({
   onClose,
 }: BusinessHomeSheetsProps) {
   const { t, i18n } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const openCreateOfferOnWeb = useOpenCreateOfferOnWeb();
   const openInsightsOnWeb = useOpenBusinessInsightsOnWeb();
   const showToast = useToastStore((s) => s.show);
@@ -483,13 +484,13 @@ export function BusinessHomeSheets({
       >
         <SheetScroll>
           <BusinessHomeCard className="mx-0 mt-2">
-            <Text className="font-geist-extrabold text-sm">{t('businessHome.sheets.alerts.attentionTitle')}</Text>
+            <BusinessHomeCardTitle>{t('businessHome.sheets.alerts.attentionTitle')}</BusinessHomeCardTitle>
             <Text className="mt-1 font-geist text-xs leading-[1.55] text-gray-600 dark:text-dk-muted">
               {t('businessHome.sheets.alerts.attentionBody')}
             </Text>
           </BusinessHomeCard>
           <BusinessHomeCard className="mx-0 mt-2">
-            <Text className="font-geist-extrabold text-sm">{t('businessHome.sheets.alerts.opportunityTitle')}</Text>
+            <BusinessHomeCardTitle>{t('businessHome.sheets.alerts.opportunityTitle')}</BusinessHomeCardTitle>
             <Text className="mt-1 font-geist text-xs text-gray-600 dark:text-dk-muted">
               {t('businessHome.sheets.alerts.opportunityBody')}
             </Text>
@@ -508,7 +509,7 @@ export function BusinessHomeSheets({
       <Modal
         visible={activeSheet === 'report'}
         onClose={onClose}
-        titleIcon={<BarChart3 size={22} color={BRAND} />}
+        titleIcon={<BarChart3 size={22} color={brandColor(colorScheme === 'dark')} />}
         title={
           reportMonth
             ? t('businessHome.sheets.report.title', { month: reportMonth })
@@ -540,9 +541,9 @@ export function BusinessHomeSheets({
             </BusinessHomeCard>
           ) : reportViewState === 'insufficient' && monthlyReport ? (
             <BusinessHomeCard className="mx-0 mt-2">
-              <Text className="font-geist-extrabold text-sm">
+              <BusinessHomeCardTitle>
                 {t('businessHome.sheets.report.insufficientTitle')}
-              </Text>
+              </BusinessHomeCardTitle>
               <Text className="mt-1 font-geist text-xs text-gray-600 dark:text-dk-muted">
                 {t('businessHome.sheets.report.insufficientBody', { month: reportMonth })}
               </Text>
@@ -558,9 +559,9 @@ export function BusinessHomeSheets({
           ) : monthlyReport ? (
             <>
               <BusinessHomeCard className="mx-0 mt-2">
-                <Text className="font-geist-extrabold text-sm">
+                <BusinessHomeCardTitle>
                   {t('businessHome.sheets.report.oneLineTitle')}
-                </Text>
+                </BusinessHomeCardTitle>
                 <Text className="mt-1 font-geist text-xs text-gray-600 dark:text-dk-muted">
                   {t(headlineKey(monthlyReport.status), {
                     month: reportMonth,
@@ -571,9 +572,9 @@ export function BusinessHomeSheets({
                 </Text>
               </BusinessHomeCard>
               <BusinessHomeCard className="mx-0 mt-2">
-                <Text className="font-geist-extrabold text-sm">
+                <BusinessHomeCardTitle>
                   {t('businessHome.sheets.report.metricsTitle')}
-                </Text>
+                </BusinessHomeCardTitle>
                 {MONTHLY_METRICS.map((metric) => {
                   const delta = monthlyReport.deltas[metric];
                   const label = formatDelta(delta);
@@ -662,9 +663,9 @@ export function BusinessHomeSheets({
           ) : (
             <View className="mt-2 gap-2.5">
               <BusinessHomeCard className="mx-0">
-                <Text className="font-geist-extrabold text-sm text-ink dark:text-dk-text">
+                <BusinessHomeCardTitle>
                   {t('businessHome.sheets.locationsCompare.headline')}
-                </Text>
+                </BusinessHomeCardTitle>
                 {locationInsight ? (
                   <Text className="mt-1.5 font-geist text-[12.5px] leading-[1.5] text-gray-600 dark:text-dk-muted">
                     {t('businessHome.sheets.locationsCompare.insight', {
@@ -727,9 +728,9 @@ export function BusinessHomeSheets({
           ) : compareView === 'single' && campaignResults ? (
             <>
               <BusinessHomeCard className="mx-0 mt-2">
-                <Text className="font-geist-extrabold text-sm">
+                <BusinessHomeCardTitle>
                   {t('businessHome.sheets.compare.headline')}
-                </Text>
+                </BusinessHomeCardTitle>
                 <View className="mt-3">
                   <Text className="font-geist-extrabold text-2xl text-ink dark:text-dk-text">
                     {formatEfficiency(campaignInsight?.current_redeemed_per_dollar)}
@@ -740,9 +741,9 @@ export function BusinessHomeSheets({
                 </View>
               </BusinessHomeCard>
               <BusinessHomeCard className="mx-0 mt-2">
-                <Text className="font-geist-extrabold text-sm">
+                <BusinessHomeCardTitle>
                   {t('businessHome.sheets.compare.meaningTitle')}
-                </Text>
+                </BusinessHomeCardTitle>
                 <Text className="mt-1 font-geist text-xs text-gray-600 dark:text-dk-muted">
                   {t('businessHome.sheets.compare.insufficient')}
                 </Text>
@@ -751,9 +752,9 @@ export function BusinessHomeSheets({
           ) : campaignResults && previousCampaign ? (
             <>
               <BusinessHomeCard className="mx-0 mt-2">
-                <Text className="font-geist-extrabold text-sm">
+                <BusinessHomeCardTitle>
                   {t(insightHeadlineI18nKey(insightKey), insightParams)}
-                </Text>
+                </BusinessHomeCardTitle>
                 <View className="mt-3 flex-row gap-4">
                   <View className="flex-1">
                     <Text className="font-geist-extrabold text-2xl text-success">
@@ -774,9 +775,9 @@ export function BusinessHomeSheets({
                 </View>
               </BusinessHomeCard>
               <BusinessHomeCard className="mx-0 mt-2">
-                <Text className="font-geist-extrabold text-sm">
+                <BusinessHomeCardTitle>
                   {t('businessHome.sheets.compare.meaningTitle')}
-                </Text>
+                </BusinessHomeCardTitle>
                 <Text className="mt-1 font-geist text-xs text-gray-600 dark:text-dk-muted">
                   {t(insightMeaningI18nKey(insightKey), insightParams)}
                 </Text>
@@ -822,9 +823,9 @@ export function BusinessHomeSheets({
           ) : (
             <>
               <BusinessHomeCard className="mx-0 mt-2">
-                <Text className="font-geist-extrabold text-sm">
+                <BusinessHomeCardTitle>
                   {t('businessHome.sheets.snapshot.metricsTitle')}
-                </Text>
+                </BusinessHomeCardTitle>
                 <Text className="mt-1 font-geist-extrabold text-[15px] text-ink dark:text-dk-text">
                   {campaignResults.name}
                 </Text>
@@ -859,9 +860,9 @@ export function BusinessHomeSheets({
                 </View>
               </BusinessHomeCard>
               <BusinessHomeCard className="mx-0 mt-2">
-                <Text className="font-geist-extrabold text-sm">
+                <BusinessHomeCardTitle>
                   {t('businessHome.sheets.snapshot.insightTitle')}
-                </Text>
+                </BusinessHomeCardTitle>
                 <Text className="mt-1 font-geist text-xs text-gray-600 dark:text-dk-muted">
                   {t(insightHeadlineI18nKey(insightKey), insightParams)}
                 </Text>

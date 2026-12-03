@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react-native";
+import { useColorScheme } from "nativewind";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { BottomWrapper } from "@/components/ui/BottomWrapper";
 import { KeyboardAwareScrollView } from "@/components/ui/KeyboardAwareScrollView";
@@ -29,10 +30,14 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { RadioButton } from "@/components/ui/RadioButton";
 import { useCategories } from "@/hooks/useProfileList";
 import { useListCreate } from "@/hooks/useListCreate";
+import { useAiWritingQuota } from "@/hooks/useAiWritingQuota";
+import { useAiTextAssist } from "@/hooks/useAiTextAssist";
+import { useSuggestListDescription } from "@/hooks/useSuggestListDescription";
 import { useListEditHydration } from "@/hooks/useListEditHydration";
 import { useListPickActions } from "@/hooks/useListPickActions";
 import { useListFormStore, type ListFormMode } from "@/stores/useListFormStore";
 import { useToastStore } from "@/stores/useToastStore";
+import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
 import { VISIBILITY_OPTIONS } from "@/constants/visibility";
 import type { ListPickDraft } from "@/types/listForm";
 import type { ListFormCategory } from "@/types/listForm";
@@ -55,6 +60,9 @@ interface ListFormProps {
 export function ListForm({ step, listId }: ListFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const { colorScheme } = useColorScheme();
+  const iconColor =
+    colorScheme === "dark" ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
   const showToast = useToastStore((s) => s.show);
   const isEditing = Boolean(listId);
   const mode: ListFormMode = isEditing ? "edit" : "create";
@@ -158,6 +166,35 @@ export function ListForm({ step, listId }: ListFormProps) {
         .filter((id): id is string => Boolean(id)),
     [items],
   );
+
+  const suggestListDescription = useSuggestListDescription();
+  const { data: aiQuota } = useAiWritingQuota();
+  const notesAi = useAiTextAssist({
+    value: notes,
+    onChange: setNotes,
+    maxLength: INTRO_MAX_LENGTH,
+    request: async (text) =>
+      (
+        await suggestListDescription.mutateAsync({
+          kind: "list",
+          text,
+          context: {
+            name: name.trim(),
+            categories: selectedCategories.map((c) => c.name),
+            location,
+            // The picks are the basis for a new intro note; they also give polish more to go on.
+            picks: items.map((pick) => ({
+              name: pick.businessDisplayName ?? pick.unverified_business ?? "",
+              category: pick.categories?.[0]?.name,
+              description: pick.description,
+            })),
+          },
+        })
+      ).description,
+    remaining: aiQuota?.remaining ?? null,
+    blockedReason:
+      !notes.trim() && items.length === 0 ? t("common.ai.needPicks") : null,
+  });
 
   const handleCancel = useCallback(() => {
     if (checkDirty()) {
@@ -343,7 +380,7 @@ export function ListForm({ step, listId }: ListFormProps) {
         edges={["bottom"]}
         className="flex-1 items-center justify-center bg-page dark:bg-dk-page"
       >
-        <ActivityIndicator size="large" color="#1A1714" />
+        <ActivityIndicator size="large" color={iconColor} />
         <Text className="mt-3 font-geist text-sm text-gray-500 dark:text-dk-muted">
           {t("common.pleaseWait")}
         </Text>
@@ -385,7 +422,7 @@ export function ListForm({ step, listId }: ListFormProps) {
               hitSlop={8}
               className="h-8 w-8 items-center justify-center cursor-pointer"
             >
-              <ChevronLeft size={19} color="#1A1714" />
+              <ChevronLeft size={19} color={iconColor} />
             </TouchableOpacity>
           }
         />
@@ -634,6 +671,8 @@ export function ListForm({ step, listId }: ListFormProps) {
               onChangeText={setNotes}
               multiline
               maxLength={INTRO_MAX_LENGTH}
+              ai={notesAi}
+              enableVoice
             />
           </View>
 
@@ -658,7 +697,7 @@ export function ListForm({ step, listId }: ListFormProps) {
               onPress={openCreatePick}
               className="mt-3 flex-row items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-300 py-3 dark:border-dk-border cursor-pointer"
             >
-              <Plus size={18} color="#1A1714" />
+              <Plus size={18} color={iconColor} />
               <Text className="font-geist-medium text-sm text-brand dark:text-dk-text">
                 {t("profile.picks.addPick")}
               </Text>

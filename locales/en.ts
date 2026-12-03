@@ -1,5 +1,24 @@
 const en = {
   common: {
+    ai: {
+      writeWithAi: 'Write with AI',
+      polish: 'Polish',
+      undo: 'Undo',
+      working: 'Writing…',
+      leftThisMonth: '{{count}} AI writes left this month',
+      capReached: "You've used all your AI writing assists this month.",
+      paidOnly: 'AI writing is available with a paid Business Insights membership.',
+      failed: "We couldn't write that right now. Try again shortly.",
+      needBusinessName: 'Add the business name first to write with AI.',
+      needPicks: 'Add at least one pick first to write with AI.',
+      voice: {
+        start: 'Dictate with your voice',
+        stop: 'Stop dictation',
+        listening: 'Listening…',
+        permissionDenied: 'Allow microphone and speech recognition access in Settings to dictate.',
+        failed: "Voice input isn't working right now. Try again.",
+      },
+    },
     goBack: 'Go back',
     sharedLinkUnavailable: "We couldn't open that link in the app.",
     openOnWeb: 'Open on web',
@@ -2510,6 +2529,7 @@ const en = {
       features: {
         copilot_question: 'Copilot',
         suggest_description: 'Description draft',
+        list_description: 'List & pick writing',
         other: 'AI',
       },
       howCalculated: {

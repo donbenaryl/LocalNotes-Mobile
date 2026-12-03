@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 import { useBusinessAlerts } from '@/hooks/useBusinessAlerts';
 import { useOpenBusinessInsightsOnWeb } from '@/hooks/useOpenBusinessInsightsOnWeb';
@@ -16,6 +17,7 @@ import {
 } from '@/utils/businessAlerts';
 import { cn } from '@/utils/cn';
 import { BusinessHomeCard } from '../ui/BusinessHomeCard';
+import { BusinessHomeCardTitle } from '../ui/BusinessHomeCardTitle';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
 import { SectionHeading } from '../ui/SectionHeading';
 import { MembershipGate } from '../ui/MembershipGate';
@@ -35,6 +37,7 @@ export function AlertsSection({
   onOpenCampaign,
 }: AlertsSectionProps) {
   const { t, i18n } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const router = useRouter();
   const openBusinessInsightsOnWeb = useOpenBusinessInsightsOnWeb();
   const openCreateOfferOnWeb = useOpenCreateOfferOnWeb();
@@ -43,6 +46,7 @@ export function AlertsSection({
   const { query, markRead, dismiss } = useBusinessAlerts({ businessId, isPaidMember });
   const alerts = query.data?.alerts;
   const { mutate: markAlertRead } = markRead;
+  const isDark = colorScheme === 'dark';
 
   useEffect(() => {
     if (!query.data) return;
@@ -84,7 +88,7 @@ export function AlertsSection({
     const ctaLabel =
       action.kind === 'none' ? null : t(`businessHome.alert.cta.${action.kind}`);
 
-    const visual = getAlertVisual(alert);
+    const visual = getAlertVisual(alert, isDark);
     const AlertIcon = visual.icon;
 
     return (
@@ -174,9 +178,7 @@ export function AlertsSection({
       <MembershipGate isPaidMember={isPaidMember} tier="free">
         <SectionHeading title={t('businessHome.sections.alerts')} />
         <BusinessHomeCard variant="upsell">
-          <Text className="font-geist-extrabold text-[15px] text-ink dark:text-dk-text">
-            {t('businessHome.alert.membersOnlyTitle')}
-          </Text>
+          <BusinessHomeCardTitle>{t('businessHome.alert.membersOnlyTitle')}</BusinessHomeCardTitle>
           <Text className="mt-1 font-geist text-xs leading-[1.5] text-gray-600 dark:text-dk-muted">
             {t('businessHome.alert.membersOnlyBody')}
           </Text>

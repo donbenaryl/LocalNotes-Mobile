@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronDown } from 'lucide-react-native';
+import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
 import {
@@ -31,6 +32,7 @@ import {
   noActionLine,
 } from '@/utils/businessBriefAction';
 import { BusinessHomeCard } from '../ui/BusinessHomeCard';
+import { BusinessHomeCardTitle } from '../ui/BusinessHomeCardTitle';
 import { SectionHeading } from '../ui/SectionHeading';
 import { MembershipGate } from '../ui/MembershipGate';
 import type { BusinessHomeSheetId } from '../sheets/types';
@@ -51,12 +53,14 @@ export function NextActionsSection({
   onOpenCampaign,
 }: NextActionsSectionProps) {
   const { t, i18n } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const tr: BriefTranslate = (key, params) => t(key, params);
   const router = useRouter();
   const openCreateOfferOnWeb = useOpenCreateOfferOnWeb();
   const businessId = useBusinessStore((s) => s.businessId) ?? '';
   const showToast = useToastStore((s) => s.show);
   const [expanded, setExpanded] = useState(false);
+  const chevronColor = colorScheme === 'dark' ? '#A79E92' : '#6C727F';
 
   const start = useStartBriefAction(businessId);
   const complete = useCompleteBriefAction(businessId);
@@ -105,7 +109,7 @@ export function NextActionsSection({
       const doneLine = completedLine(active, tr, i18n.language);
       return (
         <BusinessHomeCard className="flex-row items-center gap-3">
-          <Text className="text-base">⚑</Text>
+          <BusinessHomeCardTitle>⚑</BusinessHomeCardTitle>
           <View className="min-w-0 flex-1">
             <Text className="font-geist-extrabold text-[13.5px] text-ink dark:text-dk-text">
               {t(keys.title, params)}
@@ -193,12 +197,10 @@ export function NextActionsSection({
           className="px-4 py-3"
         >
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="flex-1 font-geist-extrabold text-[15px] text-ink dark:text-dk-text">
-              {t(keys.title, params)}
-            </Text>
+            <BusinessHomeCardTitle className="flex-1">{t(keys.title, params)}</BusinessHomeCardTitle>
             <ChevronDown
               size={15}
-              color="#78716C"
+              color={chevronColor}
               style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
             />
           </View>

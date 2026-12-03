@@ -135,7 +135,7 @@ export function ThankYouContent({ embedded = false }: ThankYouContentProps) {
               </Text>
               {hasRecipients ? (
                 <View className="rounded-full bg-brand-tint px-2.5 py-0.5">
-                  <Text className="font-geist-semibold text-xs text-brand dark:text-dk-text">
+                  <Text className="font-geist-semibold text-xs text-brand">
                     {eligibleCount}
                   </Text>
                 </View>

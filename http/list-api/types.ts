@@ -300,3 +300,34 @@ export interface UpdateListItemDTO {
   location?: Location | null;
   branch?: string | null;
 }
+
+export type ListDescriptionKind = "pick" | "list";
+
+/** Payload for POST /lists/ai/suggest-description */
+export interface SuggestListDescriptionDTO {
+  kind: ListDescriptionKind;
+  /** Existing text to polish; empty to generate from context. */
+  text: string;
+  context: {
+    name?: string;
+    categories?: string[];
+    tags?: string[];
+    location?: { city?: string | null; region?: string | null; country?: string | null } | null;
+    /** List only: the picks the intro note should reflect. */
+    picks?: { name: string; category?: string; description?: string }[];
+  };
+}
+
+export interface SuggestListDescriptionDAO {
+  description: string;
+  suggestions_used: number;
+  suggestions_cap: number;
+  suggestions_remaining: number;
+}
+
+/** Free monthly list/pick AI writing allowance of the signed-in account. */
+export interface AiWritingQuotaDAO {
+  used: number;
+  cap: number;
+  remaining: number;
+}

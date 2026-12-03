@@ -58,6 +58,9 @@ import {
 import { useBusinessTypes } from "@/hooks/useBusinessTypes";
 import { useUpdateBranch } from "@/hooks/useUpdateBranch";
 import { useOpenBusinessInsightsOnWeb } from "@/hooks/useOpenBusinessInsightsOnWeb";
+import { useAiTextAssist } from "@/hooks/useAiTextAssist";
+import { useAiCredits } from "@/hooks/useAiCredits";
+import { useSuggestBusinessDescription } from "@/hooks/useSuggestBusinessDescription";
 import { findBusinessType } from "@/utils/businessTypes";
 import { businessHasInsights } from "@/utils/insightsMembership";
 import { getBusinessMediaLimits } from "@/constants/businessMediaLimits";
@@ -222,6 +225,16 @@ export default function EditProfile() {
   const [businessForm, setBusinessForm] =
     useState<BusinessProfileFormValues>(EMPTY_BUSINESS_FORM);
   const [profileDetails, setProfileDetails] = useState<ProfileDetails>({});
+
+  // Same AI draft (and monthly cap) as "Generate description" on Business Home.
+  const suggestBio = useSuggestBusinessDescription();
+  const { data: aiCredits } = useAiCredits();
+  const bioAi = useAiTextAssist({
+    value: businessForm.businessBio,
+    onChange: (next) => setBusinessForm((form) => ({ ...form, businessBio: next })),
+    request: async () => (await suggestBio.mutateAsync()).description,
+    remaining: aiCredits?.suggest_description?.remaining ?? null,
+  });
   const [typePickerOpen, setTypePickerOpen] = useState(false);
   const [addBranchVisible, setAddBranchVisible] = useState(false);
   const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
@@ -904,6 +917,7 @@ export default function EditProfile() {
             requirements={typeRequirements}
             profileDetails={profileDetails}
             onChangeProfileDetails={setProfileDetails}
+            bioAi={bioAi}
             showMedia
             mediaLimits={mediaLimits}
             onUpgradePress={() => void openInsightsOnWeb()}
