@@ -5,15 +5,7 @@ import { usePeopleSearch } from "@/hooks/usePeopleSearch";
 import { useSearchStore } from "@/stores/useSearchStore";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
-
-function formatCityLabel(location: {
-  city: string;
-  region?: string;
-}): string {
-  return location.region
-    ? `${location.city}, ${location.region}`
-    : location.city;
-}
+import { formatCity } from "@/utils/location";
 
 export function SearchPeople() {
   const { t } = useTranslation();
@@ -37,7 +29,7 @@ export function SearchPeople() {
     locationMode === "all"
       ? undefined
       : locationMode === "city" && manualLocation
-        ? formatCityLabel(manualLocation)
+        ? formatCity(manualLocation)
         : detectedCityLabel || undefined;
 
   return (

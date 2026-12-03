@@ -19,6 +19,7 @@ import { useListSearch } from "@/hooks/useListSearch";
 import { usePeopleSearch } from "@/hooks/usePeopleSearch";
 import { useSearchStore } from "@/stores/useSearchStore";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
+import { formatCity } from "@/utils/location";
 
 const PREVIEW_LIMIT = 5;
 
@@ -26,15 +27,6 @@ type SearchAllTabId = "picks" | "lists" | "people";
 
 interface SearchAllProps {
   onSeeAll: (tabId: SearchAllTabId) => void;
-}
-
-function formatCityLabel(location: {
-  city: string;
-  region?: string;
-}): string {
-  return location.region
-    ? `${location.city}, ${location.region}`
-    : location.city;
 }
 
 function SectionHeader({
@@ -85,7 +77,7 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
     locationMode === "all"
       ? undefined
       : locationMode === "city" && manualLocation
-        ? formatCityLabel(manualLocation)
+        ? formatCity(manualLocation)
         : detectedCityLabel || undefined;
 
   const previewPicks = useMemo(

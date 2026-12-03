@@ -1,4 +1,5 @@
 import type { Item, ListItemDAO, Location } from "@/http/list-api/types";
+import { formatCity, formatFullAddress } from "@/utils/location";
 import {
   WORLD_OVERVIEW_REGION,
   type MapFallbackCenter,
@@ -34,29 +35,11 @@ export function formatPickAddress(
 ): string {
   const location = item.location ?? item.business?.branches?.[0]?.location ?? null;
 
-  if (location?.street_address) {
-    const parts = [location.street_address, location.city].filter(Boolean);
-    return parts.join(", ");
-  }
-
-  if (location?.city) {
-    const cityPart = location.region
-      ? `${location.city}, ${location.region}`
-      : location.city;
-    return `${cityPart}${location.country ? `, ${location.country}` : ""}`.trim();
-  }
-
-  if (item.business?.location) {
-    return item.business.location;
-  }
-
-  if (listLocation?.city) {
-    return [listLocation.city, listLocation.region, listLocation.country]
-      .filter(Boolean)
-      .join(", ");
-  }
-
-  return "";
+  return (
+    formatFullAddress(location) ||
+    item.business?.location ||
+    formatCity(listLocation)
+  );
 }
 
 function hasValidCoordinates(location?: Location | null): location is Location {

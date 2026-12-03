@@ -39,16 +39,7 @@ import type { ViewOrigin } from "@/http/types";
 import { HOME_HREF } from "@/constants/swipeNavigation";
 import { usePickModalStore } from "@/stores/usePickModalStore";
 import { useSectionRouteStore } from "@/stores/useSectionRouteStore";
-
-function formatCityLabel(location: GeoLocation): string {
-  if (location.street_address?.trim()) {
-    return location.street_address.trim();
-  }
-  if (location.region?.trim() && location.city?.trim()) {
-    return `${location.city.trim()}, ${location.region.trim()}`;
-  }
-  return location.city?.trim() || location.region?.trim() || "";
-}
+import { formatCity } from "@/utils/location";
 
 function listHasHeroImage(list: ListItemDAO): boolean {
   if (resolveImageUrl(list.image_url)) return true;
@@ -208,7 +199,7 @@ export function HomeTab() {
     locationMode === "all"
       ? t("home.location.all")
       : locationMode === "city" && manualLocation
-        ? formatCityLabel(manualLocation)
+        ? formatCity(manualLocation)
         : detectedCityLabel;
 
   const histogramLocation = useMemo(() => {

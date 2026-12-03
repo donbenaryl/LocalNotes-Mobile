@@ -75,6 +75,7 @@ import {
   type SocialNetwork,
 } from "@/utils/socialLinks";
 import { withViewOrigin } from "@/utils/viewTracking";
+import { formatCity } from "@/utils/location";
 
 const BIO_MAX_LENGTH = 160;
 const EDIT_PROFILE_FOOTER_OFFSET = 120;
@@ -793,7 +794,7 @@ export default function EditProfile() {
       }
     : null;
   const homeCityValue = homeLocation
-    ? [homeLocation.city, homeLocation.region].filter(Boolean).join(", ")
+    ? formatCity(homeLocation)
     : undefined;
 
   const socialSummary = SOCIAL_NETWORKS.filter(({ key }) => social[key].trim())

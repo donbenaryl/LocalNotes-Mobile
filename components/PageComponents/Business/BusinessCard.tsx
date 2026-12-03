@@ -17,20 +17,12 @@ import type { BusinessItemDAO } from "@/http/business-api/types";
 import { brandColor } from "@/constants/colors";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { withViewOrigin } from "@/utils/viewTracking";
+import { formatFullAddress } from "@/utils/location";
 
 interface BusinessCardProps {
   data: BusinessItemDAO;
   onPress?: () => void;
   onFollowChange?: (id: string, isFollowed: boolean) => void;
-}
-
-function formatBranchCity(data: BusinessItemDAO): string | null {
-  const branch = data.branches?.[0];
-  const location = branch?.location ?? data.location;
-  if (!location?.city) return null;
-  return location.region
-    ? `${location.city}, ${location.region}`
-    : location.city;
 }
 
 export function BusinessCard({
@@ -52,7 +44,7 @@ export function BusinessCard({
   const [shareOpen, setShareOpen] = useState(false);
 
   const logoUri = data.logo ? resolveImageUrl(data.logo) ?? data.logo : null;
-  const cityLabel = formatBranchCity(data);
+  const cityLabel = formatFullAddress(data.branches?.[0]?.location ?? data.location) || null;
   const extraBranches =
     (data.branches?.length ?? 0) > 1 ? data.branches!.length - 1 : 0;
 

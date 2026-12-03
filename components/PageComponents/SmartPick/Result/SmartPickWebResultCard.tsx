@@ -8,6 +8,7 @@ import { mapWebResultToPickDraft } from '@/utils/listPickMappers';
 import { resolveImageUrl } from '@/utils/httpHelpers';
 import type { WebResult } from '@/http/smart-pick-api/types';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
+import { extractCityFromAddress } from "@/utils/location";
 
 interface SmartPickWebResultCardProps {
   webResult: WebResult;
@@ -56,7 +57,7 @@ export function SmartPickWebResultCard({ webResult }: SmartPickWebResultCardProp
         </Text>
         {webResult.address ? (
           <Text className="font-geist text-[11px] text-gray-400 dark:text-dk-faint" numberOfLines={1}>
-            {webResult.address}
+            {extractCityFromAddress(webResult.address)}
           </Text>
         ) : null}
         {webResult.why_it_fits ? (

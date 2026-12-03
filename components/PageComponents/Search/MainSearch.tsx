@@ -32,6 +32,7 @@ import type {
   Location as GeoLocation,
 } from "@/http/list-api/types";
 import type { MatchPriorities } from "@/components/ui/MatchThreshhold";
+import { formatCity } from "@/utils/location";
 
 interface SearchTabItem extends TabItem {
   href: Href;
@@ -42,16 +43,6 @@ function getActiveTab(pathname: string): string {
   if (pathname.includes("/lists")) return "lists";
   if (pathname.includes("/picks")) return "picks";
   return "all";
-}
-
-function formatCityLabel(location: GeoLocation): string {
-  if (location.street_address?.trim()) {
-    return location.street_address.trim();
-  }
-  if (location.region?.trim() && location.city?.trim()) {
-    return `${location.city.trim()}, ${location.region.trim()}`;
-  }
-  return location.city?.trim() || location.region?.trim() || "";
 }
 
 export default function MainSearch() {
@@ -286,7 +277,7 @@ export default function MainSearch() {
     effectiveLocationMode === "all"
       ? t("home.location.all")
       : effectiveLocationMode === "city" && manualLocation
-        ? formatCityLabel(manualLocation)
+        ? formatCity(manualLocation)
         : detectedCityLabel || t("home.unknownLocation");
 
   const handleTabChange = useCallback((tabId: string) => {

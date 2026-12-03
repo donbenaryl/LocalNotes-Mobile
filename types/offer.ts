@@ -1,5 +1,6 @@
 import type { BusinessBranchDAO, BusinessLocation } from "@/http/business-api/types";
 import type { NoteDAO } from "@/http/notes-api/types";
+import { formatFullAddress } from "@/utils/location";
 
 export interface OfferCardItem {
   id: string;
@@ -23,13 +24,7 @@ export interface OfferCardItem {
 }
 
 function formatBusinessLocation(location: BusinessLocation): string {
-  const parts = [
-    location.street_address,
-    location.city,
-    location.region,
-    location.postal_code,
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(", ") : "Unknown location";
+  return formatFullAddress(location) || "Unknown location";
 }
 
 function formatBranchLabel(branch: BusinessBranchDAO): string {

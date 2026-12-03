@@ -17,6 +17,7 @@ import type {
   BusinessDiscoveryStatsDAO,
   StatsDateRangeParams,
 } from '@/http/business-api/types';
+import { formatCity, formatFullAddress } from "@/utils/location";
 
 type ToplineCounts = {
   views: number;
@@ -258,13 +259,7 @@ export function useBusinessHomeData() {
     return branches.map((branch) => ({
       id: branch.id,
       name: branch.name,
-      address: [
-        branch.location?.street_address,
-        branch.location?.city,
-        branch.location?.region,
-      ]
-        .filter(Boolean)
-        .join(', '),
+      address: formatFullAddress(branch.location),
       isViewing: branch.id === selectedBranchId,
       isPaid: getBranchInsightsMembership(ownedBusinesses, activeOwned?.id, branch.id).isPaid,
     }));

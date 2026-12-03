@@ -24,6 +24,7 @@ import type {
 } from '@/http/business-api/types';
 import { resolveImageUrl } from '@/utils/httpHelpers';
 import { cn } from '@/utils/cn';
+import { formatFullAddress } from "@/utils/location";
 
 type SearchTab = 'businesses' | 'picks';
 
@@ -42,25 +43,16 @@ function useDebouncedValue(value: string, delayMs: number) {
   return debounced;
 }
 
-function formatClaimLocationLabel(
-  location?: BusinessLocation | null,
-): string {
-  if (!location) return '';
-  return [location.city, location.region, location.country]
-    .filter(Boolean)
-    .join(', ');
-}
-
 function businessLocationLabel(item: ClaimableBusinessDAO): string {
   const branch = item.branches?.[0]?.location;
-  return formatClaimLocationLabel(branch ?? item.location);
+  return formatFullAddress(branch ?? item.location);
 }
 
 function pickLocationLabel(item: ClaimablePickDAO): string {
-  const fromPick = formatClaimLocationLabel(item.location);
+  const fromPick = formatFullAddress(item.location);
   if (fromPick) return fromPick;
   const branch = item.business?.branches?.[0]?.location;
-  return formatClaimLocationLabel(branch ?? item.business?.location);
+  return formatFullAddress(branch ?? item.business?.location);
 }
 
 function pickImageUrl(item: ClaimablePickDAO): string {
@@ -319,7 +311,7 @@ export default function ClaimBusinessSearch({
       {!embedded ? (
         <PageHeader title={t('claimBusiness.search.title')} />
       ) : null}
-      <View className={cn(padClass, 'pt-3')}>
+      <View className={cn(padClass, 'pt-3 px-4')}>
         <TextInput
           placeholder={t('claimBusiness.search.placeholder')}
           value={query}

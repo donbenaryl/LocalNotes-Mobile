@@ -1,15 +1,9 @@
 import type { Location } from "@/http/list-api/types";
+import { formatCity } from "@/utils/location";
 import { getDominantPersonalityColor } from "@/utils/personalityRing";
 
 export function formatListLocation(location?: Location | null): string {
-  if (!location) return "";
-
-  const cityPart = location.city
-    ? `${location.city}${location.region ? `, ${location.region}` : ""}`
-    : "";
-  const countryPart = location.country ? `, ${location.country}` : "";
-
-  return `${cityPart}${countryPart}`.trim().replace(/^,\s*/, "");
+  return formatCity(location);
 }
 
 export function getDominantPersonalityTextColor(

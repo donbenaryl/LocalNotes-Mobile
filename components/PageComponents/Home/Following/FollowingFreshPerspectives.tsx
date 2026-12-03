@@ -24,6 +24,7 @@ import { getPersonalityGradientColors, getPersonalityRoleColor } from "@/utils/p
 import { resolveUserLabels } from "@/utils/userDisplayName";
 import { cn } from "@/utils/cn";
 import { withViewOrigin } from "@/utils/viewTracking";
+import { formatCity } from "@/utils/location";
 
 const CARD_WIDTH_RATIO = 0.6;
 const CARD_GAP = 12;
@@ -41,7 +42,7 @@ function FreshPerspectiveCard({ user, width }: { user: similarCreatorItem; width
   const displayName = resolveUserLabels(user).primary;
   const personalityName = user.personality_name?.trim() ?? "";
   const locationLabel =
-    user.location?.city?.trim() || user.location?.region?.trim() || "";
+    formatCity(user.location);
   const matchValue = user.match == null ? null : clampPercent(user.match);
   const matchColor = getMatchPercentColor(matchValue ?? 0);
   const matchForTone = matchValue ?? 0;

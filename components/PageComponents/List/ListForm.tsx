@@ -489,6 +489,7 @@ export function ListForm({ step, listId }: ListFormProps) {
                 />
               </View>
               <View className="flex-1">
+                {/* Submit Button */}
                 <LocalNotesButton
                   label={
                     isEditing ? t("listForm.updateList") : t("listForm.publishList")
@@ -499,6 +500,7 @@ export function ListForm({ step, listId }: ListFormProps) {
                   disabled={!isStep2Valid}
                   rightIcon={<ChevronRight size={18} color="#FFFFFF" />}
                   className="!bg-brand !border-brand"
+                  textClassName="text-white"
                 />
               </View>
             </View>

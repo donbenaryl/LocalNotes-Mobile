@@ -9,6 +9,7 @@ import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from '@/constants/colors';
 import { formatDistanceMiles, getDistanceInMiles } from '@/utils/geo';
 import { openInMaps } from '@/utils/smartPick';
 import { WhiteBox } from '@/components/ui/WhiteBox';
+import { formatFullAddress } from "@/utils/location";
 
 const MAP_HEIGHT = 176;
 const MAP_DELTA = 0.02;
@@ -41,10 +42,7 @@ function hasValidCoordinates(
 }
 
 function formatPrimaryAddress(location: BusinessLocation): string {
-  const cityRegion = [location.city, location.region].filter(Boolean).join(', ');
-  return [location.street_address, cityRegion, location.postal_code]
-    .filter(Boolean)
-    .join(', ');
+  return formatFullAddress(location);
 }
 
 function formatSecondaryAddress(branch: BusinessBranchDAO): string | null {

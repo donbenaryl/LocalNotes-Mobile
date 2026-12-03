@@ -39,6 +39,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { isBusinessAccountType } from "@/utils/businessAccount";
 import type { ViewOrigin } from "@/http/types";
 import { resolveViewOrigin } from "@/utils/viewTracking";
+import { formatFullAddress } from "@/utils/location";
 
 interface PickDetailModalProps {
   visible: boolean;
@@ -55,17 +56,6 @@ const GRADIENT_FILL = {
   bottom: 0,
   borderRadius: 18,
 };
-
-function formatLocationLabel(location: ListItemPublic["location"]): string | null {
-  if (!location) return null;
-  return (
-    [location.street_address, location.city, location.region]
-      .filter(Boolean)
-      .join(", ") ||
-    location.country ||
-    null
-  );
-}
 
 function formatCategoryLabel(data: ListItemPublic): string | null {
   if (data.categories.length === 0) return null;
@@ -201,7 +191,7 @@ export function PickDetailModal({
 
   const handleClaimBusiness = () => {
     onClose();
-    const locationLabelValue = formatLocationLabel(data.location) ?? "";
+    const locationLabelValue = formatFullAddress(data.location);
     const logo =
       resolveImageUrl(data.images?.[0]?.url) ?? data.images?.[0]?.url ?? "";
     router.push({
@@ -221,7 +211,7 @@ export function PickDetailModal({
       },
     });
   };
-  const locationLabel = formatLocationLabel(data.location);
+  const locationLabel = formatFullAddress(data.location) || null;
   const categoryLabel = formatCategoryLabel(data);
   // Server-computed against the pick's owner; hidden on your own picks.
   const showMatch = !data.is_owner;

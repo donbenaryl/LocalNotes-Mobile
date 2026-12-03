@@ -6,10 +6,10 @@ import type {
 } from "@/http/home-api/type";
 import type { Item, Location } from "@/http/list-api/types";
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { formatCity } from "@/utils/location";
 
 export function formatCityRegion(location?: Partial<Location> | null): string {
-  if (!location) return "";
-  return [location.city, location.region].filter(Boolean).join(", ");
+  return formatCity(location);
 }
 
 export function getItemPlaceName(item: Item): string {
@@ -30,7 +30,7 @@ export function formatCategoryCity(
   categories: string[] | undefined,
   location?: Partial<Location> | null,
 ): string {
-  return [categories?.[0], location?.city].filter(Boolean).join(" · ");
+  return [categories?.[0], formatCity(location)].filter(Boolean).join(" · ");
 }
 
 export type ListActivity = ActivityItemDAO & {

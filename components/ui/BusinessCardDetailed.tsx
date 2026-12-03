@@ -20,6 +20,7 @@ import type { ViewOrigin } from "@/http/types";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { withViewOrigin } from "@/utils/viewTracking";
 import { WhiteBox } from "./WhiteBox";
+import { formatCity } from "@/utils/location";
 
 interface BusinessCardDetailedProps {
   business: BusinessItemDAO;
@@ -31,9 +32,8 @@ function getPrimaryLocation(business: BusinessItemDAO): BusinessLocation | null 
   return business.branches?.[0]?.location ?? business.location ?? null;
 }
 
-function formatCity(location: BusinessLocation | null): string | null {
-  if (!location?.city) return null;
-  return location.region ? `${location.city}, ${location.region}` : location.city;
+function formatCityOrNull(location: BusinessLocation | null): string | null {
+  return formatCity(location) || null;
 }
 
 export function getBusinessLogoUrl(business: BusinessItemDAO): string | null {
@@ -47,7 +47,7 @@ interface BranchRowContentProps {
 }
 
 function BranchRowContent({ name, location, iconColor }: BranchRowContentProps) {
-  const cityLabel = formatCity(location);
+  const cityLabel = formatCityOrNull(location);
   const streetAddress = location?.street_address?.trim() || null;
 
   return (

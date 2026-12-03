@@ -8,15 +8,7 @@ import { usePicksSearch } from "@/hooks/usePicksSearch";
 import { useSearchStore } from "@/stores/useSearchStore";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import type { ListItemPublic } from "@/http/list-api/types";
-
-function formatCityLabel(location: {
-  city: string;
-  region?: string;
-}): string {
-  return location.region
-    ? `${location.city}, ${location.region}`
-    : location.city;
-}
+import { formatCity } from "@/utils/location";
 
 export function SearchPicks() {
   const { t } = useTranslation();
@@ -40,7 +32,7 @@ export function SearchPicks() {
     locationMode === "all"
       ? undefined
       : locationMode === "city" && manualLocation
-        ? formatCityLabel(manualLocation)
+        ? formatCity(manualLocation)
         : detectedCityLabel || undefined;
 
   return (

@@ -43,6 +43,7 @@ import {
   type OpeningHours,
   type WeekdayKey,
 } from "@/utils/openingHours";
+import { formatFullAddress } from "@/utils/location";
 
 export type BusinessBranchListItem = {
   id: string;
@@ -92,18 +93,6 @@ interface BusinessProfileFieldsProps {
   showMedia?: boolean;
   mediaLimits?: BusinessMediaLimits;
   onUpgradePress?: () => void;
-}
-
-function formatBranchAddress(location: BusinessLocation): string {
-  return [
-    location.street_address,
-    location.postal_code,
-    location.city,
-    location.region,
-    location.country,
-  ]
-    .filter(Boolean)
-    .join(", ");
 }
 
 function TimeChip({
@@ -614,8 +603,9 @@ export function BusinessProfileFields({
                     <Text className="font-geist-medium text-sm text-ink dark:text-dk-text">
                       {branch.name}
                     </Text>
+                    {/* Branch Address */}
                     <Text className="mt-0.5 font-geist text-xs text-gray-500 dark:text-dk-muted">
-                      {formatBranchAddress(branch.location)}
+                      {formatFullAddress(branch.location)}
                     </Text>
                   </View>
                 </View>

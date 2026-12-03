@@ -8,6 +8,7 @@ import { cn } from "@/utils/cn";
 import { resolveUserLabels } from "@/utils/userDisplayName";
 import type { ImportedReviewDAO } from "@/http/reviews-api/types";
 import { REVIEW_PROVIDER_BADGE } from "./ReviewSourceChips";
+import { extractCityFromAddress } from "@/utils/location";
 
 interface ProfileReviewCardProps {
   review: ImportedReviewDAO;
@@ -43,7 +44,7 @@ export function ProfileReviewCard({ review }: ProfileReviewCardProps) {
   const when = review.published_at
     ? formatRelativeTime(review.published_at)
     : formatRelativeTime(review.created_at);
-  const placeMeta = [review.place_category, review.place_address]
+  const placeMeta = [review.place_category, extractCityFromAddress(review.place_address)]
     .filter(Boolean)
     .join(" · ");
   const editUrl = review.source_url || review.google_maps_url;

@@ -7,6 +7,7 @@ import { FollowButton } from "@/components/ui/FollowButton";
 import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { resolveUserLabels } from "@/utils/userDisplayName";
+import { formatCity } from "@/utils/location";
 
 interface FindFriendsUserRowProps {
   user: UnifiedSearchPersonDAO;
@@ -22,9 +23,7 @@ export const FindFriendsUserRow = memo(function FindFriendsUserRow({
   subtitleIcon,
 }: FindFriendsUserRowProps) {
   const { t } = useTranslation();
-  const address = [user.location?.city, user.location?.region]
-    .filter(Boolean)
-    .join(", ");
+  const address = formatCity(user.location);
   const line =
     subtitle ?? (address || t("home.following.findFriends.usersModal.locationHidden"));
   const icon =

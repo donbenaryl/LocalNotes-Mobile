@@ -5,15 +5,7 @@ import { useBusinessSearch } from "@/hooks/useBusinessSearch";
 import { useSearchStore } from "@/stores/useSearchStore";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import type { BusinessItemDAO } from "@/http/business-api/types";
-
-function formatCityLabel(location: {
-  city: string;
-  region?: string;
-}): string {
-  return location.region
-    ? `${location.city}, ${location.region}`
-    : location.city;
-}
+import { formatCity } from "@/utils/location";
 
 export function SearchBusinesses() {
   const { t } = useTranslation();
@@ -27,7 +19,7 @@ export function SearchBusinesses() {
     locationMode === "all"
       ? undefined
       : locationMode === "city" && manualLocation
-        ? formatCityLabel(manualLocation)
+        ? formatCity(manualLocation)
         : detectedCityLabel || undefined;
 
   return (

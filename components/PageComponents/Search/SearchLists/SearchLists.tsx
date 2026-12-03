@@ -5,15 +5,7 @@ import { useSearchStore } from "@/stores/useSearchStore";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import { useTranslation } from "react-i18next";
 import type { ListItemDAO } from "@/http/list-api/types";
-
-function formatCityLabel(location: {
-  city: string;
-  region?: string;
-}): string {
-  return location.region
-    ? `${location.city}, ${location.region}`
-    : location.city;
-}
+import { formatCity } from "@/utils/location";
 
 export function SearchLists() {
   const { t } = useTranslation();
@@ -37,7 +29,7 @@ export function SearchLists() {
     locationMode === "all"
       ? undefined
       : locationMode === "city" && manualLocation
-        ? formatCityLabel(manualLocation)
+        ? formatCity(manualLocation)
         : detectedCityLabel || undefined;
 
   return (

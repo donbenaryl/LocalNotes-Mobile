@@ -33,6 +33,7 @@ import type {
   BusinessLocation,
   BusinessMediaDAO,
 } from '@/http/business-api/types';
+import { formatCity } from "@/utils/location";
 
 interface ProfileInfoProps {
   profile?: profileItemDAO | null;
@@ -60,13 +61,6 @@ function formatStatCount(value: number | string | undefined): string {
     return `${thousands % 1 === 0 ? thousands.toFixed(0) : thousands.toFixed(1)}K`;
   }
   return String(Math.round(n));
-}
-
-function formatLocationLabel(
-  location: AccountLocationDTO | BusinessLocation | null | undefined,
-): string {
-  if (!location) return '';
-  return location.city || location.region || location.country || '';
 }
 
 function CompactStatsRow({
@@ -311,7 +305,7 @@ function BusinessProfileInfo({
     setLikeCount(business.like_count ?? 0);
   }, [business.id, business.is_liked, business.like_count]);
 
-  const locationLabel = formatLocationLabel(
+  const locationLabel = formatCity(
     business.branches?.[0]?.location ?? business.location,
   );
 

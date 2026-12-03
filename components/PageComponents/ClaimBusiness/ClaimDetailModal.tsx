@@ -21,6 +21,7 @@ import type {
   ClaimSource,
   ClaimVerificationMethod,
 } from '@/http/business-api/types';
+import { formatFullAddress } from "@/utils/location";
 
 interface ClaimDetailModalProps {
   visible: boolean;
@@ -59,9 +60,7 @@ function formatDateTime(value: string) {
 
 function formatLocation(loc: BusinessLocation | null | undefined) {
   if (!loc) return null;
-  return [loc.street_address, loc.city, loc.region, loc.postal_code, loc.country]
-    .filter(Boolean)
-    .join(', ');
+  return formatFullAddress(loc);
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
