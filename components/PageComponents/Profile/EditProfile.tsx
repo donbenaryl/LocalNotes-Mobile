@@ -594,6 +594,9 @@ export default function EditProfile() {
           uploadRes.error.message ?? t("editProfile.business.saveFailed"),
         );
       }
+      // Uploaded: drop it from the form so a retry after a later failure doesn't re-send it
+      // (and doesn't trip the logoDeleted branch above).
+      setBusinessForm((prev) => ({ ...prev, logoFiles: [], logoDeleted: false }));
     }
 
     for (const mediaId of businessForm.removedMediaIds) {
@@ -605,13 +608,22 @@ export default function EditProfile() {
       }
     }
 
+    // Gallery photos and PDFs: keep going past a failure so one bad file doesn't block the rest,
+    // remove each success from the form (no duplicates on retry), then report what failed.
+    let failedUploads = 0;
+    let lastUploadError: string | undefined;
+
     for (const item of businessForm.newGalleryFiles) {
       const uploadRes = await businessService.uploadBusinessMedia(item.file);
       if (uploadRes.error) {
-        throw new Error(
-          uploadRes.error.message ?? t("editProfile.business.saveFailed"),
-        );
+        failedUploads += 1;
+        lastUploadError = uploadRes.error.message;
+        continue;
       }
+      setBusinessForm((prev) => ({
+        ...prev,
+        newGalleryFiles: prev.newGalleryFiles.filter((f) => f.uri !== item.uri),
+      }));
     }
 
     for (const doc of businessForm.newDocuments) {
@@ -620,10 +632,23 @@ export default function EditProfile() {
         doc.title,
       );
       if (uploadRes.error) {
-        throw new Error(
-          uploadRes.error.message ?? t("editProfile.business.saveFailed"),
-        );
+        failedUploads += 1;
+        lastUploadError = uploadRes.error.message;
+        continue;
       }
+      setBusinessForm((prev) => ({
+        ...prev,
+        newDocuments: prev.newDocuments.filter((d) => d.uri !== doc.uri),
+      }));
+    }
+
+    if (failedUploads > 0) {
+      throw new Error(
+        t("editProfile.business.uploadsFailed", {
+          count: failedUploads,
+          reason: lastUploadError ?? t("editProfile.business.saveFailed"),
+        }),
+      );
     }
 
     const updateRes = await businessService.updateBusiness({

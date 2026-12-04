@@ -1,5 +1,5 @@
 import { AppHttpService } from "..";
-import type { ViewTrackingDTO } from "../types";
+import type { RNFile, ViewTrackingDTO } from "../types";
 import type {
   profileItemDAO,
   SharedByMeDAO,
@@ -169,11 +169,15 @@ class AccountService extends AppHttpService {
       body: dto
     });
   }
-      async updateAccountImage(dto:any) {
-    return await this.SendRequest<profileItemDAO>({
+  async updateAccountImage(file: RNFile) {
+    return await this.SendUploadRequest<profileItemDAO>({
       method: "patch",
       path: "/profile-image",
-      body:dto
+      buildBody: () => {
+        const formData = new FormData();
+        formData.append("profile_image", file as never);
+        return formData;
+      },
     });
   }
   async searchUser(dto: searchUserDTO) {

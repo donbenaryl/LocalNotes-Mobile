@@ -4,6 +4,7 @@ import listService from "@/http/list-api/list.service";
 import type { ListItemPublic } from "@/http/list-api/types";
 import { useToastStore } from "@/stores/useToastStore";
 import { useTranslation } from "react-i18next";
+import { useUploadPickPhotos } from "@/hooks/useUploadPickPhotos";
 
 interface PickFormModalProps {
   visible: boolean;
@@ -24,6 +25,7 @@ export function PickFormModal({
 }: PickFormModalProps) {
   const { t } = useTranslation();
   const showToast = useToastStore((s) => s.show);
+  const uploadPickPhotos = useUploadPickPhotos();
   const isEditing = editingItem !== undefined;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -58,11 +60,7 @@ export function PickFormModal({
           throw new Error(error.message ?? t("profile.picks.updateError"));
         }
 
-        if (data.newFiles.length) {
-          await Promise.all(
-            data.newFiles.map((file) => listService.uploadListItemImage(file, editingItem.id)),
-          );
-        }
+        await uploadPickPhotos(data.newFiles, editingItem.id);
 
         onUpdated?.();
         onClose();
@@ -86,10 +84,8 @@ export function PickFormModal({
       }
 
       const itemId = response?.data?.id;
-      if (itemId && data.newFiles.length) {
-        await Promise.all(
-          data.newFiles.map((file) => listService.uploadListItemImage(file, itemId)),
-        );
+      if (itemId) {
+        await uploadPickPhotos(data.newFiles, itemId);
       }
 
       let createdPick: ListItemPublic | null = null;

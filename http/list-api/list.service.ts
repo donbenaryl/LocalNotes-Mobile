@@ -243,12 +243,13 @@ async fetchListComments(listId: string, params?: { page?: number; parent_comment
     }
 
     async uploadListItemImage(file: RNFile, itemId: string) {
-      const body = new FormData();
-      body.append("image", file as never);
-      return await this.SendRequest<{ url: string; id: string }>({
-        method: "post",
+      return await this.SendUploadRequest<{ url: string; id: string }>({
         path: "/image",
-        body: body as never,
+        buildBody: () => {
+          const body = new FormData();
+          body.append("image", file as never);
+          return body;
+        },
         query: { item_id: itemId },
       });
     }

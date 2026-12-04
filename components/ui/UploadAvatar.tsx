@@ -59,16 +59,13 @@ export function UploadAvatar({ name, src, gradientColors }: UploadAvatarProps) {
     const asset = result.assets[0];
     if (!asset) return;
 
-    const formData = new FormData();
-    formData.append("profile_image", {
-      uri: asset.uri,
-      type: asset.mimeType ?? "image/jpeg",
-      name: "profile.jpg",
-    } as unknown as Blob);
-
     setUploading(true);
     try {
-      const { data, error } = await accountService.updateAccountImage(formData);
+      const { data, error } = await accountService.updateAccountImage({
+        uri: asset.uri,
+        type: asset.mimeType ?? "image/jpeg",
+        name: "profile.jpg",
+      });
       if (error || !data) {
         showToast({
           type: "error",

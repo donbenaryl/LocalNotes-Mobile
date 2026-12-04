@@ -141,22 +141,24 @@ class NotesService extends AppHttpService {
   }
 
   async uploadNoteImage(noteId: string, file: RNFile) {
-    const body = new FormData();
-    body.append("image", file as never);
-    return await this.SendRequest<{ id: string; url: string }>({
-      method: "post",
+    return await this.SendUploadRequest<{ id: string; url: string }>({
       path: `/${noteId}/image`,
-      body: body as never,
+      buildBody: () => {
+        const body = new FormData();
+        body.append("image", file as never);
+        return body;
+      },
     });
   }
 
   async uploadNoteVideo(noteId: string, file: RNFile) {
-    const body = new FormData();
-    body.append("video", file as never);
-    return await this.SendRequest<{ id: string; url: string }>({
-      method: "post",
+    return await this.SendUploadRequest<{ id: string; url: string }>({
       path: `/${noteId}/video`,
-      body: body as never,
+      buildBody: () => {
+        const body = new FormData();
+        body.append("video", file as never);
+        return body;
+      },
     });
   }
 

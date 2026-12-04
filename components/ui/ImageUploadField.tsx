@@ -5,6 +5,7 @@ import { Camera, ImageIcon, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/ui/Modal";
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { prepareImageForUpload } from "@/utils/prepareImageForUpload";
 import type { RNFile } from "@/http/types";
 
 export const DEFAULT_MAX_IMAGE_FILES = 4;
@@ -96,16 +97,12 @@ export function ImageUploadField({
 
     // selectionLimit is ignored on Android < 13 and on web.
     const assets = remaining === undefined ? result.assets : result.assets.slice(0, remaining);
-    onAppendNewFiles(
-      assets.map((asset, index) => {
-        const ext = asset.uri.split(".").pop() ?? "jpg";
-        return {
-          uri: asset.uri,
-          name: asset.fileName ?? `image-${index}.${ext}`,
-          type: asset.mimeType ?? `image/${ext}`,
-        };
-      }),
+    // Downscale + re-encode as JPEG so uploads are small enough to survive weak mobile networks
+    // and always carry a valid MIME type (HEIC / extensionless URIs otherwise fail server-side).
+    const prepared = await Promise.all(
+      assets.map((asset, index) => prepareImageForUpload(asset, index)),
     );
+    onAppendNewFiles(prepared);
   }
 
   const countHint =

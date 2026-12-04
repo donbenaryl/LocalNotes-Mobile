@@ -170,12 +170,13 @@ class BusinessService extends AppHttpService{
         });
     }
     async uploadLogo(file: RNFile) {
-        const formData = new FormData();
-        formData.append("logo", file as never);
-        return await this.SendRequest<BusinessItemDAO, FormData>({
-            method: "post",
+        return await this.SendUploadRequest<BusinessItemDAO>({
             path: "/logo",
-            body: formData,
+            buildBody: () => {
+                const formData = new FormData();
+                formData.append("logo", file as never);
+                return formData;
+            },
         });
     }
     async deleteLogo() {
@@ -185,15 +186,16 @@ class BusinessService extends AppHttpService{
         });
     }
     async uploadBusinessMedia(file: RNFile, title?: string) {
-        const formData = new FormData();
-        formData.append("file", file as never);
-        if (title?.trim()) {
-            formData.append("title", title.trim());
-        }
-        return await this.SendRequest<BusinessMediaDAO, FormData>({
-            method: "post",
+        return await this.SendUploadRequest<BusinessMediaDAO>({
             path: "/media",
-            body: formData,
+            buildBody: () => {
+                const formData = new FormData();
+                formData.append("file", file as never);
+                if (title?.trim()) {
+                    formData.append("title", title.trim());
+                }
+                return formData;
+            },
         });
     }
     async deleteBusinessMedia(mediaId: string) {

@@ -7,6 +7,7 @@ import type { Item, ListItemPublic } from '@/http/list-api/types';
 import { useCategories } from '@/hooks/useProfileList';
 import { useListFormStore, type ListFormMode } from '@/stores/useListFormStore';
 import { useToastStore } from '@/stores/useToastStore';
+import { useUploadPickPhotos } from '@/hooks/useUploadPickPhotos';
 import {
   formSubmitToPickDraft,
   mapApiItemToPickDraft,
@@ -46,6 +47,7 @@ export function useListPickActions(mode: ListFormMode) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const showToast = useToastStore((s) => s.show);
+  const uploadPickPhotos = useUploadPickPhotos();
   const { categories: categoryCatalog } = useCategories();
   const [isSubmittingPick, setIsSubmittingPick] = useState(false);
 
@@ -91,13 +93,7 @@ export function useListPickActions(mode: ListFormMode) {
             throw new Error(error.message ?? t('profile.picks.updateError'));
           }
 
-          if (data.newFiles.length) {
-            await Promise.all(
-              data.newFiles.map((file) =>
-                listService.uploadListItemImage(file, editingPick.serverItemId!),
-              ),
-            );
-          }
+          await uploadPickPhotos(data.newFiles, editingPick.serverItemId);
 
           const updated = response?.data;
           const draft = updated
@@ -151,13 +147,7 @@ export function useListPickActions(mode: ListFormMode) {
           throw new Error(t('profile.picks.createError'));
         }
 
-        if (data.newFiles.length) {
-          await Promise.all(
-            data.newFiles.map((file) =>
-              listService.uploadListItemImage(file, created.id),
-            ),
-          );
-        }
+        await uploadPickPhotos(data.newFiles, created.id);
 
         let itemForDraft = created;
         if (data.newFiles.length) {
@@ -188,7 +178,7 @@ export function useListPickActions(mode: ListFormMode) {
         setIsSubmittingPick(false);
       }
     },
-    [categoryCatalog, invalidatePickQueries, mode, showToast, t],
+    [categoryCatalog, invalidatePickQueries, mode, showToast, t, uploadPickPhotos],
   );
 
   return {
