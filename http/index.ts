@@ -26,6 +26,8 @@ type HttpServiceParams<DTO, DQO> = {
   query?: DQO;
   /** Per-request override of the instance timeout (ms). */
   timeout?: number;
+  /** Extra headers for this request only. */
+  headers?: Record<string, string>;
   options?: {
     handleError?: boolean;
     throwError?: boolean;
@@ -134,6 +136,11 @@ function attachUnauthorizedInterceptor(instance: AxiosInstance): void {
   );
 }
 
+function createIdempotencyKey(): string {
+  const random = () => Math.random().toString(36).slice(2, 12);
+  return `${Date.now().toString(36)}-${random()}${random()}`;
+}
+
 export class HttpService {
   protected axiosInstance: () => AxiosInstance;
 
@@ -203,7 +210,10 @@ export class HttpService {
     const method = this.axiosInstance()[params.method] as AxiosMethod;
 
     const isDelete = params.method === 'delete';
-    const timeoutConfig = params.timeout !== undefined ? { timeout: params.timeout } : {};
+    const timeoutConfig = {
+      ...(params.timeout !== undefined ? { timeout: params.timeout } : {}),
+      ...(params.headers ? { headers: params.headers } : {}),
+    };
     const requestArgs: [string, unknown?, unknown?] = isDelete
       ? [params.path, { data: params.body, params: params.query ?? {}, ...timeoutConfig }]
       : [
@@ -211,7 +221,7 @@ export class HttpService {
           params.body
             ? params.body
             : { params: params.query ?? {}, ...timeoutConfig },
-          params.body && (params.query || params.timeout !== undefined)
+          params.body && (params.query || Object.keys(timeoutConfig).length > 0)
             ? { ...(params.query ? { params: params.query } : {}), ...timeoutConfig }
             : undefined,
         ];
@@ -237,9 +247,13 @@ export class HttpService {
     query?: DQO;
     timeout?: number;
   }) {
+    // One key for all attempts of this upload: if an attempt timed out client-side but the server
+    // still saved the file, the retry is replayed server-side instead of creating a duplicate.
+    const idempotencyKey = createIdempotencyKey();
     return retryWithBackoff(
       () =>
         this.SendRequest<DAO, FormData, DQO>({
+          headers: { 'Idempotency-Key': idempotencyKey },
           method: params.method ?? 'post',
           path: params.path,
           body: params.buildBody(),
