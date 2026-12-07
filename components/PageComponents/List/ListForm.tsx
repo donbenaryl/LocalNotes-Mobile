@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -285,10 +285,17 @@ export function ListForm({ step, listId }: ListFormProps) {
     t,
   ]);
 
+  const savingRef = useRef(false);
+  useEffect(() => {
+    if (!isSaving) savingRef.current = false;
+  }, [isSaving]);
+
   const handleDraftSave = useCallback(() => {
+    if (isSaving || savingRef.current) return;
+    savingRef.current = true;
     const snapshot = items.map((item) => ({ ...item }));
     saveList({ status: "Draft", itemsSnapshot: snapshot });
-  }, [items, saveList]);
+  }, [isSaving, items, saveList]);
 
   const handleContinueToShare = useCallback(() => {
     if (!validateStep1()) return;
@@ -300,9 +307,11 @@ export function ListForm({ step, listId }: ListFormProps) {
   }, [isEditing, listId, router, validateStep1]);
 
   const handlePublish = useCallback(() => {
+    if (isSaving || savingRef.current) return;
+    savingRef.current = true;
     const snapshot = items.map((item) => ({ ...item }));
     saveList({ status: "Published", itemsSnapshot: snapshot });
-  }, [items, saveList]);
+  }, [isSaving, items, saveList]);
 
   const toggleCategory = (category: ListFormCategory) => {
     const isSelected = selectedCategories.some((c) => c.id === category.id);
@@ -337,6 +346,7 @@ export function ListForm({ step, listId }: ListFormProps) {
   };
 
   const handlePickSubmit = async (data: FormSubmitData) => {
+    if (isSubmittingPick) return;
     try {
       await submitPick(data, editingPick);
       setPickModalVisible(false);
@@ -534,7 +544,7 @@ export function ListForm({ step, listId }: ListFormProps) {
                   onPress={handlePublish}
                   variant="dark"
                   loading={isSaving}
-                  disabled={!isStep2Valid}
+                  disabled={!isStep2Valid || isSaving}
                   rightIcon={<ChevronRight size={18} color="#FFFFFF" />}
                   className="!bg-brand !border-brand"
                   textClassName="text-white"
@@ -728,7 +738,7 @@ export function ListForm({ step, listId }: ListFormProps) {
                 label={t("listForm.next")}
                 onPress={handleContinueToShare}
                 variant="brand"
-                disabled={!isStep1Valid}
+                disabled={!isStep1Valid || isSaving}
                 rightIcon={<ChevronRight size={18} color="#FFFFFF" />}
               />
             </View>

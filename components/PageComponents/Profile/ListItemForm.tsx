@@ -151,6 +151,8 @@ export function ListItemForm({
   const [showDeleteImageModal, setShowDeleteImageModal] = useState(false);
   const [pendingDeleteImageId, setPendingDeleteImageId] = useState<string | null>(null);
   const [isDeletingImage, setIsDeletingImage] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchRequestIdRef = useRef(0);
@@ -445,6 +447,7 @@ export function ListItemForm({
   const branchSelectionMissing = requiresBranchSelection && !selectedBranchId;
 
   const handleSubmit = async () => {
+    if (submittingRef.current || loading) return;
     if (!nameInput.trim()) {
       showToast({ type: "error", message: t("profile.picks.businessRequired") });
       return;
@@ -461,6 +464,8 @@ export function ListItemForm({
       showToast({ type: "error", message: t("profile.picks.branchRequired") });
       return;
     }
+    submittingRef.current = true;
+    setIsSubmitting(true);
     try {
       await Promise.resolve(
         onSubmit({
@@ -482,6 +487,9 @@ export function ListItemForm({
       }
     } catch {
       // Caller already surfaced the error; keep create draft intact.
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -498,9 +506,13 @@ export function ListItemForm({
           onPress={() => void handleSubmit()}
           variant="dark"
           disabled={
-            !nameInput.trim() || selectedCategoryIds.length === 0 || branchSelectionMissing
+            !nameInput.trim() ||
+            selectedCategoryIds.length === 0 ||
+            branchSelectionMissing ||
+            loading ||
+            isSubmitting
           }
-          loading={loading}
+          loading={loading || isSubmitting}
         />
       }
     >
