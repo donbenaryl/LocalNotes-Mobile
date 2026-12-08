@@ -130,6 +130,10 @@ export default function RootLayout() {
                 }}
               >
                 <Stack.Screen
+                  name="(app)"
+                  options={{ gestureEnabled: false }}
+                />
+                <Stack.Screen
                   name="force-update"
                   options={{ gestureEnabled: false, animation: 'none' }}
                 />

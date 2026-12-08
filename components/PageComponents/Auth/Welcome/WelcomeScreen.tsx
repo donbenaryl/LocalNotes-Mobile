@@ -23,6 +23,7 @@ import {
   WELCOME_SLIDE_INTERVAL_MS,
   WELCOME_SLIDES,
 } from '@/constants/welcomeScreens';
+import { useRedirectIfAuthenticated } from '@/hooks/useRedirectIfAuthenticated';
 import { WelcomeFixedChrome } from './WelcomeFixedChrome';
 import { WelcomeLogoRow } from './WelcomeLogoRow';
 import { WelcomeSlideMid } from './WelcomeSlideMid';
@@ -38,6 +39,7 @@ function wrapIndex(index: number) {
 }
 
 export function WelcomeScreen() {
+  useRedirectIfAuthenticated();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);

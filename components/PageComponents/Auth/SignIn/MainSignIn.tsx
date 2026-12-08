@@ -24,6 +24,7 @@ import { getPersonalitySkipCount } from '../../../../utils/personalitySkips';
 import { hydrateBusinessInfo } from '../../../../services/authBootstrap';
 import { useSocialAuth } from '@/hooks/useSocialAuth';
 import { useBiometricStore } from '@/stores/useBiometricStore';
+import { useRedirectIfAuthenticated } from '@/hooks/useRedirectIfAuthenticated';
 
 interface FormState {
   email: string;
@@ -51,6 +52,7 @@ function useValidate() {
 export function MainSignIn() {
   const { t } = useTranslation();
   const router = useRouter();
+  useRedirectIfAuthenticated();
   const insets = useSafeAreaInsets();
   const { colorScheme } = useColorScheme();
   const setAuth = useAuthStore((s) => s.setAuth);
