@@ -26,6 +26,7 @@ import {
 } from "@/components/PageComponents/Search/SearchMap";
 import {
   SEARCH_RESULTS_SHEET_COLLAPSED_HEIGHT,
+  SEARCH_RESULTS_SHEET_CORNER_RADIUS,
   SEARCH_RESULTS_SHEET_EXPANDED_HEIGHT_RATIO,
   SEARCH_RESULTS_SHEET_MIN_EXPANDED_HEIGHT,
   SearchResultsSheet,
@@ -100,18 +101,32 @@ export function SearchResultsLayout<T>({
   const { height: windowHeight } = useWindowDimensions();
   const [isSheetCollapsed, setIsSheetCollapsed] = useState(false);
   const [hostSize, setHostSize] = useState({ width: 0, height: 0 });
+  const [hostTop, setHostTop] = useState<number | null>(null);
+  const hostRef = useRef<View>(null);
   const listRef = useRef<FlatList<T>>(null);
   const sheetRef = useRef<SearchResultsSheetHandle>(null);
   const { visible, onScrollY, scrollToTop } = useScrollToTopControl(listRef);
   const filterHeaderBottom = useSearchChromeStore((s) => s.filterHeaderBottom);
+  // The sheet is anchored to the host's bottom, and filterHeaderBottom is in
+  // window coordinates. Work in the host's frame (not useWindowDimensions) so
+  // Android system-bar/edge-to-edge differences can't push the sheet under the
+  // filter header.
   const maxExpandedHeight = useMemo(() => {
-    if (filterHeaderBottom === null) return undefined;
+    if (
+      filterHeaderBottom === null ||
+      hostTop === null ||
+      hostSize.height <= 0
+    ) {
+      return undefined;
+    }
 
     return Math.max(
-      windowHeight - filterHeaderBottom - SHEET_HEADER_CLEARANCE,
+      hostSize.height -
+        (filterHeaderBottom - hostTop) -
+        SHEET_HEADER_CLEARANCE,
       SEARCH_RESULTS_SHEET_MIN_EXPANDED_HEIGHT,
     );
-  }, [filterHeaderBottom, windowHeight]);
+  }, [filterHeaderBottom, hostSize.height, hostTop]);
   const defaultSheetHeight = useMemo(
     () =>
       Math.max(
@@ -122,8 +137,13 @@ export function SearchResultsLayout<T>({
   );
   const sheetHeight = useSharedValue(defaultSheetHeight);
   const mapBandStyle = useAnimatedStyle(() => ({
-    // Android TextureView blanks if a sibling sheet overlaps the map.
-    marginBottom: Platform.OS === "android" ? sheetHeight.value : 0,
+    // Android TextureView blanks if a sibling sheet overlaps the map, so the
+    // band stops at the sheet — except for the corner radius, so the map shows
+    // through the sheet's rounded top corners like on iOS.
+    marginBottom:
+      Platform.OS === "android"
+        ? Math.max(sheetHeight.value - SEARCH_RESULTS_SHEET_CORNER_RADIUS, 0)
+        : 0,
   }));
 
   /** Settled visible map height for camera fitting — not updated every drag frame. */
@@ -165,9 +185,12 @@ export function SearchResultsLayout<T>({
 
   return (
     <View
+      ref={hostRef}
+      collapsable={false}
       className="bg-transparent"
       style={styles.host}
       onLayout={(event) => {
+        hostRef.current?.measureInWindow((_x, y) => setHostTop(y));
         const { width, height } = event.nativeEvent.layout;
         if (
           width > 0 &&

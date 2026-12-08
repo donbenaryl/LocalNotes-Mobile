@@ -38,6 +38,8 @@ const HEADER_HEIGHT = 26;
 export const SEARCH_RESULTS_SHEET_COLLAPSED_HEIGHT = 60;
 export const SEARCH_RESULTS_SHEET_EXPANDED_HEIGHT_RATIO = 0.5;
 export const SEARCH_RESULTS_SHEET_MIN_EXPANDED_HEIGHT = 260;
+/** Matches the `rounded-t-2xl` class on the sheet container. */
+export const SEARCH_RESULTS_SHEET_CORNER_RADIUS = 16;
 const COLLAPSE_THRESHOLD = 1;
 const SPRING_CONFIG = {
   damping: 22,
@@ -188,9 +190,13 @@ export const SearchResultsSheet = forwardRef<
   return (
     <View style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
       <Animated.View
-        className="overflow-hidden rounded-t-2xl overflow-hidden bg-page shadow-sm dark:border-dk-border dark:bg-dk-page"
+        className="overflow-hidden bg-page shadow-sm dark:border-dk-border dark:bg-dk-page"
         style={[
           styles.sheetColumn,
+          {
+            borderTopLeftRadius: SEARCH_RESULTS_SHEET_CORNER_RADIUS,
+            borderTopRightRadius: SEARCH_RESULTS_SHEET_CORNER_RADIUS,
+          },
           { shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 16 },
           sheetStyle,
         ]}
