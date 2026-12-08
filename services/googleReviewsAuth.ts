@@ -75,7 +75,7 @@ export async function authorizeGoogleReviews(): Promise<GoogleReviewsAuthResult>
       const detail =
         result.params?.error_description ||
         result.params?.error ||
-        result.error?.message ||
+        result.error?.description ||
         "";
       throw new Error(detail || "Google returned an error");
     }

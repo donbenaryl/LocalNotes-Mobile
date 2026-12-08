@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { TextInput, TouchableOpacity, View } from 'react-native';
+import { type TextInputInstance, TextInput, TouchableOpacity, View } from 'react-native';
 
 const OTP_LENGTH = 6;
 
@@ -9,7 +9,7 @@ interface OtpInputProps {
 }
 
 export function OtpInput({ value, onChange }: OtpInputProps) {
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const digits = Array.from({ length: OTP_LENGTH }, (_, i) => value[i] || '');
 
   function handleChange(text: string) {

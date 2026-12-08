@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import {
+import { type ScrollViewInstance,
   Pressable,
   ScrollView,
   Text,
@@ -148,7 +148,7 @@ export function FollowingFreshPerspectives({
     [users, currentUserId],
   );
   const cardWidth = Math.round(screenWidth * CARD_WIDTH_RATIO);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [offset, setOffset] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [contentWidth, setContentWidth] = useState(0);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
+import { type ViewInstance,
   AccessibilityInfo,
   Platform,
   StyleSheet,
@@ -163,7 +163,7 @@ export function SplashOverlay() {
   const nOffset = useSharedValue(0);
 
   const rowW = useRef(0);
-  const centerRef = useRef<View>(null);
+  const centerRef = useRef<ViewInstance>(null);
   const [metrics, setMetrics] = useState<Record<string, number>>({});
   const [rowH, setRowH] = useState(0);
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
@@ -485,7 +485,7 @@ export function SplashOverlay() {
 const styles = StyleSheet.create({
   root: { zIndex: 1000, elevation: 1000 },
   center: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },

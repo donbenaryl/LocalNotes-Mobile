@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
-import type { TextInput as RNTextInput } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { Pencil, Trash2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { CardOptionsMenu } from '@/components/ui/CardOptionsMenu';
@@ -45,7 +45,7 @@ export function CopilotConversationsSheet({
   const [title, setTitle] = useState('');
   const [deleting, setDeleting] = useState<CopilotThreadSummaryDAO | null>(null);
   const handoffTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const renameInputRef = useRef<RNTextInput>(null);
+  const renameInputRef = useRef<TextInputInstance>(null);
 
   useEffect(
     () => () => {
@@ -146,7 +146,7 @@ export function CopilotConversationsSheet({
             if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
           }}
           ListFooterComponent={
-            query.isFetchingNextPage ? <ActivityIndicator className="py-3" color="#1A1714" /> : null
+            query.isFetchingNextPage ? <ActivityIndicator className="py-3" color="#1A1714" /> : undefined
           }
           renderItem={({ item }) => {
             const active = item.id === activeThreadId;

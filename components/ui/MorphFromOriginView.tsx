@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Animated, View } from "react-native";
+import { type ViewInstance, Animated, View } from "react-native";
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import type { ScreenRect } from "@/types/layout";
@@ -29,7 +29,7 @@ export function MorphFromOriginView({
   containerClassName,
   containerStyle,
 }: MorphFromOriginViewProps) {
-  const viewRef = useRef<View>(null);
+  const viewRef = useRef<ViewInstance>(null);
   const [targetRect, setTargetRect] = useState<ScreenRect | null>(null);
 
   const handleLayout = useCallback(() => {

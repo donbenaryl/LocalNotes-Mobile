@@ -1,5 +1,5 @@
 import { forwardRef, useRef, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { type ScrollViewInstance, View } from 'react-native';
 import type {
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -30,7 +30,7 @@ interface KeyboardAwareScrollViewProps extends ScrollViewProps {
 }
 
 export const KeyboardAwareScrollView = forwardRef<
-  ScrollView,
+  ScrollViewInstance,
   KeyboardAwareScrollViewProps
 >(function KeyboardAwareScrollView(
   {
@@ -51,7 +51,7 @@ export const KeyboardAwareScrollView = forwardRef<
   },
   ref,
 ) {
-  const internalRef = useRef<ScrollView>(null);
+  const internalRef = useRef<ScrollViewInstance>(null);
   const { visible, onScrollY, scrollToTop } = useScrollToTopControl(internalRef);
   // Only fill when the caller opts in — forcing flex-1 collapses content-sized
   // parents (e.g. bottom sheets with max-height only).
@@ -62,7 +62,7 @@ export const KeyboardAwareScrollView = forwardRef<
     onScroll?.(event);
   }
 
-  function setRefs(node: ScrollView | null) {
+  function setRefs(node: ScrollViewInstance | null) {
     internalRef.current = node;
     if (typeof ref === 'function') {
       ref(node);

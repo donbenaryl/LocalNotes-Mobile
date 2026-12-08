@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
-import {
+import { type ViewInstance,
   ActivityIndicator,
   Modal,
   Pressable,
@@ -76,7 +76,7 @@ export function CardOptionsMenu({
   const [menuItems, setMenuItems] = useState<CardOptionsMenuItem[] | undefined>(
     items,
   );
-  const triggerRef = useRef<View>(null);
+  const triggerRef = useRef<ViewInstance>(null);
   const actionLockRef = useRef(false);
 
   const open = () => {

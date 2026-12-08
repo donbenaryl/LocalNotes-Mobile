@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { requireOptionalNativeModule, useEventListener } from 'expo';
-import type { EventEmitter } from 'expo-modules-core/types';
+import type { EventEmitter } from 'expo';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useLocaleStore } from '@/stores/useLocaleStore';
@@ -64,7 +64,7 @@ const speechEvents: EventEmitter<SpeechEvents> =
   nativeSpeech ??
   ({
     addListener: () => ({ remove: () => {} }),
-  } as EventEmitter<SpeechEvents>);
+  } as unknown as EventEmitter<SpeechEvents>);
 
 /** Dictation into a text field: interim results stream in, final results are committed. */
 export function useSpeechToText({ getValue, onChange }: UseSpeechToTextOptions): SpeechToText {

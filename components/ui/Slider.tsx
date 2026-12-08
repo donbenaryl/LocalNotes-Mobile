@@ -159,8 +159,6 @@ export function Slider({
       className={`relative justify-center ${containerClassName ?? ''}`}
       style={{ height: ROW_HEIGHT }}
       onLayout={onRailLayout}
-      onStartShouldSetResponder={() => true}
-      onResponderRelease={handleTrackPress}
       {...panResponder.panHandlers}
     >
       <LinearGradient

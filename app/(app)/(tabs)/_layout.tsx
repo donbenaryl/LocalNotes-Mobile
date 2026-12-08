@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     minHeight: 0,
   },
   urlTabs: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     opacity: 0,
   },
   shell: {

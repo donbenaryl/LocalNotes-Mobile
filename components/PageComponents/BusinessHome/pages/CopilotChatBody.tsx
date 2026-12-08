@@ -209,7 +209,7 @@ export function CopilotChatBody({ initialThreadId, initialQuestion, onBack }: Co
             </Pressable>
           ))}
         </View>
-      ) : null,
+      ) : undefined,
     [followUps, hasPending, exhausted, serviceDown, submit],
   );
 
@@ -293,7 +293,7 @@ export function CopilotChatBody({ initialThreadId, initialQuestion, onBack }: Co
                       </Text>
                     )}
                   </Pressable>
-                ) : null
+                ) : undefined
               }
               ListFooterComponent={listFooter}
               renderItem={({ item }) => (

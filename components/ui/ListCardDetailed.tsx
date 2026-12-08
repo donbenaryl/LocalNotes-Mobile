@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { type ViewInstance, Image, Pressable, Text, View } from "react-native";
 import {
   ChevronDown,
   Edit,
@@ -235,7 +235,7 @@ export function ListCardDetailed({
   const [isPickDetailOpen, setIsPickDetailOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const cardRef = useRef<View>(null);
+  const cardRef = useRef<ViewInstance>(null);
 
   useEffect(() => {
     setIsPinned(list.is_pinned);

@@ -8,7 +8,7 @@ import {
   View,
   useWindowDimensions,
   type ListRenderItemInfo,
-  type ViewToken,
+  type ListViewToken as ViewToken,
 } from 'react-native';
 import {
   FlatList,
@@ -257,7 +257,7 @@ function PlayableVideoView({
       style={{ width, height }}
       contentFit="contain"
       nativeControls
-      allowsFullscreen
+      fullscreenOptions={{ enable: true }}
       allowsPictureInPicture={false}
       // Overlapping views (page counter, gesture layer) can lose correct
       // z-order/touch behavior with the default surfaceView on Android.

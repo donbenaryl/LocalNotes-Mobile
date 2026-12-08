@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { RefObject } from "react";
-import { Pressable, Text, View } from "react-native";
+import { type ViewInstance, Pressable, Text, View } from "react-native";
 import { Bookmark, Heart, MessageCircle, Send } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
@@ -36,7 +36,7 @@ interface ListEngagementRowProps {
   /** When set, shown on the right instead of locationLabel. */
   matchPercent?: number | null;
   className?: string;
-  commentsOriginRef?: RefObject<View | null>;
+  commentsOriginRef?: RefObject<ViewInstance | null>;
 }
 
 export function ListEngagementRow({

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
+import { type ViewInstance,
   ActivityIndicator,
   Image,
   NativeScrollEvent,
@@ -218,7 +218,7 @@ export function OfferDetailsMain({
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [isDownloadingQr, setIsDownloadingQr] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const qrShareCardRef = useRef<View>(null);
+  const qrShareCardRef = useRef<ViewInstance>(null);
 
   const viewedNoteIdRef = useRef<string | null>(null);
 

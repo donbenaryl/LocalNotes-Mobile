@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Platform, View, useWindowDimensions } from "react-native";
+import { type ViewInstance, Platform, View, useWindowDimensions } from "react-native";
 import { useFeedViewport } from "@/stores/useFeedViewportStore";
 import {
   FEED_WINDOW_MARGIN_RATIO,
@@ -18,7 +18,7 @@ interface WindowedBlockProps {
 }
 
 function AndroidWindowedBlock({ children }: WindowedBlockProps) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   /** Last height measured while real children were mounted. */
   const contentHeightRef = useRef(0);
   const nearRef = useRef(true);

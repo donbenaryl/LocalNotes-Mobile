@@ -135,7 +135,7 @@ export function FindFriendsUsersModal<T extends UnifiedSearchPersonDAO>({
               ) : null}
               {headerContent}
             </View>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={renderStatus}
         keyboardShouldPersistTaps="handled"

@@ -29,7 +29,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "expo-router";
 import { usePathname, useRouter, type Href } from "expo-router";
 import {
   getAdjacentSection,

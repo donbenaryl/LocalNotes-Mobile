@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import type { TextInputProps as RNTextInputProps } from "react-native";
+import type { TextInputInstance, TextInputProps as RNTextInputProps } from "react-native";
 import { Sparkles, Undo2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { FieldLabel } from "@/components/ui/FieldLabel";
@@ -41,7 +41,7 @@ interface TextInputProps extends Omit<
   error?: string;
   containerClassName?: string;
   labelClassName?: string;
-  ref?: Ref<RNTextInput>;
+  ref?: Ref<TextInputInstance>;
   /** Shows a "Write with AI" / "Polish" button and an "Undo" chip under the field. */
   ai?: TextInputAiAssist;
   /** Shows a mic button that dictates into the field (needs a build with expo-speech-recognition). */

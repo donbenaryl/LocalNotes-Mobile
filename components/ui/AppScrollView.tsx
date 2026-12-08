@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import {
+import { type ScrollViewInstance,
   ScrollView,
   StyleSheet,
   View,
@@ -19,7 +19,7 @@ export function AppScrollView({
   children,
   ...props
 }: AppScrollViewProps) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const { visible, onScrollY, scrollToTop } = useScrollToTopControl(scrollRef);
 
   const handleScroll: ScrollViewProps['onScroll'] = (event) => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
+import { type ViewInstance,
   Pressable,
   ScrollView,
   Text,
@@ -65,7 +65,7 @@ export function SearchFocusDropdown({
   const { colorScheme } = useColorScheme();
   const { height: windowHeight } = useWindowDimensions();
   const keyboardHeight = useKeyboardState((s) => s.height);
-  const hostRef = useRef<View>(null);
+  const hostRef = useRef<ViewInstance>(null);
   const [dropdownTopY, setDropdownTopY] = useState(0);
   const iconColor = colorScheme === "dark" ? "#A79E92" : "#6C727F";
   const mutedIcon = colorScheme === "dark" ? "#8F877C" : "#9EA4AF";

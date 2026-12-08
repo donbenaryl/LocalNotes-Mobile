@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import type {
   NativeSyntheticEvent,
-  TextInputSelectionChangeEventData,
+  TextInputSelectionChangeEvent,
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/components/ui/Avatar";
@@ -84,7 +84,7 @@ export function MentionTextInput({
   }, [mentionQuery]);
 
   const handleSelectionChange = (
-    event: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
+    event: TextInputSelectionChangeEvent,
   ) => {
     setSelection(event.nativeEvent.selection);
     // Once the native input reports the cursor we just forced, stop

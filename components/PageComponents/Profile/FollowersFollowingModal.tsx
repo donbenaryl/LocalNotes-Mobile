@@ -263,7 +263,7 @@ export function FollowersFollowingModal({
                 <View className="items-center py-4">
                   <ActivityIndicator size="small" />
                 </View>
-              ) : null
+              ) : undefined
             }
           />
         )}

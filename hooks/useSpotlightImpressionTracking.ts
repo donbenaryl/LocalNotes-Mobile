@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { Dimensions, View } from "react-native";
+import { type ViewInstance, Dimensions, View } from "react-native";
 import spotlightService from "@/http/spotlight-api/spotlight.service";
 
 // No FlatList/FlashList viewabilityConfig to reuse here — Spotlight's
@@ -21,7 +21,7 @@ const MIN_VISIBLE_DURATION_MS = 1000;
  * per viewer, can be seen multiple times" impression semantics.
  */
 export function useSpotlightImpressionTracking(spotlightItemId: string | null) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   const visibleSinceRef = useRef<number | null>(null);
   const firedForSessionRef = useRef(false);
 

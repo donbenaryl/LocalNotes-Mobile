@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
-  InteractionManager,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
@@ -40,6 +39,7 @@ import { isBusinessAccountType } from "@/utils/businessAccount";
 import type { ViewOrigin } from "@/http/types";
 import { resolveViewOrigin } from "@/utils/viewTracking";
 import { formatFullAddress } from "@/utils/location";
+import { runAfterInteractions } from "@/utils/runAfterInteractions";
 
 interface PickDetailModalProps {
   visible: boolean;
@@ -281,7 +281,7 @@ export function PickDetailModal({
     setIsRelatedListsLoading(true);
     setIsRelatedListsError(false);
 
-    const interactionHandle = InteractionManager.runAfterInteractions(() => {
+    const interactionHandle = runAfterInteractions(() => {
       void loadRelatedLists({ pickId })
         .then((lists) => {
           if (cancelled) return;

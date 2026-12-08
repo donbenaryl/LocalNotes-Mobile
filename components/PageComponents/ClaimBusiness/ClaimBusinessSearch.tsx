@@ -347,7 +347,7 @@ export default function ClaimBusinessSearch({
           ListFooterComponent={
             businessesQuery.isFetchingNextPage ? (
               <ActivityIndicator className="py-4" color="#1A1714" />
-            ) : null
+            ) : undefined
           }
         />
       ) : (
@@ -367,7 +367,7 @@ export default function ClaimBusinessSearch({
           ListFooterComponent={
             picksQuery.isFetchingNextPage ? (
               <ActivityIndicator className="py-4" color="#1A1714" />
-            ) : null
+            ) : undefined
           }
         />
       )}

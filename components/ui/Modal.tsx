@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   toastHost: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 100,
   },
 });

@@ -456,7 +456,7 @@ export default function BusinessHomeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   layer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   leftStrip: {
     position: 'absolute',

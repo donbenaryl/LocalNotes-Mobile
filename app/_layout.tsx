@@ -51,7 +51,8 @@ export default function RootLayout() {
   const loadPrefs = useAccountSettingsStore((s) => s.loadPrefs);
   const loadBiometric = useBiometricStore((s) => s.load);
   const [appReady, setAppReady] = useState(false);
-  const appState = useRef(AppState.currentState);
+  const initialAppState = (AppState.currentState ?? 'active') as AppStateStatus;
+  const appState = useRef<AppStateStatus>(initialAppState);
 
   useEffect(() => {
     async function bootstrap() {

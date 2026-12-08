@@ -7,7 +7,6 @@ import {
   useState,
 } from "react";
 import {
-  InteractionManager,
   type LayoutChangeEvent,
   Pressable,
   ScrollView,
@@ -30,6 +29,7 @@ import { type MatchHistogramSurface } from "@/hooks/useMatchHistogram";
 import { useEffectiveSearchLocation } from "@/hooks/useEffectiveSearchLocation";
 import { useSearchStore } from "@/stores/useSearchStore";
 import { countActiveAdvancedFilters } from "@/utils/searchAdvancedFilters";
+import { runAfterInteractions } from "@/utils/runAfterInteractions";
 
 const DEFAULT_RADIUS_KM = 15;
 
@@ -185,7 +185,7 @@ export function SearchFilterHeader({
     if (!onMeasuredBottomChange) return;
 
     cancelPendingMeasure();
-    interactionHandleRef.current = InteractionManager.runAfterInteractions(() => {
+    interactionHandleRef.current = runAfterInteractions(() => {
       interactionHandleRef.current = null;
       reportMeasuredBottom();
     });

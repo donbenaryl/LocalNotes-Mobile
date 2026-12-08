@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import {
+import { type ViewInstance,
   ActivityIndicator,
   FlatList,
   Platform,
@@ -102,7 +102,7 @@ export function SearchResultsLayout<T>({
   const [isSheetCollapsed, setIsSheetCollapsed] = useState(false);
   const [hostSize, setHostSize] = useState({ width: 0, height: 0 });
   const [hostTop, setHostTop] = useState<number | null>(null);
-  const hostRef = useRef<View>(null);
+  const hostRef = useRef<ViewInstance>(null);
   const listRef = useRef<FlatList<T>>(null);
   const sheetRef = useRef<SearchResultsSheetHandle>(null);
   const { visible, onScrollY, scrollToTop } = useScrollToTopControl(listRef);
@@ -181,7 +181,7 @@ export function SearchResultsLayout<T>({
     }
   };
 
-  const listFooter = isFetchingNextPage ? <SpinLoader /> : null;
+  const listFooter = isFetchingNextPage ? <SpinLoader /> : undefined;
 
   return (
     <View

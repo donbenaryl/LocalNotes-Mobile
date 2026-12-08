@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { useAnimatedStyle } from 'react-native-reanimated';
 import { splashLogoVisible } from '@/utils/splashLogoVisibility';
 import {
@@ -36,7 +36,7 @@ export function useSplashTarget(
   key: SplashTargetKey,
   { enabled = true }: UseSplashTargetOptions = {},
 ) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   const running = useSplashStore((s) => s.phase === 'running');
   const hidden = enabled && running;
   const registerRect = useSplashStore((s) => s.registerRect);

@@ -1,5 +1,5 @@
 import { forwardRef } from "react";
-import { Text, View } from "react-native";
+import { type ViewInstance, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
 export interface RedeemQrShareCardProps {
@@ -15,7 +15,7 @@ export interface RedeemQrShareCardProps {
  * Light-mode branded card captured via view-shot for download/share.
  * Keep styling light-only so the saved PNG is readable everywhere.
  */
-export const RedeemQrShareCard = forwardRef<View, RedeemQrShareCardProps>(
+export const RedeemQrShareCard = forwardRef<ViewInstance, RedeemQrShareCardProps>(
   function RedeemQrShareCard(
     {
       code,

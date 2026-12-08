@@ -368,7 +368,7 @@ export const Personality = forwardRef<PersonalityHandle, PersonalityProps>(
                 <View style={{ flex: 1, transform: [{ perspective: 1200 }] }}>
                   <Animated.View
                     style={{
-                      ...StyleSheet.absoluteFillObject,
+                      ...StyleSheet.absoluteFill,
                       transform: [{ rotateY: frontRotate }],
                       backfaceVisibility: "hidden",
                     }}
@@ -408,7 +408,7 @@ export const Personality = forwardRef<PersonalityHandle, PersonalityProps>(
 
                   <Animated.View
                     style={{
-                      ...StyleSheet.absoluteFillObject,
+                      ...StyleSheet.absoluteFill,
                       transform: [{ rotateY: backRotate }],
                       backfaceVisibility: "hidden",
                     }}

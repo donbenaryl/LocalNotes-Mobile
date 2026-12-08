@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
+import { type ScrollViewInstance,
   ActivityIndicator,
   Pressable,
   ScrollView,
@@ -159,7 +159,7 @@ export function ListItemForm({
   const restoreRequestIdRef = useRef(0);
   const nameInputRef = useRef(nameInput);
   nameInputRef.current = nameInput;
-  const scrollRef = useRef<ScrollView | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const scrollYRef = useRef(0);
   const { height: windowHeight } = useWindowDimensions();
   // Library `height` is 0 when closed and negative when the keyboard is open.

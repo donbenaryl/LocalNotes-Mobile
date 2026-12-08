@@ -7,7 +7,7 @@ import {
   View,
   type NativeSyntheticEvent,
 } from "react-native";
-import MapView, { Marker, type Region } from "react-native-maps";
+import MapView, { Marker, type Details, type Region } from "react-native-maps";
 import { useTranslation } from "react-i18next";
 import { MapPinMarker } from "@/components/ui/MapPinMarker";
 import { ListDetailModal } from "@/components/ui/ListDetailModal";
@@ -217,14 +217,14 @@ export function SearchMap({
   }, [onUserInteraction]);
 
   const handleRegionChangeStart = useCallback(
-    (event: NativeSyntheticEvent<{ isGesture?: boolean }>) => {
+    (_region: Region, details: Details) => {
       if (skipRegionStartRef.current > 0) {
         skipRegionStartRef.current -= 1;
         return;
       }
       // Only Google Maps reports isGesture. Apple Maps omits it on layout
       // resize (sheet drag) — do not treat that as a user pan.
-      if (event.nativeEvent.isGesture !== true) return;
+      if (details.isGesture !== true) return;
       notifyUserInteraction();
     },
     [notifyUserInteraction],

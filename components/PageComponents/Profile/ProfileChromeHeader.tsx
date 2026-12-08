@@ -79,7 +79,7 @@ export function ProfileChromeHeader({
       </Animated.View>
       {!isPending && hasEntity ? (
         <View
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           pointerEvents="box-none"
           className="z-20"
         >

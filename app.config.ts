@@ -107,6 +107,29 @@ const plugins: ExpoConfig['plugins'] = [
       defaultChannel: 'default',
     },
   ],
+  [
+    // Splash is configured through this plugin since Expo SDK 55 (top-level `splash` / `ios.splash` are gone).
+    // iOS uses a dedicated tile asset; resizeMode must be contain|cover (native is Android-only).
+    'expo-splash-screen',
+    {
+      image: './assets/images/logo/ln-splash-tile-light.png',
+      resizeMode: 'contain',
+      backgroundColor: '#F7F3EC',
+      dark: {
+        image: './assets/images/logo/ln-splash-tile-dark.png',
+        backgroundColor: '#161412',
+      },
+      ios: {
+        image: './assets/images/logo/ln-splash-tile-ios-light.png',
+        resizeMode: 'contain',
+        backgroundColor: '#F7F3EC',
+        dark: {
+          image: './assets/images/logo/ln-splash-tile-ios-dark.png',
+          backgroundColor: '#161412',
+        },
+      },
+    },
+  ],
   'expo-apple-authentication',
   [
     'expo-local-authentication',
@@ -160,32 +183,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: IS_DEV ? 'LocalNotes (Dev)' : 'LocalNotes',
   slug: IS_DEV ? 'LocalNotesMobile-dev' : 'LocalNotesMobile',
   owner: 'akaxcile99',
-  version: '1.0.10',
+  version: '1.0.11',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
-  newArchEnabled: true,
   scheme: 'localnotes',
-  splash: {
-    image: './assets/images/logo/ln-splash-tile-light.png',
-    resizeMode: 'contain',
-    backgroundColor: '#F7F3EC',
-    dark: {
-      image: './assets/images/logo/ln-splash-tile-dark.png',
-      backgroundColor: '#161412',
-    },
-  },
   ios: {
-    // iOS splash uses a dedicated tile asset; resizeMode must be contain|cover (native is Android-only).
-    splash: {
-      image: './assets/images/logo/ln-splash-tile-ios-light.png',
-      resizeMode: 'contain',
-      backgroundColor: '#F7F3EC',
-      dark: {
-        image: './assets/images/logo/ln-splash-tile-ios-dark.png',
-        backgroundColor: '#161412',
-      },
-    },
     supportsTablet: true,
     userInterfaceStyle: 'automatic',
     bundleIdentifier: IS_DEV
@@ -203,7 +206,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundColor: '#ffffff',
     },
     package: IS_DEV ? 'com.localnotes.mobile.dev' : 'com.localnotes.mobile',
-    edgeToEdgeEnabled: true,
     ...(IS_DEV
       ? {}
       : {

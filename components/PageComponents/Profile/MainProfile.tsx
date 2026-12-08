@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  InteractionManager,
   Platform,
   Text,
   View,
@@ -13,7 +12,7 @@ import {
   MessageSquareQuote,
   Tag,
 } from "lucide-react-native";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "expo-router";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -61,6 +60,7 @@ import { isBusinessAccountType } from "@/utils/businessAccount";
 import { resolveUserLabels } from "@/utils/userDisplayName";
 import type { profileItemDAO } from "@/http/account-api/types";
 import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
+import { runAfterInteractions } from "@/utils/runAfterInteractions";
 
 const TAB_IDS: ProfileListTabType[] = [
   "my-lists",
@@ -386,7 +386,7 @@ function MainProfileContent({
 
   useEffect(() => {
     if (!isFocusedRef.current) return;
-    const task = InteractionManager.runAfterInteractions(() => {
+    const task = runAfterInteractions(() => {
       if (!isFocusedRef.current) return;
       if (!isBusinessPage && activeTab === "my-lists") {
         if (params.tab === undefined) return;
