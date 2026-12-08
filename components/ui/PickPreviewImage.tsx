@@ -40,6 +40,8 @@ export function PickPreviewImage({
           source={{ uri: resolvedUrl }}
           className="absolute inset-0 h-full w-full"
           resizeMode="cover"
+          resizeMethod="resize"
+          fadeDuration={0}
         />
       ) : (
         <NoImage

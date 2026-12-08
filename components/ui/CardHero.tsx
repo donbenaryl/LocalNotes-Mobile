@@ -30,6 +30,11 @@ interface CardHeroProps {
   /** Opens card detail when the hero image/title is tapped (subtitle stays interactive). */
   onPress?: () => void;
   className?: string;
+  /**
+   * Tint the bottom gradient from the image (native palette extraction).
+   * Disable for cards in long lists; uses the static dark fallback instead.
+   */
+  tintFromImage?: boolean;
 }
 
 const GRADIENT_FILL = {
@@ -81,7 +86,13 @@ function HeroImage({ uri, pointerEventsNone }: HeroImageProps) {
       pointerEvents={pointerEventsNone ? "none" : "auto"}
       className="absolute inset-0 h-full w-full"
     >
-      <Image source={{ uri }} className="h-full w-full" resizeMode="cover" />
+      <Image
+        source={{ uri }}
+        className="h-full w-full"
+        resizeMode="cover"
+        resizeMethod="resize"
+        fadeDuration={0}
+      />
     </View>
   );
 }
@@ -136,8 +147,9 @@ export function CardHero({
   topRight,
   onPress,
   className,
+  tintFromImage = true,
 }: CardHeroProps) {
-  const gradientRgb = useImageGradientColor(imageUrl);
+  const gradientRgb = useImageGradientColor(imageUrl, tintFromImage);
 
   const titleText = (
     <Text

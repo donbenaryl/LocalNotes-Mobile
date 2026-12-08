@@ -181,6 +181,8 @@ export function Avatar({
             source={imageSource}
             accessibilityLabel={name}
             className="h-[95%] w-[95%] rounded-full"
+            resizeMethod="resize"
+            fadeDuration={0}
           />
         </View>
       </View>

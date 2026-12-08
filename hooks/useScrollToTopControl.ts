@@ -13,6 +13,7 @@ export function useScrollToTopControl(
   scrollRef: RefObject<ScrollToTopTarget | null>,
 ) {
   const [visible, setVisible] = useState(false);
+  const visibleRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearHideTimer = useCallback(() => {
@@ -24,22 +25,28 @@ export function useScrollToTopControl(
 
   useEffect(() => clearHideTimer, [clearHideTimer]);
 
+  const updateVisible = useCallback((next: boolean) => {
+    if (visibleRef.current === next) return;
+    visibleRef.current = next;
+    setVisible(next);
+  }, []);
+
   const onScrollY = useCallback(
     (y: number) => {
       if (y < SHOW_THRESHOLD) {
-        setVisible(false);
+        updateVisible(false);
         clearHideTimer();
         return;
       }
 
-      setVisible(true);
+      updateVisible(true);
       clearHideTimer();
       hideTimerRef.current = setTimeout(() => {
-        setVisible(false);
+        updateVisible(false);
         hideTimerRef.current = null;
       }, IDLE_HIDE_MS);
     },
-    [clearHideTimer],
+    [clearHideTimer, updateVisible],
   );
 
   const scrollToTop = useCallback(() => {
@@ -52,9 +59,9 @@ export function useScrollToTopControl(
       node.scrollTo?.({ y: 0, animated: true });
     }
 
-    setVisible(false);
+    updateVisible(false);
     clearHideTimer();
-  }, [clearHideTimer, scrollRef]);
+  }, [clearHideTimer, scrollRef, updateVisible]);
 
   return { visible, onScrollY, scrollToTop };
 }

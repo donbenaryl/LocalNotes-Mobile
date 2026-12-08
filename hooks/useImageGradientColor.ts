@@ -62,7 +62,10 @@ export function toRgba(rgb: RgbColor, alpha: number): string {
  * Extracts a darkened tint from an image URI for bottom hero gradients.
  * Falls back to Spotlight-style dark brown when extraction fails (e.g. Expo Go).
  */
-export function useImageGradientColor(imageUrl: string | null | undefined): RgbColor {
+export function useImageGradientColor(
+  imageUrl: string | null | undefined,
+  enabled = true,
+): RgbColor {
   const [color, setColor] = useState<RgbColor>(() => {
     if (imageUrl && colorCache.has(imageUrl)) {
       return colorCache.get(imageUrl)!;
@@ -71,6 +74,10 @@ export function useImageGradientColor(imageUrl: string | null | undefined): RgbC
   });
 
   useEffect(() => {
+    // Skipped for list cards: extraction re-downloads and decodes each image
+    // natively, which janks scrolling on long feeds.
+    if (!enabled) return;
+
     if (!imageUrl) {
       setColor(FALLBACK_GRADIENT_RGB);
       return;
@@ -106,7 +113,7 @@ export function useImageGradientColor(imageUrl: string | null | undefined): RgbC
     return () => {
       cancelled = true;
     };
-  }, [imageUrl]);
+  }, [imageUrl, enabled]);
 
-  return color;
+  return enabled ? color : FALLBACK_GRADIENT_RGB;
 }

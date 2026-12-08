@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useRegisterSectionPullToRefresh, useRegisterSectionInfiniteScroll } from "@/components/ui/SectionPullToRefreshContext";
 import { SpinLoader } from "@/components/ui/SpinLoader";
@@ -22,6 +22,7 @@ import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { PageSectionTitle } from "@/components/ui/PageSectionTitle";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
+import { WindowedBlock } from "@/components/ui/WindowedBlock";
 import { useHomeLists } from "@/hooks/useHomeLists";
 import { useHomePicks } from "@/hooks/useHomePicks";
 import { useHomeBusinesses } from "@/hooks/useHomeBusinesses";
@@ -100,6 +101,56 @@ function HomeSection({
   );
 }
 
+const PICKS_PER_BLOCK = 6;
+
+interface PicksBlockProps {
+  picks: ListItemPublic[];
+  onRefresh: () => void;
+  viewOrigin?: ViewOrigin;
+}
+
+/** One windowed chunk of the two-column picks grid. */
+const PicksBlock = memo(
+  function PicksBlock({ picks, onRefresh, viewOrigin }: PicksBlockProps) {
+    const leftColumn = picks.filter((_, index) => index % 2 === 0);
+    const rightColumn = picks.filter((_, index) => index % 2 === 1);
+
+    return (
+      <WindowedBlock>
+        <View className="flex-row gap-3">
+          <View className="flex-1 gap-3">
+            {leftColumn.map((pick) => (
+              <PickCard
+                key={pick.id}
+                data={pick}
+                readOnly
+                onRefresh={onRefresh}
+                viewOrigin={viewOrigin}
+              />
+            ))}
+          </View>
+          <View className="flex-1 gap-3">
+            {rightColumn.map((pick) => (
+              <PickCard
+                key={pick.id}
+                data={pick}
+                readOnly
+                onRefresh={onRefresh}
+                viewOrigin={viewOrigin}
+              />
+            ))}
+          </View>
+        </View>
+      </WindowedBlock>
+    );
+  },
+  (prev, next) =>
+    prev.onRefresh === next.onRefresh &&
+    prev.viewOrigin === next.viewOrigin &&
+    prev.picks.length === next.picks.length &&
+    prev.picks.every((pick, index) => pick === next.picks[index]),
+);
+
 function HomePicksGrid({
   picks,
   onRefresh,
@@ -109,37 +160,24 @@ function HomePicksGrid({
   onRefresh: () => void;
   viewOrigin?: ViewOrigin;
 }) {
-  const { leftColumn, rightColumn } = useMemo(() => {
-    const left = picks.filter((_, index) => index % 2 === 0);
-    const right = picks.filter((_, index) => index % 2 === 1);
-
-    return { leftColumn: left, rightColumn: right };
+  const blocks = useMemo(() => {
+    const result: ListItemPublic[][] = [];
+    for (let i = 0; i < picks.length; i += PICKS_PER_BLOCK) {
+      result.push(picks.slice(i, i + PICKS_PER_BLOCK));
+    }
+    return result;
   }, [picks]);
 
   return (
-    <View className="flex-row gap-3">
-      <View className="flex-1 gap-3">
-        {leftColumn.map((pick) => (
-          <PickCard
-            key={pick.id}
-            data={pick}
-            readOnly
-            onRefresh={onRefresh}
-            viewOrigin={viewOrigin}
-          />
-        ))}
-      </View>
-      <View className="flex-1 gap-3">
-        {rightColumn.map((pick) => (
-          <PickCard
-            key={pick.id}
-            data={pick}
-            readOnly
-            onRefresh={onRefresh}
-            viewOrigin={viewOrigin}
-          />
-        ))}
-      </View>
+    <View className="gap-3">
+      {blocks.map((block) => (
+        <PicksBlock
+          key={block[0].id}
+          picks={block}
+          onRefresh={onRefresh}
+          viewOrigin={viewOrigin}
+        />
+      ))}
     </View>
   );
 }
@@ -576,7 +614,7 @@ export function HomeTab() {
                   </View>
                   <HomePicksGrid
                     picks={sortedForYouPicks}
-                    onRefresh={() => void refetch()}
+                    onRefresh={handleRefresh}
                     viewOrigin="discovery"
                   />
                 </View>
@@ -586,7 +624,7 @@ export function HomeTab() {
                 <HomeSection title={t("home.newNearYou")}>
                   <HomePicksGrid
                     picks={sortedNearYouPicks}
-                    onRefresh={() => void refetch()}
+                    onRefresh={handleRefresh}
                     viewOrigin="discovery"
                   />
                 </HomeSection>
@@ -596,7 +634,7 @@ export function HomeTab() {
                 <HomeSection title={t("home.discover")}>
                   <HomePicksGrid
                     picks={sortedDiscoverPicks}
-                    onRefresh={() => void refetch()}
+                    onRefresh={handleRefresh}
                     viewOrigin="discovery"
                   />
                 </HomeSection>

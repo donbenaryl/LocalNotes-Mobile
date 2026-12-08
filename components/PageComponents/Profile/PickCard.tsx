@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
 import {
   BadgeCheck,
   Bookmark,
@@ -73,6 +72,13 @@ function patchPickListCaches(
   );
 }
 
+/** True once `open` has been true; keeps a modal mounted so it can animate out. */
+function useMountedOnceOpen(open: boolean): boolean {
+  const [latched, setLatched] = useState(open);
+  if (open && !latched) setLatched(true);
+  return latched || open;
+}
+
 function formatCategoryName(
   category: string,
   othersName: ListItemPublic["others_name"],
@@ -91,12 +97,10 @@ function PickCardCategoriesScroll({
   categories,
   othersName,
   textClassName,
-  scrollable = true,
 }: {
   categories: string[];
   othersName: ListItemPublic["others_name"];
   textClassName: string;
-  scrollable?: boolean;
 }) {
   if (categories.length === 0) return null;
 
@@ -104,24 +108,12 @@ function PickCardCategoriesScroll({
     .map((category) => formatCategoryName(category, othersName))
     .join(" · ");
 
-  if (!scrollable) {
-    return (
-      <Text className={textClassName} numberOfLines={1}>
-        {label}
-      </Text>
-    );
-  }
-
+  // Plain text: a nested horizontal gesture-handler ScrollView per card is too
+  // costly on long, non-virtualized feeds.
   return (
-    <ScrollView
-      horizontal
-      nestedScrollEnabled
-      showsHorizontalScrollIndicator={false}
-      hitSlop={{ top: 12, bottom: 12 }}
-      style={{ width: "100%" }}
-    >
-      <Text className={textClassName}>{label}</Text>
-    </ScrollView>
+    <Text className={textClassName} numberOfLines={1}>
+      {label}
+    </Text>
   );
 }
 
@@ -273,6 +265,7 @@ function PickCardBody({
               />
             ) : undefined
           }
+          tintFromImage={false}
           aspectClassName="aspect-[16/12] rounded-t-2xl"
           titleSize="text-2xl"
           subtitleSize="text-sm"
@@ -297,7 +290,6 @@ function PickCardBody({
             categories={data.categories}
             othersName={data.others_name}
             textClassName="text-xs text-gray-400 dark:text-dk-faint"
-            scrollable={false}
           />
         ) : null}
 
@@ -328,7 +320,7 @@ function PickCardBody({
   );
 }
 
-export function PickCard({
+function PickCardImpl({
   data,
   onRefresh,
   readOnly = false,
@@ -371,6 +363,14 @@ export function PickCard({
     setIsLiked(data.is_liked ?? false);
     setLikes(data.likes ?? 0);
   }, [data.id, data.is_liked, data.likes]);
+
+  const detailMounted = useMountedOnceOpen(isDetailOpen);
+  const shareMounted = useMountedOnceOpen(shareOpen);
+  const reportMounted = useMountedOnceOpen(reportOpen);
+
+  const openDetail = useCallback(() => setIsDetailOpen(true), []);
+  const closeDetail = useCallback(() => setIsDetailOpen(false), []);
+  const openShare = useCallback(() => setShareOpen(true), []);
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -496,7 +496,7 @@ export function PickCard({
   return (
     <>
       <Pressable
-        onPress={() => setIsDetailOpen(true)}
+        onPress={openDetail}
         accessibilityRole="button"
         accessibilityLabel={data.business_name ?? data.description ?? undefined}
         className="w-full cursor-pointer"
@@ -506,7 +506,7 @@ export function PickCard({
             data={data}
             thumbnails={thumbnails}
             padForMatchOverlay={showMatch}
-            onOpenDetail={() => setIsDetailOpen(true)}
+            onOpenDetail={openDetail}
             isLiked={isLiked}
             likes={likes}
             isLiking={isLiking}
@@ -515,7 +515,7 @@ export function PickCard({
             likeLabel={isLiked ? t("listDetail.liked") : t("listDetail.like")}
             shareLabel={t("listDetail.share")}
             onLike={() => void handleLike()}
-            onShare={() => setShareOpen(true)}
+            onShare={openShare}
           />
 
           {showMatch ? (
@@ -533,12 +533,14 @@ export function PickCard({
         </WhiteBox>
       </Pressable>
 
-      <PickDetailModal
-        visible={isDetailOpen}
-        onClose={() => setIsDetailOpen(false)}
-        data={data}
-        viewOrigin={viewOrigin}
-      />
+      {detailMounted ? (
+        <PickDetailModal
+          visible={isDetailOpen}
+          onClose={closeDetail}
+          data={data}
+          viewOrigin={viewOrigin}
+        />
+      ) : null}
 
       {canManage ? (
         <>
@@ -564,7 +566,7 @@ export function PickCard({
         </>
       ) : null}
 
-      {!data.is_owner && data.owner ? (
+      {!data.is_owner && data.owner && reportMounted ? (
         <ReportUserSheet
           visible={reportOpen}
           onClose={() => setReportOpen(false)}
@@ -575,16 +577,20 @@ export function PickCard({
         />
       ) : null}
 
-      <ShareToUsersSheet
-        visible={shareOpen}
-        onClose={() => setShareOpen(false)}
-        target={data.id ? { kind: "pick", itemId: data.id } : null}
-        shareInfo={{
-          title: shareTitle,
-          subtitle: data.description ?? undefined,
-          imageUrl: primaryImageUrl,
-        }}
-      />
+      {shareMounted ? (
+        <ShareToUsersSheet
+          visible={shareOpen}
+          onClose={() => setShareOpen(false)}
+          target={data.id ? { kind: "pick", itemId: data.id } : null}
+          shareInfo={{
+            title: shareTitle,
+            subtitle: data.description ?? undefined,
+            imageUrl: primaryImageUrl,
+          }}
+        />
+      ) : null}
     </>
   );
 }
+
+export const PickCard = memo(PickCardImpl);

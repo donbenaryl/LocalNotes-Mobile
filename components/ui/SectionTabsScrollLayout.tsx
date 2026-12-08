@@ -1,18 +1,25 @@
-import { useCallback, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import {
   Platform,
-  ScrollView,
   StyleSheet,
   View,
   type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
   runOnJS,
   useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -23,7 +30,6 @@ import {
   SectionPager,
   type SectionPagerPage,
 } from '@/components/ui/SectionPager';
-import { KeyboardAwareScrollView } from '@/components/ui/KeyboardAwareScrollView';
 import { GuardedHeader } from '@/components/ui/layout/GuardedHeader';
 import { ScrollToTopButton } from '@/components/ui/ScrollToTopButton';
 import { useSectionPullToRefresh } from '@/components/ui/SectionPullToRefreshContext';
@@ -32,6 +38,8 @@ import {
   type ScrollToTopTarget,
 } from '@/hooks/useScrollToTopControl';
 import { useContentBottomInset } from '@/hooks/useContentBottomInset';
+import { useFeedViewportStore } from '@/stores/useFeedViewportStore';
+import { FEED_SCROLL_STEP_PX } from '@/utils/feedWindow';
 import type { SectionId } from '@/constants/swipeNavigation';
 
 /** Matches ProfileVitalBar / CSS transition: opacity/transform .22s ease */
@@ -77,42 +85,41 @@ export function SectionTabsScrollLayout(props: SectionTabsScrollLayoutProps) {
 /**
  * Binary timed reveal driven by header height (measured via onLayout).
  * Show when scrollY > headerHeight - 8; hide when scrollY < headerHeight - 40.
+ * `updateFromScrollY` is a worklet so it runs on the UI thread from the scroll
+ * handler (no JS hop per frame).
  */
-function useStickyTabsReveal(headerHeight: number) {
+function useStickyTabsReveal() {
   const hideProgress = useSharedValue(0);
   const hideProgressTarget = useSharedValue(0);
-  const headerHeightRef = useRef(headerHeight);
-  headerHeightRef.current = headerHeight;
+  const headerHeightSv = useSharedValue(0);
 
-  const updateFromScrollY = useCallback(
-    (y: number) => {
-      const height = headerHeightRef.current;
-      if (height <= 0) return;
+  const updateFromScrollY = (y: number) => {
+    'worklet';
+    const height = headerHeightSv.value;
+    if (height <= 0) return;
 
-      const revealAt = height - REVEAL_SLACK_PX;
-      const hideAt = height - HIDE_SLACK_PX;
-      let nextTarget = hideProgressTarget.value;
+    const revealAt = height - REVEAL_SLACK_PX;
+    const hideAt = height - HIDE_SLACK_PX;
+    let nextTarget = hideProgressTarget.value;
 
-      if (y > revealAt) {
-        nextTarget = 1;
-      } else if (y < hideAt) {
-        nextTarget = 0;
-      }
+    if (y > revealAt) {
+      nextTarget = 1;
+    } else if (y < hideAt) {
+      nextTarget = 0;
+    }
 
-      if (hideProgressTarget.value !== nextTarget) {
-        hideProgressTarget.value = nextTarget;
-        hideProgress.value = withTiming(nextTarget, REVEAL_TIMING);
-      }
-    },
-    [hideProgress, hideProgressTarget],
-  );
+    if (hideProgressTarget.value !== nextTarget) {
+      hideProgressTarget.value = nextTarget;
+      hideProgress.value = withTiming(nextTarget, REVEAL_TIMING);
+    }
+  };
 
   const resetReveal = useCallback(() => {
     hideProgress.value = 0;
     hideProgressTarget.value = 0;
   }, [hideProgress, hideProgressTarget]);
 
-  return { hideProgress, updateFromScrollY, resetReveal };
+  return { hideProgress, headerHeightSv, updateFromScrollY, resetReveal };
 }
 
 function SectionInFlowChrome({
@@ -295,6 +302,30 @@ function IosSectionTabsScrollLayout({
   );
 }
 
+interface ScrollToTopOverlayHandle {
+  onScrollY: (y: number) => void;
+}
+
+/**
+ * Owns the scroll-to-top visibility state so that flipping it re-renders only
+ * the button, not the whole feed behind it (Android feed is not virtualized).
+ */
+const ScrollToTopOverlay = forwardRef<
+  ScrollToTopOverlayHandle,
+  { scrollRef: RefObject<ScrollToTopTarget | null> }
+>(function ScrollToTopOverlay({ scrollRef }, ref) {
+  const { visible, onScrollY, scrollToTop } = useScrollToTopControl(scrollRef);
+  useImperativeHandle(ref, () => ({ onScrollY }), [onScrollY]);
+  return <ScrollToTopButton visible={visible} onPress={scrollToTop} />;
+});
+
+/** Scroll-to-top button: min Y to show, and Y delta between JS notifications. */
+const SCROLL_TOP_SHOW_Y = 200;
+const SCROLL_NOTIFY_DELTA_PX = 32;
+/** Distance from the bottom that triggers the next infinite-scroll page. */
+const LOAD_MORE_DISTANCE_PX = 240;
+const LOAD_MORE_DELTA_PX = 24;
+
 function AndroidSectionTabsScrollLayout({
   sectionId,
   tabs,
@@ -302,15 +333,80 @@ function AndroidSectionTabsScrollLayout({
   onTabChange,
   pages,
 }: SectionTabsScrollLayoutProps) {
-  const scrollRef = useRef<ScrollView>(null);
-  const [headerHeight, setHeaderHeight] = useState(0);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const contentBottomInset = useContentBottomInset();
   const { infiniteScrollHandler } = useSectionPullToRefresh();
   const infiniteScrollHandlerRef = useRef(infiniteScrollHandler);
   infiniteScrollHandlerRef.current = infiniteScrollHandler;
-  const { visible, onScrollY, scrollToTop } = useScrollToTopControl(scrollRef);
-  const { hideProgress, updateFromScrollY, resetReveal } =
-    useStickyTabsReveal(headerHeight);
+  const scrollToTopRef = useRef<ScrollToTopOverlayHandle>(null);
+  const onScrollY = useCallback((y: number) => {
+    scrollToTopRef.current?.onScrollY(y);
+  }, []);
+  const { hideProgress, headerHeightSv, updateFromScrollY, resetReveal } =
+    useStickyTabsReveal();
+
+  const lastNotifiedY = useSharedValue(0);
+  const lastLoadCheckY = useSharedValue(0);
+  const lastWindowedY = useSharedValue(0);
+  const nearBottom = useSharedValue(false);
+
+  const publishFeedScrollY = useCallback((y: number) => {
+    useFeedViewportStore.getState().setScrollY(y);
+  }, []);
+
+  // Windowed blocks swapping children <-> spacer resize the content; only a
+  // real height change re-measures, and at most once per frame, so block swaps
+  // cannot feed back into more swaps.
+  const lastContentHeightRef = useRef(0);
+  const epochFrameRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(
+    null,
+  );
+  const handleContentSizeChange = useCallback((_w: number, height: number) => {
+    if (Math.abs(height - lastContentHeightRef.current) < 2) return;
+    lastContentHeightRef.current = height;
+    if (epochFrameRef.current !== null) return;
+    epochFrameRef.current = requestAnimationFrame(() => {
+      epochFrameRef.current = null;
+      useFeedViewportStore.getState().bumpLayoutEpoch();
+    });
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (epochFrameRef.current !== null) {
+        cancelAnimationFrame(epochFrameRef.current);
+      }
+    },
+    [],
+  );
+
+  const handleScrollViewLayout = useCallback((event: LayoutChangeEvent) => {
+    useFeedViewportStore
+      .getState()
+      .setViewportHeight(event.nativeEvent.layout.height);
+  }, []);
+
+  useEffect(() => {
+    useFeedViewportStore.getState().reset();
+    return () => useFeedViewportStore.getState().reset();
+  }, []);
+
+  const checkLoadMore = useCallback(() => {
+    const handler = infiniteScrollHandlerRef.current;
+    if (handler?.hasNextPage && !handler.isFetchingNextPage) {
+      handler.onLoadMore();
+    }
+  }, []);
+
+  // A fetch can finish while the user is parked at the bottom (no scroll
+  // events); re-check so the next page still loads.
+  const hasNextPage = infiniteScrollHandler?.hasNextPage ?? false;
+  const isFetchingNextPage = infiniteScrollHandler?.isFetchingNextPage ?? false;
+  useEffect(() => {
+    if (nearBottom.value && hasNextPage && !isFetchingNextPage) {
+      checkLoadMore();
+    }
+  }, [checkLoadMore, hasNextPage, isFetchingNextPage, nearBottom]);
 
   const handleTabChange = useCallback(
     (tabId: string) => {
@@ -318,67 +414,92 @@ function AndroidSectionTabsScrollLayout({
       onScrollY(0);
       resetReveal();
       scrollRef.current?.scrollTo({ y: 0, animated: false });
+      lastWindowedY.value = 0;
+      useFeedViewportStore.getState().reset();
     },
-    [onScrollY, onTabChange, resetReveal],
+    [lastWindowedY, onScrollY, onTabChange, resetReveal, scrollRef],
   );
 
-  const handleHeaderHeight = useCallback((height: number) => {
-    setHeaderHeight((prev) => (prev === height ? prev : height));
-  }, []);
+  const handleHeaderHeight = useCallback(
+    (height: number) => {
+      headerHeightSv.value = height;
+    },
+    [headerHeightSv],
+  );
 
-  const handleScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const { contentOffset, layoutMeasurement, contentSize } =
-        event.nativeEvent;
-      const y = contentOffset.y;
-      onScrollY(y);
+  // Runs on the UI thread: JS only hears about threshold crossings / coarse
+  // steps, not every frame (a 120 Hz foldable otherwise floods the JS thread).
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      const y = event.contentOffset.y;
       updateFromScrollY(y);
 
-      const infiniteScroll = infiniteScrollHandlerRef.current;
-      if (infiniteScroll?.hasNextPage && !infiniteScroll.isFetchingNextPage) {
-        const distanceFromBottom =
-          contentSize.height - layoutMeasurement.height - y;
-        if (distanceFromBottom < 240) {
-          infiniteScroll.onLoadMore();
-        }
+      if (Math.abs(y - lastWindowedY.value) >= FEED_SCROLL_STEP_PX) {
+        lastWindowedY.value = y;
+        runOnJS(publishFeedScrollY)(y);
       }
+
+      const lastY = lastNotifiedY.value;
+      if (
+        Math.abs(y - lastY) >= SCROLL_NOTIFY_DELTA_PX ||
+        y >= SCROLL_TOP_SHOW_Y !== lastY >= SCROLL_TOP_SHOW_Y
+      ) {
+        lastNotifiedY.value = y;
+        runOnJS(onScrollY)(y);
+      }
+
+      const distanceFromBottom =
+        event.contentSize.height - event.layoutMeasurement.height - y;
+      const near = distanceFromBottom < LOAD_MORE_DISTANCE_PX;
+      if (
+        near &&
+        (!nearBottom.value ||
+          Math.abs(y - lastLoadCheckY.value) >= LOAD_MORE_DELTA_PX)
+      ) {
+        lastLoadCheckY.value = y;
+        runOnJS(checkLoadMore)();
+      }
+      nearBottom.value = near;
     },
-    [onScrollY, updateFromScrollY],
-  );
+  });
 
   return (
     <View className="bg-page dark:bg-dk-page" style={styles.column}>
-      <KeyboardAwareScrollView
-        ref={scrollRef}
-        className="flex-1 bg-page dark:bg-dk-page"
-        enabled={false}
-        contentContainerStyle={{ paddingBottom: contentBottomInset }}
-        nestedScrollEnabled
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-      >
-        <SectionInFlowChrome
-          tabs={tabs}
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          onHeaderHeight={handleHeaderHeight}
-          splashTarget={sectionId === 'home'}
-        />
-        <SectionPager
-          sectionId={sectionId}
-          pages={pages}
-          activeId={activeTab}
-          onActiveIdChange={handleTabChange}
-        />
-      </KeyboardAwareScrollView>
+      <View className="relative flex-1 bg-page dark:bg-dk-page">
+        <Animated.ScrollView
+          ref={scrollRef}
+          style={styles.fill}
+          contentContainerStyle={{ paddingBottom: contentBottomInset }}
+          keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled
+          onScroll={scrollHandler}
+          onContentSizeChange={handleContentSizeChange}
+          onLayout={handleScrollViewLayout}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+        >
+          <SectionInFlowChrome
+            tabs={tabs}
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+            onHeaderHeight={handleHeaderHeight}
+            splashTarget={sectionId === 'home'}
+          />
+          <SectionPager
+            sectionId={sectionId}
+            pages={pages}
+            activeId={activeTab}
+            onActiveIdChange={handleTabChange}
+          />
+        </Animated.ScrollView>
+      </View>
       <StickySectionTabs
         tabs={tabs}
         activeTab={activeTab}
         onTabChange={handleTabChange}
         hideProgress={hideProgress}
       />
-      <ScrollToTopButton visible={visible} onPress={scrollToTop} />
+      <ScrollToTopOverlay ref={scrollToTopRef} scrollRef={scrollRef} />
     </View>
   );
 }
@@ -387,6 +508,9 @@ const styles = StyleSheet.create({
   column: {
     flex: 1,
     minHeight: 0,
+  },
+  fill: {
+    flex: 1,
   },
   pagerHost: {
     flex: 1,

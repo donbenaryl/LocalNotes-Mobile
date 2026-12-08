@@ -25,6 +25,8 @@ interface KeyboardAwareScrollViewProps extends ScrollViewProps {
   bottomOffset?: number;
   extraKeyboardSpace?: number;
   disableScrollOnKeyboardHide?: boolean;
+  /** Set false when the parent renders its own scroll-to-top button. */
+  showScrollToTop?: boolean;
 }
 
 export const KeyboardAwareScrollView = forwardRef<
@@ -40,6 +42,7 @@ export const KeyboardAwareScrollView = forwardRef<
     bottomOffset = KEYBOARD_GAP,
     extraKeyboardSpace,
     disableScrollOnKeyboardHide,
+    showScrollToTop = true,
     className,
     style,
     keyboardShouldPersistTaps = 'handled',
@@ -55,7 +58,7 @@ export const KeyboardAwareScrollView = forwardRef<
   const fillsParent = Boolean(className?.split(/\s+/).includes('flex-1'));
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    onScrollY(event.nativeEvent.contentOffset.y);
+    if (showScrollToTop) onScrollY(event.nativeEvent.contentOffset.y);
     onScroll?.(event);
   }
 
@@ -86,7 +89,9 @@ export const KeyboardAwareScrollView = forwardRef<
       >
         {children}
       </RNKCKeyboardAwareScrollView>
-      <ScrollToTopButton visible={visible} onPress={scrollToTop} />
+      {showScrollToTop ? (
+        <ScrollToTopButton visible={visible} onPress={scrollToTop} />
+      ) : null}
     </View>
   );
 });

@@ -40,6 +40,13 @@ const TABS: HomeTabItem[] = [
   },
 ];
 
+// Stable element identities: lets React skip re-rendering the (non-virtualized
+// on Android) feed whenever the section layout re-renders.
+const HOME_TAB_ELEMENT = <HomeTab />;
+const FOLLOWING_TAB_ELEMENT = <FollowingTab />;
+const SPOTLIGHT_TAB_ELEMENT = <SpotlightTab />;
+const OFFERS_TAB_ELEMENT = <OffersTab />;
+
 function getActiveTab(pathname: string): string {
   if (pathname.includes("/following")) return "following";
   if (pathname.includes("/spotlight")) return "spotlight";
@@ -82,10 +89,10 @@ export default function MainHome() {
 
   const pages: SectionPagerPage[] = useMemo(
     () => [
-      { id: "home", href: TABS[0].href, render: () => <HomeTab /> },
-      { id: "following", href: TABS[1].href, render: () => <FollowingTab /> },
-      { id: "spotlight", href: TABS[2].href, render: () => <SpotlightTab /> },
-      { id: "offers", href: TABS[3].href, render: () => <OffersTab /> },
+      { id: "home", href: TABS[0].href, render: () => HOME_TAB_ELEMENT },
+      { id: "following", href: TABS[1].href, render: () => FOLLOWING_TAB_ELEMENT },
+      { id: "spotlight", href: TABS[2].href, render: () => SPOTLIGHT_TAB_ELEMENT },
+      { id: "offers", href: TABS[3].href, render: () => OFFERS_TAB_ELEMENT },
     ],
     [],
   );
