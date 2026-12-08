@@ -660,7 +660,6 @@ const en = {
       bioMore: 'more',
       bioLess: 'less',
       addNameCta: 'Add your name so friends can find you',
-      tasteMatchBlurb: 'you both lean quiet, cozy & caffeine-first',
       loadError: 'Failed to load profile.',
       businessLoadError: 'Failed to load business.',
       gallery: 'Photos',

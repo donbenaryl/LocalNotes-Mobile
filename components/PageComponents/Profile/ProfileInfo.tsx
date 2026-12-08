@@ -499,7 +499,11 @@ function UserProfileInfo({
     monthDelta,
     topTypes,
   } = useBusinessOwnerProfileInsights(isOwnProfile, accountType);
-  const showTasteMatch = !isOwnProfile && !isMatchLoading && matchPercent != null;
+  const showTasteMatch =
+    !isOwnProfile &&
+    !isMatchLoading &&
+    matchPercent != null &&
+    matchPercent > 0;
   const matchColor = getMatchPercentColor(matchPercent ?? 0);
 
   const stats: CompactStatItem[] = useMemo(
@@ -544,7 +548,6 @@ function UserProfileInfo({
   );
 
   const labels = resolveUserLabels(profile, t('common.user'));
-  const blurb = tasteMatchBlurb ?? t('profile.info.tasteMatchBlurb');
 
   return (
     <>
@@ -616,10 +619,12 @@ function UserProfileInfo({
             <Text className="font-geist-bold" style={{ color: matchColor }}>
               {t('home.forYou.tasteMatch', { percent: matchPercent ?? 0 })}
             </Text>
-            <Text className="text-gray-400 dark:text-dk-faint">
-              {' · '}
-              {blurb}
-            </Text>
+            {tasteMatchBlurb ? (
+              <Text className="text-gray-400 dark:text-dk-faint">
+                {' · '}
+                {tasteMatchBlurb}
+              </Text>
+            ) : null}
           </Text>
         ) : null}
 
