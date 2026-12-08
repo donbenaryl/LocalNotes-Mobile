@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
+import { WindowedBlock } from "@/components/ui/WindowedBlock";
+import { chunk } from "@/utils/feedWindow";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import type { ListItemPublic } from "@/http/list-api/types";
 
@@ -7,7 +9,14 @@ interface PicksMasonryGridProps {
   picks: ListItemPublic[];
   onRefresh?: () => void;
   readOnly?: boolean;
+  /**
+   * Android: unmount offscreen cards behind same-height spacers. Only valid
+   * inside a scroll view that publishes into the nearest FeedViewportContext.
+   */
+  windowed?: boolean;
 }
+
+const CARDS_PER_WINDOWED_BLOCK = 3;
 
 const COLUMN_GAP = 12;
 const HERO_ASPECT_RATIO = 12 / 16; // matches PickCard's CardHero aspect-[16/12]
@@ -37,7 +46,38 @@ function estimatePickHeight(item: ListItemPublic, columnWidth: number): number {
   return height + bodyHeight;
 }
 /** Two-column Pinterest-style grid: assigns each pick to the currently shorter column. */
-export function PicksMasonryGrid({ picks, onRefresh, readOnly }: PicksMasonryGridProps) {
+interface MasonryColumnProps {
+  picks: ListItemPublic[];
+  onRefresh?: () => void;
+  readOnly?: boolean;
+  windowed?: boolean;
+}
+
+/** One masonry column; when windowed, its cards are split into WindowedBlocks. */
+const MasonryColumn = memo(function MasonryColumn({
+  picks,
+  onRefresh,
+  readOnly,
+  windowed,
+}: MasonryColumnProps) {
+  const renderCard = (pick: ListItemPublic) => (
+    <PickCard key={pick.id} data={pick} onRefresh={onRefresh} readOnly={readOnly} />
+  );
+
+  return (
+    <View className="flex-1 gap-3">
+      {windowed
+        ? chunk(picks, CARDS_PER_WINDOWED_BLOCK).map((block) => (
+            <WindowedBlock key={block[0].id}>
+              <View className="gap-3">{block.map(renderCard)}</View>
+            </WindowedBlock>
+          ))
+        : picks.map(renderCard)}
+    </View>
+  );
+});
+
+export function PicksMasonryGrid({ picks, onRefresh, readOnly, windowed }: PicksMasonryGridProps) {
   const [containerWidth, setContainerWidth] = useState(0);
 
   const handleLayout = (event: LayoutChangeEvent) => {
@@ -70,16 +110,18 @@ export function PicksMasonryGrid({ picks, onRefresh, readOnly }: PicksMasonryGri
 
   return (
     <View className="flex-row gap-3" onLayout={handleLayout}>
-      <View className="flex-1 gap-3">
-        {leftColumn.map((pick) => (
-          <PickCard key={pick.id} data={pick} onRefresh={onRefresh} readOnly={readOnly} />
-        ))}
-      </View>
-      <View className="flex-1 gap-3">
-        {rightColumn.map((pick) => (
-          <PickCard key={pick.id} data={pick} onRefresh={onRefresh} readOnly={readOnly} />
-        ))}
-      </View>
+      <MasonryColumn
+        picks={leftColumn}
+        onRefresh={onRefresh}
+        readOnly={readOnly}
+        windowed={windowed}
+      />
+      <MasonryColumn
+        picks={rightColumn}
+        onRefresh={onRefresh}
+        readOnly={readOnly}
+        windowed={windowed}
+      />
     </View>
   );
 }

@@ -23,6 +23,7 @@ import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { PageSectionTitle } from "@/components/ui/PageSectionTitle";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import { WindowedBlock } from "@/components/ui/WindowedBlock";
+import { WindowedList } from "@/components/ui/WindowedList";
 import { useHomeLists } from "@/hooks/useHomeLists";
 import { useHomePicks } from "@/hooks/useHomePicks";
 import { useHomeBusinesses } from "@/hooks/useHomeBusinesses";
@@ -100,6 +101,16 @@ function HomeSection({
     </View>
   );
 }
+
+// Stable references so WindowedList blocks can memoize across re-renders.
+const getListKey = (list: ListItemDAO) => list.id;
+const renderDiscoveryList = (list: ListItemDAO) => (
+  <ListCardDetailed list={list} viewOrigin="discovery" />
+);
+const getBusinessKey = (business: BusinessItemDAO) => business.id;
+const renderDiscoveryBusiness = (business: BusinessItemDAO) => (
+  <BusinessCardDetailed business={business} viewOrigin="discovery" />
+);
 
 const PICKS_PER_BLOCK = 6;
 
@@ -559,25 +570,21 @@ export function HomeTab() {
 
               {showNearYouSection ? (
                 <HomeSection title={t("home.newNearYou")}>
-                  {sortedNearYouLists.map((list) => (
-                    <ListCardDetailed
-                      key={list.id}
-                      list={list}
-                      viewOrigin="discovery"
-                    />
-                  ))}
+                  <WindowedList
+                    items={sortedNearYouLists}
+                    getKey={getListKey}
+                    renderItem={renderDiscoveryList}
+                  />
                 </HomeSection>
               ) : null}
 
               {sortedDiscoverLists.length > 0 ? (
                 <HomeSection>
-                  {sortedDiscoverLists.map((list) => (
-                    <ListCardDetailed
-                      key={list.id}
-                      list={list}
-                      viewOrigin="discovery"
-                    />
-                  ))}
+                  <WindowedList
+                    items={sortedDiscoverLists}
+                    getKey={getListKey}
+                    renderItem={renderDiscoveryList}
+                  />
                 </HomeSection>
               ) : null}
 
@@ -587,13 +594,11 @@ export function HomeTab() {
             <>
               {sortedBusinesses.length > 0 ? (
                 <HomeSection>
-                  {sortedBusinesses.map((business) => (
-                    <BusinessCardDetailed
-                      key={business.id}
-                      business={business}
-                      viewOrigin="discovery"
-                    />
-                  ))}
+                  <WindowedList
+                    items={sortedBusinesses}
+                    getKey={getBusinessKey}
+                    renderItem={renderDiscoveryBusiness}
+                  />
                 </HomeSection>
               ) : null}
 

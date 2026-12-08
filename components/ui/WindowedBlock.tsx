@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { Platform, View, useWindowDimensions } from "react-native";
-import { useFeedViewportStore } from "@/stores/useFeedViewportStore";
+import { useFeedViewport } from "@/stores/useFeedViewportStore";
 import {
   FEED_WINDOW_MARGIN_RATIO,
   FEED_WINDOW_UNMOUNT_MARGIN_RATIO,
@@ -24,9 +24,10 @@ function AndroidWindowedBlock({ children }: WindowedBlockProps) {
   const nearRef = useRef(true);
   const [near, setNear] = useState(true);
   const { width } = useWindowDimensions();
-  const scrollY = useFeedViewportStore((s) => s.scrollY);
-  const viewportHeight = useFeedViewportStore((s) => s.viewportHeight);
-  const layoutEpoch = useFeedViewportStore((s) => s.layoutEpoch);
+  const useViewport = useFeedViewport();
+  const scrollY = useViewport((s) => s.scrollY);
+  const viewportHeight = useViewport((s) => s.viewportHeight);
+  const layoutEpoch = useViewport((s) => s.layoutEpoch);
 
   // Decided from the block's live window position, so it can never go stale
   // when content above shifts. Hysteresis: mount inside the tight margin,
@@ -39,7 +40,7 @@ function AndroidWindowedBlock({ children }: WindowedBlockProps) {
       const next = isNearWindow({
         y,
         height,
-        viewportHeight: useFeedViewportStore.getState().viewportHeight,
+        viewportHeight: useViewport.getState().viewportHeight,
         marginRatio: nearRef.current
           ? FEED_WINDOW_UNMOUNT_MARGIN_RATIO
           : FEED_WINDOW_MARGIN_RATIO,
@@ -48,7 +49,7 @@ function AndroidWindowedBlock({ children }: WindowedBlockProps) {
       nearRef.current = next;
       setNear(next);
     });
-  }, []);
+  }, [useViewport]);
 
   useEffect(() => {
     measure();

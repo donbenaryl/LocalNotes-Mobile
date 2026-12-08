@@ -1,4 +1,5 @@
 import {
+  chunk,
   FEED_WINDOW_UNMOUNT_MARGIN_RATIO,
   isNearViewport,
   isNearWindow,
@@ -61,5 +62,19 @@ describe("isNearWindow", () => {
   it("is far beyond the margin", () => {
     expect(isNearWindow({ ...base, y: 2600 })).toBe(false);
     expect(isNearWindow({ ...base, y: -2100 })).toBe(false);
+  });
+});
+
+describe("chunk", () => {
+  it("splits into consecutive chunks with a short tail", () => {
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+  });
+
+  it("returns no chunks for an empty list", () => {
+    expect(chunk([], 3)).toEqual([]);
+  });
+
+  it("treats a size below 1 as one item per chunk", () => {
+    expect(chunk([1, 2], 0)).toEqual([[1], [2]]);
   });
 });

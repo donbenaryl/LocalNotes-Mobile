@@ -39,6 +39,7 @@ import {
 } from '@/hooks/useScrollToTopControl';
 import { useContentBottomInset } from '@/hooks/useContentBottomInset';
 import { useFeedViewportStore } from '@/stores/useFeedViewportStore';
+import { useFeedViewportPublisher } from '@/hooks/useFeedViewportPublisher';
 import { FEED_SCROLL_STEP_PX } from '@/utils/feedWindow';
 import type { SectionId } from '@/constants/swipeNavigation';
 
@@ -350,46 +351,11 @@ function AndroidSectionTabsScrollLayout({
   const lastWindowedY = useSharedValue(0);
   const nearBottom = useSharedValue(false);
 
-  const publishFeedScrollY = useCallback((y: number) => {
-    useFeedViewportStore.getState().setScrollY(y);
-  }, []);
-
-  // Windowed blocks swapping children <-> spacer resize the content; only a
-  // real height change re-measures, and at most once per frame, so block swaps
-  // cannot feed back into more swaps.
-  const lastContentHeightRef = useRef(0);
-  const epochFrameRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(
-    null,
-  );
-  const handleContentSizeChange = useCallback((_w: number, height: number) => {
-    if (Math.abs(height - lastContentHeightRef.current) < 2) return;
-    lastContentHeightRef.current = height;
-    if (epochFrameRef.current !== null) return;
-    epochFrameRef.current = requestAnimationFrame(() => {
-      epochFrameRef.current = null;
-      useFeedViewportStore.getState().bumpLayoutEpoch();
-    });
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (epochFrameRef.current !== null) {
-        cancelAnimationFrame(epochFrameRef.current);
-      }
-    },
-    [],
-  );
-
-  const handleScrollViewLayout = useCallback((event: LayoutChangeEvent) => {
-    useFeedViewportStore
-      .getState()
-      .setViewportHeight(event.nativeEvent.layout.height);
-  }, []);
-
-  useEffect(() => {
-    useFeedViewportStore.getState().reset();
-    return () => useFeedViewportStore.getState().reset();
-  }, []);
+  const {
+    publishScrollY: publishFeedScrollY,
+    onContentSizeChange: handleContentSizeChange,
+    onLayout: handleScrollViewLayout,
+  } = useFeedViewportPublisher(useFeedViewportStore);
 
   const checkLoadMore = useCallback(() => {
     const handler = infiniteScrollHandlerRef.current;

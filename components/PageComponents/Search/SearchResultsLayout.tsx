@@ -253,6 +253,10 @@ export function SearchResultsLayout<T>({
                     scrollEventThrottle={16}
                     onEndReached={handleEndReached}
                     onEndReachedThreshold={0.4}
+                    windowSize={7}
+                    initialNumToRender={6}
+                    maxToRenderPerBatch={6}
+                    removeClippedSubviews={Platform.OS === "android"}
                     onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
                       onScrollY(event.nativeEvent.contentOffset.y);
                     }}

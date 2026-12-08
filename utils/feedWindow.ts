@@ -51,3 +51,13 @@ export function isNearWindow({
   const margin = viewportHeight * marginRatio;
   return y + height > -margin && y < viewportHeight + margin;
 }
+
+/** Splits `items` into consecutive chunks of at most `size` (size < 1 -> one chunk per item). */
+export function chunk<T>(items: readonly T[], size: number): T[][] {
+  const step = Math.max(1, Math.floor(size));
+  const result: T[][] = [];
+  for (let i = 0; i < items.length; i += step) {
+    result.push(items.slice(i, i + step));
+  }
+  return result;
+}
