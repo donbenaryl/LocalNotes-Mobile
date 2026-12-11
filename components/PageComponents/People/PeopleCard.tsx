@@ -1,7 +1,9 @@
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import Animated, { LinearTransition } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/components/ui/Avatar";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 import { FollowButton } from "@/components/ui/FollowButton";
 import { WhiteBox } from "@/components/ui/WhiteBox";
 import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
@@ -95,33 +97,35 @@ export function PeopleCard({ data, onPress }: PeopleCardProps) {
             </View>
 
             {blurb ? (
-              <Text
-                className="mt-1.5 font-fraunces text-[12px] italic leading-[16px] text-gray-600 dark:text-dk-body"
+              <ExpandableText
                 numberOfLines={2}
+                className="mt-1.5 font-fraunces text-[12px] italic leading-[16px] text-gray-600 dark:text-dk-body"
               >
                 {blurb}
-              </Text>
+              </ExpandableText>
             ) : null}
 
-            <View className="mt-2 flex-row items-center justify-between gap-2">
-              <Text
-                className="min-w-0 flex-1 font-geist text-[11px] text-gray-500 dark:text-dk-muted"
-                numberOfLines={1}
-              >
-                {t("search.people.stats", {
-                  lists: t("search.people.listsCount", {
-                    count: data.list_count ?? 0,
-                  }),
-                  followers: t("search.people.followersCount", {
-                    count: data.followers_count ?? 0,
-                  }),
-                })}
-              </Text>
-              <FollowButton
-                userId={data.id}
-                initialIsFollowed={data.is_followed ?? false}
-              />
-            </View>
+            <Animated.View layout={LinearTransition.duration(220)}>
+              <View className="mt-2 flex-row items-center justify-between gap-2">
+                <Text
+                  className="min-w-0 flex-1 font-geist text-[11px] text-gray-500 dark:text-dk-muted"
+                  numberOfLines={1}
+                >
+                  {t("search.people.stats", {
+                    lists: t("search.people.listsCount", {
+                      count: data.list_count ?? 0,
+                    }),
+                    followers: t("search.people.followersCount", {
+                      count: data.followers_count ?? 0,
+                    }),
+                  })}
+                </Text>
+                <FollowButton
+                  userId={data.id}
+                  initialIsFollowed={data.is_followed ?? false}
+                />
+              </View>
+            </Animated.View>
           </View>
         </View>
       </WhiteBox>

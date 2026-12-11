@@ -27,6 +27,8 @@ const en = {
     close: 'Close',
     done: 'Done',
     more: 'More options',
+    showMore: 'More',
+    showLess: 'Less',
     user: 'User',
     apply: 'Apply',
     search: 'Search',
