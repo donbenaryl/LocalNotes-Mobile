@@ -20,6 +20,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { LnTile } from '@/components/ui/LnTile';
+import { SPLASH_TILE_SIZE } from '@/constants/splash';
 import {
   WORDMARK_LG_TEXT_CLASS,
   WORDMARK_SIZE_CLASSES,
@@ -372,9 +373,6 @@ export function SplashOverlay() {
   }));
   const tileStyle = useAnimatedStyle(() => ({
     opacity: interpolate(clock.value, [350, 550], [1, 0], clamp),
-    transform: [
-      { scale: interpolate(clock.value, [0, 400], [1.08, 1], clamp) },
-    ],
   }));
   // Translate and scale on separate nodes so scale does not pull the landed
   // center short of the destination (visible with larger welcome `base` text).
@@ -406,7 +404,7 @@ export function SplashOverlay() {
       />
       <View style={styles.center} pointerEvents="none">
         <Animated.View style={tileStyle}>
-          <LnTile />
+          <LnTile size={SPLASH_TILE_SIZE} />
         </Animated.View>
       </View>
       {/* Hidden measurement layer: real text runs give kerned letter positions. */}

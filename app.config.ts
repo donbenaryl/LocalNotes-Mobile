@@ -1,8 +1,14 @@
 import { ExpoConfig, ConfigContext } from 'expo/config';
 
 const IS_DEV = true;
+// Keep SPLASH_TILE_SIZE in sync with constants/splash.ts (this config can't
+// import local TS modules). Fractions = tile width / PNG width in the splash assets.
+const SPLASH_TILE_SIZE = 120;
+const SPLASH_TILE_FRACTION_IOS = 582 / 1152;
+const SPLASH_TILE_FRACTION_ANDROID = 780 / 1152;
 const PRODUCTION_API_URL = 'https://api.localnotesapp.com';
 const PRODUCTION_WEB_APP_URL = 'https://app.localnotesapp.com';
+const SHARE_LINK_PATH_PREFIXES = ['/list', '/user', '/businesses', '/offers', '/explore', '/smart-pick'];
 
 const apiUrl = IS_DEV
   ? (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000')
@@ -58,6 +64,16 @@ const plugins: ExpoConfig['plugins'] = [
       android: {
         enableMinifyInReleaseBuilds: true,
         enableShrinkResourcesInReleaseBuilds: true,
+        // R8 was renaming/stripping WorkManager's Room-generated WorkDatabase_Impl
+        // (instantiated by reflection), crashing release builds at launch via
+        // androidx.startup.InitializationProvider.
+        extraProguardRules: [
+          '-keep class * extends androidx.room.RoomDatabase { *; }',
+          '-keep class androidx.work.impl.WorkDatabase { *; }',
+          '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
+          '-keep class androidx.work.** { *; }',
+          '-keep class * extends androidx.startup.Initializer { *; }',
+        ].join('\n'),
         // Android 11+ package visibility: lets Linking.openURL resolve social apps.
         manifestQueries: {
           package: [
@@ -115,6 +131,9 @@ const plugins: ExpoConfig['plugins'] = [
       image: './assets/images/logo/ln-splash-tile-light.png',
       resizeMode: 'contain',
       backgroundColor: '#F7F3EC',
+      // The PNG has padding/shadow around the tile, so size the image so the
+      // visible tile equals SPLASH_TILE_SIZE (matches SplashOverlay's LnTile).
+      imageWidth: Math.round(SPLASH_TILE_SIZE / SPLASH_TILE_FRACTION_ANDROID),
       dark: {
         image: './assets/images/logo/ln-splash-tile-dark.png',
         backgroundColor: '#161412',
@@ -123,6 +142,7 @@ const plugins: ExpoConfig['plugins'] = [
         image: './assets/images/logo/ln-splash-tile-ios-light.png',
         resizeMode: 'contain',
         backgroundColor: '#F7F3EC',
+        imageWidth: Math.round(SPLASH_TILE_SIZE / SPLASH_TILE_FRACTION_IOS),
         dark: {
           image: './assets/images/logo/ln-splash-tile-ios-dark.png',
           backgroundColor: '#161412',
