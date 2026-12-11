@@ -12,6 +12,14 @@ export function parseIsoDate(value: string): Date {
   return new Date(year, month - 1, day);
 }
 
+/** Local noon of an ISO day: a timezone error of up to ±12h still lands on the same day. */
+export function parseIsoDateNoon(value: string): Date | undefined {
+  if (!value) return undefined;
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return undefined;
+  return new Date(year, month - 1, day, 12);
+}
+
 export function toDateType(iso: string): Date {
   return parseIsoDate(iso);
 }

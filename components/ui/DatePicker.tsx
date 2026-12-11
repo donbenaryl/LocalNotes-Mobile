@@ -6,14 +6,13 @@ import { Calendar, ChevronDown } from 'lucide-react-native';
 import DateTimePicker, {
   useDefaultClassNames,
   useDefaultStyles,
-  type DateType,
+  type CalendarDay,
 } from 'react-native-ui-datepicker';
 import { ClickableText } from '@/components/ui/ClickableText';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { Modal } from '@/components/ui/Modal';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
-import { BRAND, BRAND_DARK, BRAND_ON_DARK, BRAND_TINT } from '@/constants/colors';
-import { formatPeriodLabel, isoFromPickerValue } from '@/utils/dateIso';
+import { formatIsoDate, formatPeriodLabel, parseIsoDateNoon } from '@/utils/dateIso';
 import { cn } from '@/utils/cn';
 
 type DatePickerBase = {
@@ -46,11 +45,92 @@ type RangeDatePickerProps = DatePickerBase & {
 
 export type DatePickerProps = SingleDatePickerProps | RangeDatePickerProps;
 
-function toIso(value: DateType): string {
-  if (value && typeof value === 'object' && !(value instanceof Date) && 'toDate' in value) {
-    return isoFromPickerValue(value.toDate());
-  }
-  return isoFromPickerValue(value as Date | string | number | null | undefined);
+// The library's tap -> Date round trip goes through dayjs.tz / Intl, which shifts the
+// tapped day back by one on iOS. Day cells render their own date string instead, and
+// selection is driven from that string (always the day the user sees), never from
+// the library's onChange.
+const noop = () => {};
+
+type DayCellDate = { format: (pattern: string) => string };
+
+function DayCell({
+  day,
+  mode,
+  draftSingle,
+  draftStart,
+  draftEnd,
+  minIso,
+  maxIso,
+  onSelect,
+}: {
+  day: CalendarDay;
+  mode: 'single' | 'range';
+  draftSingle: string;
+  draftStart: string;
+  draftEnd: string;
+  minIso?: string;
+  maxIso: string;
+  onSelect: (iso: string) => void;
+}) {
+  const iso = (day.date as unknown as DayCellDate).format('YYYY-MM-DD');
+  const todayIso = formatIsoDate(new Date());
+  const disabled = iso > maxIso || (minIso !== undefined && iso < minIso);
+
+  const isRange = mode === 'range';
+  const isStart = isRange ? iso === draftStart : iso === draftSingle;
+  const isEnd = isRange && Boolean(draftEnd) && iso === draftEnd;
+  const hasSpan = isRange && Boolean(draftStart) && Boolean(draftEnd) && draftStart !== draftEnd;
+  const inMiddle = hasSpan && iso > draftStart && iso < draftEnd;
+  const selected = isStart || isEnd;
+
+  return (
+    <Pressable
+      onPress={() => {
+        if (!disabled) onSelect(iso);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={iso}
+      accessibilityState={{ selected, disabled }}
+      className="flex-1 self-stretch items-center justify-center"
+    >
+      {hasSpan && (inMiddle || (isStart && iso === draftStart) || isEnd) ? (
+        <View
+          pointerEvents="none"
+          className={cn(
+            'absolute h-9 bg-brand-tint dark:bg-brand-dark',
+            inMiddle && 'left-0 right-0',
+            !inMiddle && iso === draftStart && 'left-1/2 right-0',
+            !inMiddle && iso === draftEnd && 'left-0 right-1/2',
+          )}
+        />
+      ) : null}
+      <View
+        className={cn(
+          'h-9 w-9 items-center justify-center rounded-full',
+          selected
+            ? 'bg-brand'
+            : iso === todayIso
+              ? 'bg-soft dark:bg-dk-card'
+              : undefined,
+        )}
+      >
+        <Text
+          className={cn(
+            'font-geist',
+            selected
+              ? 'text-white'
+              : inMiddle
+                ? 'text-brand-dark dark:text-brand-tint'
+                : disabled || !day.isCurrentMonth
+                  ? 'text-gray-400 dark:text-dk-faint opacity-50'
+                  : 'text-ink dark:text-dk-text',
+          )}
+        >
+          {day.text}
+        </Text>
+      </View>
+    </Pressable>
+  );
 }
 
 function MonthYearSelector({
@@ -179,6 +259,41 @@ export function DatePicker(props: DatePickerProps) {
     ? t('businessHome.dateRangePicker.title')
     : (label ?? modalTitle);
 
+  const maxIso = formatIsoDate(maxDate);
+  const minIso = minDate ? formatIsoDate(minDate) : undefined;
+
+  // The library re-syncs its visible month whenever these inputs change by reference,
+  // and its tz math lands on the wrong day on iOS. Keep them stable while the modal is
+  // open and anchored at noon so an offset error cannot change the calendar day.
+  const maxBound = useMemo(() => {
+    const d = parseIsoDateNoon(maxIso) as Date;
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+  }, [maxIso]);
+  const minBound = useMemo(() => {
+    const d = parseIsoDateNoon(minIso ?? '');
+    return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate()) : undefined;
+  }, [minIso]);
+  const anchorDate = useMemo(() => parseIsoDateNoon(value ?? ''), [value]);
+  const anchorStart = useMemo(() => parseIsoDateNoon(dateFrom ?? ''), [dateFrom]);
+  const anchorEnd = useMemo(() => parseIsoDateNoon(dateTo ?? ''), [dateTo]);
+  const pickerMode = isRange ? 'range' : 'single';
+
+  function handleDayPress(iso: string) {
+    if (iso > maxIso || (minIso !== undefined && iso < minIso)) return;
+    if (!isRange) {
+      setDraftSingle(iso);
+      return;
+    }
+    if (!draftStart || draftEnd) {
+      setDraftStart(iso);
+      setDraftEnd('');
+    } else if (iso < draftStart) {
+      setDraftStart(iso);
+    } else {
+      setDraftEnd(iso);
+    }
+  }
+
   const classNames = useMemo(
     () => ({
       ...defaultClassNames,
@@ -186,7 +301,6 @@ export function DatePicker(props: DatePickerProps) {
       month_selector_label: 'font-geist-semibold text-lg text-ink dark:text-dk-text',
       year_selector_label: 'font-geist-semibold text-lg text-ink dark:text-dk-text',
       weekday_label: 'text-xs uppercase text-gray-500 dark:text-dk-muted',
-      range_fill: 'bg-brand-tint dark:bg-brand-dark',
       selected: 'bg-brand',
       selected_label: 'text-white',
       range_start: 'bg-brand',
@@ -211,27 +325,40 @@ export function DatePicker(props: DatePickerProps) {
     [defaultClassNames],
   );
 
+  // Highlighting is drawn by DayCell from our own draft state; neutralise the
+  // library's (its selection state is the one that is shifted on iOS).
   const styles = useMemo(
     () => ({
       ...defaultStyles,
-      selected: { backgroundColor: BRAND },
-      selected_label: { color: '#FFFFFF' },
-      range_start: { backgroundColor: BRAND },
-      range_end: { backgroundColor: BRAND },
-      range_start_label: { color: '#FFFFFF' },
-      range_end_label: { color: '#FFFFFF' },
-      range_fill: {
-        backgroundColor: colorScheme === 'dark' ? BRAND_DARK : BRAND_TINT,
-      },
-      range_middle_label: {
-        color: colorScheme === 'dark' ? BRAND_ON_DARK : BRAND_DARK,
-      },
+      day: {},
+      today: {},
+      selected: {},
+      disabled: {},
+      outside: {},
+      range_start: {},
+      range_end: {},
+      range_middle: {},
+      range_fill: { backgroundColor: 'transparent' },
+      range_fill_weekstart: { backgroundColor: 'transparent' },
+      range_fill_weekend: { backgroundColor: 'transparent' },
     }),
-    [colorScheme, defaultStyles],
+    [defaultStyles],
   );
 
   const pickerComponents = useMemo(
     () => ({
+      Day: (day: CalendarDay) => (
+        <DayCell
+          day={day}
+          mode={pickerMode}
+          draftSingle={draftSingle}
+          draftStart={draftStart}
+          draftEnd={draftEnd}
+          minIso={minIso}
+          maxIso={maxIso}
+          onSelect={handleDayPress}
+        />
+      ),
       MonthSelector: ({
         text,
         isOpen,
@@ -261,7 +388,8 @@ export function DatePicker(props: DatePickerProps) {
         />
       ),
     }),
-    [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleDayPress closes over the same drafts listed here
+    [pickerMode, draftSingle, draftStart, draftEnd, minIso, maxIso],
   );
 
   function close() {
@@ -339,15 +467,11 @@ export function DatePicker(props: DatePickerProps) {
         {isRange ? (
           <DateTimePicker
             mode="range"
-            startDate={draftStart || undefined}
-            endDate={draftEnd || undefined}
-            onChange={({ startDate, endDate }) => {
-              setDraftStart(toIso(startDate));
-              setDraftEnd(toIso(endDate));
-            }}
-            minDate={minDate}
-            maxDate={maxDate}
-            allowRangeReset
+            startDate={anchorStart}
+            endDate={anchorEnd}
+            onChange={noop}
+            minDate={minBound}
+            maxDate={maxBound}
             classNames={classNames}
             styles={styles}
             components={pickerComponents}
@@ -355,12 +479,10 @@ export function DatePicker(props: DatePickerProps) {
         ) : (
           <DateTimePicker
             mode="single"
-            date={draftSingle || undefined}
-            onChange={({ date }) => {
-              setDraftSingle(toIso(date));
-            }}
-            minDate={minDate}
-            maxDate={maxDate}
+            date={anchorDate}
+            onChange={noop}
+            minDate={minBound}
+            maxDate={maxBound}
             classNames={classNames}
             styles={styles}
             components={pickerComponents}
