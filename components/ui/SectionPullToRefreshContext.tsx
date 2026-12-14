@@ -28,6 +28,9 @@ interface SectionPullToRefreshContextValue {
   ) => void;
   handler: SectionPullToRefreshHandler | null;
   infiniteScrollHandler: SectionInfiniteScrollHandler | null;
+  /** Layout installs the scroller; `y` is relative to the active page's content. */
+  registerScrollToY: (fn: ((y: number) => void) | null) => void;
+  scrollToY: (y: number) => void;
 }
 
 const SectionPullToRefreshContext =
@@ -53,6 +56,16 @@ export function SectionPullToRefreshProvider({
   );
   const activeTabIdRef = useRef(activeTabId);
   activeTabIdRef.current = activeTabId;
+  const scrollToYRef = useRef<((y: number) => void) | null>(null);
+  const registerScrollToY = useCallback(
+    (fn: ((y: number) => void) | null) => {
+      scrollToYRef.current = fn;
+    },
+    [],
+  );
+  const scrollToY = useCallback((y: number) => {
+    scrollToYRef.current?.(y);
+  }, []);
 
   const applyActiveHandler = useCallback(() => {
     const next = registryRef.current.get(activeTabIdRef.current) ?? null;
@@ -144,8 +157,17 @@ export function SectionPullToRefreshProvider({
       registerInfiniteScroll,
       handler,
       infiniteScrollHandler,
+      registerScrollToY,
+      scrollToY,
     }),
-    [register, registerInfiniteScroll, handler, infiniteScrollHandler],
+    [
+      register,
+      registerInfiniteScroll,
+      handler,
+      infiniteScrollHandler,
+      registerScrollToY,
+      scrollToY,
+    ],
   );
 
   return (

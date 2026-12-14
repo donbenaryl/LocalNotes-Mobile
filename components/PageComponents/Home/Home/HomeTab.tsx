@@ -1,6 +1,6 @@
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Text, View } from "react-native";
-import { useRegisterSectionPullToRefresh, useRegisterSectionInfiniteScroll } from "@/components/ui/SectionPullToRefreshContext";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Text, View, type LayoutChangeEvent } from "react-native";
+import { useRegisterSectionPullToRefresh, useRegisterSectionInfiniteScroll, useSectionPullToRefresh } from "@/components/ui/SectionPullToRefreshContext";
 import { SpinLoader } from "@/components/ui/SpinLoader";
 import { useTranslation } from "react-i18next";
 import type { ListItemDAO, ListItemPublic, Location as GeoLocation } from "@/http/list-api/types";
@@ -39,9 +39,7 @@ import {
 } from "@/utils/time";
 import { cn } from "@/utils/cn";
 import type { ViewOrigin } from "@/http/types";
-import { HOME_HREF } from "@/constants/swipeNavigation";
 import { usePickModalStore } from "@/stores/usePickModalStore";
-import { useSectionRouteStore } from "@/stores/useSectionRouteStore";
 import { formatCity } from "@/utils/location";
 
 function listHasHeroImage(list: ListItemDAO): boolean {
@@ -86,13 +84,15 @@ function HomeSection({
   title,
   children,
   className,
+  onLayout,
 }: {
   title?: string;
   children: ReactNode;
   className?: string;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   return (
-    <View className={cn("mb-6", className)}>
+    <View className={cn("mb-6", className)} onLayout={onLayout}>
       {title &&
         <Text className="mb-3 font-geist-bold text-lg text-ink dark:text-dk-text">
           {title}
@@ -206,6 +206,11 @@ export function HomeTab() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [userLocationMode, setUserLocationMode] = useState<HomeLocationMode | null>(null);
   const [manualLocation, setManualLocation] = useState<GeoLocation | null>(null);
+  // Just-created pick, pinned to the top of Discover until the next refresh.
+  const [pinnedPick, setPinnedPick] = useState<ListItemPublic | null>(null);
+  const [scrollToDiscoverToken, setScrollToDiscoverToken] = useState(0);
+  const discoverYRef = useRef<number | null>(null);
+  const { scrollToY } = useSectionPullToRefresh();
 
   const handleFilterChange = (filter: HomeListFilter) => {
     setActiveFilters((prev) =>
@@ -345,21 +350,35 @@ export function HomeTab() {
 
   const lastCreatedPick = usePickModalStore((s) => s.lastCreatedPick);
   const clearCreatedPick = usePickModalStore((s) => s.clearCreatedPick);
-  const isHomePageActive = useSectionRouteStore((s) => s.activeHref === HOME_HREF);
 
   useEffect(() => {
     if (!lastCreatedPick) return;
-    if (isHomePageActive && contentType === "picks") {
-      const hasActiveFilters = activeFilters.length > 0 || locationMode !== "all";
-      if (hasActiveFilters) {
-        void refetchPicks();
-      } else {
-        prependPick(lastCreatedPick);
-      }
-    }
+    /* eslint-disable react-hooks/set-state-in-effect -- consuming a one-shot store event */
+    // Show the new pick regardless of what the user had filtered before.
+    setContentType("picks");
+    setActiveFilters([]);
+    setMatchThreshold(null);
+    setMatchPriorities({});
+    setSelectedVibes([]);
+    setSelectedCategories([]);
+    setUserLocationMode("all");
+    setManualLocation(null);
+    setPinnedPick(lastCreatedPick);
+    prependPick(lastCreatedPick);
+    setScrollToDiscoverToken((token) => token + 1);
     clearCreatedPick();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- handle each created pick once, with the filters current at that moment
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handle each created pick once
   }, [lastCreatedPick]);
+
+  // Wait for the feed to re-render (filters reset swaps the query) before measuring.
+  useEffect(() => {
+    if (scrollToDiscoverToken === 0) return;
+    const timer = setTimeout(() => {
+      scrollToY(Math.max((discoverYRef.current ?? 0) - 8, 0));
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [scrollToDiscoverToken, scrollToY]);
 
   const {
     businesses,
@@ -440,6 +459,7 @@ export function HomeTab() {
   );
 
   const handleRefresh = useCallback(() => {
+    setPinnedPick(null);
     void refetch();
   }, [refetch]);
 
@@ -486,19 +506,30 @@ export function HomeTab() {
     [discoverLists],
   );
 
+  const pinnedId = pinnedPick?.id ?? null;
+  const withoutPinned = useCallback(
+    (picks: ListItemPublic[]) =>
+      pinnedId ? picks.filter((pick) => pick.id !== pinnedId) : picks,
+    [pinnedId],
+  );
+
   const sortedForYouPicks = useMemo(
-    () => sortPicksWithImagesFirst(forYouPicks),
-    [forYouPicks],
+    () => sortPicksWithImagesFirst(withoutPinned(forYouPicks)),
+    [forYouPicks, withoutPinned],
   );
 
   const sortedNearYouPicks = useMemo(
-    () => sortPicksWithImagesFirst(nearYouPicks),
-    [nearYouPicks],
+    () => sortPicksWithImagesFirst(withoutPinned(nearYouPicks)),
+    [nearYouPicks, withoutPinned],
   );
 
   const sortedDiscoverPicks = useMemo(
-    () => sortPicksWithImagesFirst(discoverPicks),
-    [discoverPicks],
+    () =>
+      sortPicksWithImagesFirst(
+        pinnedPick ? [pinnedPick, ...withoutPinned(discoverPicks)] : discoverPicks,
+        pinnedId,
+      ),
+    [discoverPicks, pinnedPick, pinnedId, withoutPinned],
   );
 
   const sortedBusinesses = useMemo(
@@ -645,7 +676,12 @@ export function HomeTab() {
               ) : null}
 
               {sortedDiscoverPicks.length > 0 ? (
-                <HomeSection title={t("home.discover")}>
+                <HomeSection
+                  title={t("home.discover")}
+                  onLayout={(event) => {
+                    discoverYRef.current = event.nativeEvent.layout.y;
+                  }}
+                >
                   <HomePicksGrid
                     picks={sortedDiscoverPicks}
                     onRefresh={handleRefresh}

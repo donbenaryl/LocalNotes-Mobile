@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native';
-import { Tabs, usePathname } from 'expo-router';
+import { Tabs, usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { SectionShellPager } from '@/components/ui/SectionShellPager';
 import { GuardedFooter } from '@/components/ui/layout/GuardedFooter';
 import { PickFormModal } from '@/components/PageComponents/Profile/PickFormModal';
-import { getSectionId } from '@/constants/swipeNavigation';
+import { getSectionId, HOME_HREF } from '@/constants/swipeNavigation';
 import { usePickModalStore } from '@/stores/usePickModalStore';
 import { useSectionRouteStore } from '@/stores/useSectionRouteStore';
 
@@ -22,10 +22,13 @@ export default function TabsLayout() {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const router = useRouter();
   const pendingSection = useSectionRouteStore((s) => s.pendingSection);
   const syncSectionFromPathname = useSectionRouteStore(
     (s) => s.syncSectionFromPathname,
   );
+  const requestSection = useSectionRouteStore((s) => s.requestSection);
+  const resetSectionTab = useSectionRouteStore((s) => s.resetSectionTab);
   const isOpen = usePickModalStore((s) => s.isOpen);
   const close = usePickModalStore((s) => s.close);
   const publishCreatedPick = usePickModalStore((s) => s.publishCreatedPick);
@@ -72,7 +75,13 @@ export default function TabsLayout() {
         onClose={close}
         onCreated={(pick) => {
           void queryClient.invalidateQueries({ queryKey: ['profile-picks'] });
-          if (pick) publishCreatedPick(pick);
+          if (pick) {
+            publishCreatedPick(pick);
+            // Land on Home › Discover; HomeTab switches to Picks and scrolls to the new pick.
+            requestSection('home');
+            resetSectionTab('home');
+            router.navigate(HOME_HREF);
+          }
           close();
         }}
       />

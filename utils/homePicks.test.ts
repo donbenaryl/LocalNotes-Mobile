@@ -1,4 +1,31 @@
-import { getHomeSkeletonVariant } from "@/utils/homePicks";
+import {
+  getHomeSkeletonVariant,
+  sortPicksWithImagesFirst,
+} from "@/utils/homePicks";
+import type { ListItemPublic } from "@/http/list-api/types";
+
+function makePick(id: string, withImage: boolean): ListItemPublic {
+  return {
+    id,
+    images: withImage ? [{ id: `${id}-img`, url: "https://example.com/a.jpg" }] : [],
+  } as unknown as ListItemPublic;
+}
+
+describe("sortPicksWithImagesFirst", () => {
+  const picks = [makePick("a", false), makePick("b", true), makePick("c", false)];
+
+  it("puts picks with images first, keeping original order otherwise", () => {
+    expect(sortPicksWithImagesFirst(picks).map((p) => p.id)).toEqual(["b", "a", "c"]);
+  });
+
+  it("keeps the pinned pick first even without an image", () => {
+    expect(sortPicksWithImagesFirst(picks, "c").map((p) => p.id)).toEqual(["c", "b", "a"]);
+  });
+
+  it("ignores a pinned id that is not in the list", () => {
+    expect(sortPicksWithImagesFirst(picks, "zzz").map((p) => p.id)).toEqual(["b", "a", "c"]);
+  });
+});
 
 describe("getHomeSkeletonVariant", () => {
   it("uses the picks grid skeleton for picks", () => {

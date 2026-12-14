@@ -229,6 +229,15 @@ function IosSectionTabsScrollLayout({
     scrollRef.current = ref;
   }, []);
 
+  const { registerScrollToY } = useSectionPullToRefresh();
+  useEffect(() => {
+    // Page content starts below the chrome inset, which the page scroller already accounts for.
+    registerScrollToY((y) =>
+      scrollRef.current?.scrollTo?.({ y, animated: true }),
+    );
+    return () => registerScrollToY(null);
+  }, [registerScrollToY]);
+
   const handleTabChange = useCallback(
     (tabId: string) => {
       onTabChange(tabId);
@@ -340,6 +349,17 @@ function AndroidSectionTabsScrollLayout({
   const infiniteScrollHandlerRef = useRef(infiniteScrollHandler);
   infiniteScrollHandlerRef.current = infiniteScrollHandler;
   const scrollToTopRef = useRef<ScrollToTopOverlayHandle>(null);
+  const pagerTopRef = useRef(0);
+  const { registerScrollToY } = useSectionPullToRefresh();
+  useEffect(() => {
+    registerScrollToY((y) =>
+      scrollRef.current?.scrollTo({ y: pagerTopRef.current + y, animated: true }),
+    );
+    return () => registerScrollToY(null);
+  }, [registerScrollToY, scrollRef]);
+  const handlePagerLayout = useCallback((event: LayoutChangeEvent) => {
+    pagerTopRef.current = event.nativeEvent.layout.y;
+  }, []);
   const onScrollY = useCallback((y: number) => {
     scrollToTopRef.current?.onScrollY(y);
   }, []);
@@ -451,12 +471,14 @@ function AndroidSectionTabsScrollLayout({
             onHeaderHeight={handleHeaderHeight}
             splashTarget={sectionId === 'home'}
           />
-          <SectionPager
-            sectionId={sectionId}
-            pages={pages}
-            activeId={activeTab}
-            onActiveIdChange={handleTabChange}
-          />
+          <View onLayout={handlePagerLayout}>
+            <SectionPager
+              sectionId={sectionId}
+              pages={pages}
+              activeId={activeTab}
+              onActiveIdChange={handleTabChange}
+            />
+          </View>
         </Animated.ScrollView>
       </View>
       <StickySectionTabs

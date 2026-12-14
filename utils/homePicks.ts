@@ -136,12 +136,22 @@ export function flattenListsToPicks(
   return picks;
 }
 
+/**
+ * Images-first ordering. `pinnedId` (e.g. the pick the user just created) is
+ * always kept first, even without an image.
+ */
 export function sortPicksWithImagesFirst(
   picks: ListItemPublic[],
+  pinnedId?: string | null,
 ): ListItemPublic[] {
   return [...picks]
     .map((pick, originalIndex) => ({ pick, originalIndex }))
     .sort((a, b) => {
+      if (pinnedId) {
+        const aPinned = a.pick.id === pinnedId;
+        const bPinned = b.pick.id === pinnedId;
+        if (aPinned !== bPinned) return aPinned ? -1 : 1;
+      }
       const aHasImage = pickHasImage(a.pick);
       const bHasImage = pickHasImage(b.pick);
       if (aHasImage === bHasImage) return a.originalIndex - b.originalIndex;
