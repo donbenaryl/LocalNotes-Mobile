@@ -131,7 +131,7 @@ export function ListAuthorRow({
             isFollowed={isFollowed}
             onToggle={onFollowToggle}
             loading={followLoading}
-            variant="outline"
+            displayName={labels.primary}
           />
         ) : null}
 

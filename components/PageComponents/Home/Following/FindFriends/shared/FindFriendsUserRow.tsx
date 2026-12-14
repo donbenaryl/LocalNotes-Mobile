@@ -59,10 +59,7 @@ export const FindFriendsUserRow = memo(function FindFriendsUserRow({
         <FollowButton
           userId={user.id}
           initialIsFollowed={Boolean(user.is_followed)}
-          useButton
-          buttonSize="xs"
-          isButtonFull={false}
-          variant="outline"
+          displayName={labels.primary}
         />
       </View>
     </View>

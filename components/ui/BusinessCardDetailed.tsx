@@ -178,7 +178,7 @@ export function BusinessCardDetailed({
                   isFollowed={isFollowed}
                   onToggle={toggle}
                   loading={isToggling}
-                  variant="outline"
+                  displayName={business.name}
                 />
               </View>
             ) : null}

@@ -111,7 +111,11 @@ function FreshPerspectiveCard({ user, width }: { user: similarCreatorItem; width
             </Text>
           ) : null}
         </View>
-        <FollowButton userId={user.id} initialIsFollowed={user.is_followed} variant="outline" />
+        <FollowButton
+          userId={user.id}
+          initialIsFollowed={user.is_followed}
+          displayName={displayName}
+        />
       </View>
       <View className="mt-2 flex-row items-center justify-between gap-2">
         <Text

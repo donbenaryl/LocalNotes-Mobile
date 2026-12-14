@@ -81,7 +81,7 @@ export function PeopleCard({ data, onPress }: PeopleCardProps) {
                 ) : null}
               </View>
 
-              {matchValue != null ? (
+              {matchValue != null && matchValue > 0 ? (
                 <View
                   className="shrink-0 rounded-[5px] px-1.5 py-0.5"
                   style={{ backgroundColor: `${matchColor}24` }}
@@ -123,6 +123,7 @@ export function PeopleCard({ data, onPress }: PeopleCardProps) {
                 <FollowButton
                   userId={data.id}
                   initialIsFollowed={data.is_followed ?? false}
+                  displayName={displayName}
                 />
               </View>
             </Animated.View>

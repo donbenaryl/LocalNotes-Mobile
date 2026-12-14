@@ -184,17 +184,13 @@ export function ProfileVitalBar({
                   isFollowed={isFollowed}
                   onToggle={toggle}
                   loading={isToggling}
-                  useButton
-                  isButtonFull={false}
-                  buttonSize="xs"
+                  displayName={displayName}
                 />
               ) : profile?.id ? (
                 <FollowButton
                   userId={profile.id}
                   initialIsFollowed={Boolean(profile.is_followed)}
-                  useButton
-                  isButtonFull={false}
-                  buttonSize="xs"
+                  displayName={displayName}
                 />
               ) : null}
             </View>

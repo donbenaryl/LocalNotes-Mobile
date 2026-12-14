@@ -1,36 +1,35 @@
-import { ActivityIndicator, Pressable, Text } from "react-native";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
+import {
+  FollowCircleButton,
+  type FollowCircleButtonSize,
+} from "@/components/PageComponents/Profile/FollowCircleButton";
+import { UnfollowConfirmSheet } from "@/components/PageComponents/Profile/UnfollowConfirmSheet";
 import { useUserFollow } from "@/hooks/useUserFollow";
+import { resolveFollowButtonPressIntent } from "@/utils/followButtonPress";
 
 interface FollowButtonProps {
   userId: string;
   initialIsFollowed: boolean;
-  useButton?: boolean;
+  displayName: string;
   isFollowed?: boolean;
   onToggle?: () => void | Promise<void>;
   loading?: boolean;
-  buttonSize?: "xs" | "sm" | "md" | "lg";
-  isButtonFull?: boolean;
-  /** Visual style. `"outline"` is the pill border look (light/dark aware). */
-  variant?: "default" | "outline";
-  /** @deprecated Prefer `variant`. Kept for existing call sites. */
-  buttonVariant?: "default" | "outline";
+  /** Defaults to `"sm"` for dense list/card rows. ProfileInfo uses FollowCircleButton at `"md"`. */
+  buttonSize?: FollowCircleButtonSize;
 }
 
 export function FollowButton({
   userId,
   initialIsFollowed,
-  useButton = false,
+  displayName,
   isFollowed: controlledIsFollowed,
   onToggle,
   loading: controlledLoading,
-  buttonSize = "md",
-  isButtonFull = true,
-  variant,
-  buttonVariant,
+  buttonSize = "sm",
 }: FollowButtonProps) {
   const { t } = useTranslation();
+  const [confirmUnfollowOpen, setConfirmUnfollowOpen] = useState(false);
   const isControlled = controlledIsFollowed !== undefined;
   const {
     isFollowed: internalIsFollowed,
@@ -40,76 +39,48 @@ export function FollowButton({
 
   const isFollowed = isControlled ? controlledIsFollowed : internalIsFollowed;
   const loading = controlledLoading ?? internalLoading;
-  const resolvedVariant = variant ?? buttonVariant ?? "default";
-  const label = isFollowed
-    ? t("profile.lists.following")
-    : t("profile.lists.follow");
 
-  const handlePress = async () => {
-    if (loading) return;
-
+  const runToggle = async () => {
     if (onToggle) {
       await onToggle();
       return;
     }
-
     await toggle();
   };
 
-  if (resolvedVariant === "outline") {
-    return (
-      <Pressable
-        onPress={handlePress}
-        disabled={loading}
-        accessibilityRole="button"
-        accessibilityState={{ selected: isFollowed, busy: loading }}
-        className={`min-h-10 cursor-pointer items-center justify-center rounded-full px-4`}
-      >
-        {loading ? (
-          <ActivityIndicator
-            size="small"
-            color={isFollowed ? "#6B7280" : "#1A1714"}
-          />
-        ) : (
-          <Text
-            className={`font-geist-bold text-[13px] ${
-              isFollowed
-                ? "text-gray-500 dark:text-dk-muted"
-                : "text-ink dark:text-dk-text"
-            }`}
-          >
-            {label}
-          </Text>
-        )}
-      </Pressable>
-    );
-  }
-
-  if (useButton) {
-    return (
-      <LocalNotesButton
-        label={label}
-        onPress={handlePress}
-        variant={isFollowed ? "light" : "dark"}
-        loading={loading}
-        isRounded
-        size={buttonSize}
-        isWidthFull={isButtonFull}
-      />
-    );
-  }
-
-  if (loading) {
-    return <ActivityIndicator size="small" color="#1A1714" />;
-  }
+  const handlePress = () => {
+    const intent = resolveFollowButtonPressIntent(isFollowed, loading);
+    if (intent === "noop") return;
+    if (intent === "confirm") {
+      setConfirmUnfollowOpen(true);
+      return;
+    }
+    void runToggle();
+  };
 
   return (
-    <Pressable
-      onPress={handlePress}
-      accessibilityRole="button"
-      className="cursor-pointer rounded-full bg-brand-tint px-2.5 py-1 dark:bg-brand/20"
-    >
-      <Text className="font-geist-semibold text-brand dark:text-dk-text">{label}</Text>
-    </Pressable>
+    <>
+      <FollowCircleButton
+        isFollowed={isFollowed}
+        isLoading={loading}
+        onPress={handlePress}
+        size={buttonSize}
+        accessibilityLabel={
+          isFollowed
+            ? t("profile.info.unfollowA11y", { name: displayName })
+            : t("profile.info.followA11y", { name: displayName })
+        }
+      />
+      <UnfollowConfirmSheet
+        visible={confirmUnfollowOpen}
+        onClose={() => setConfirmUnfollowOpen(false)}
+        displayName={displayName}
+        isLoading={loading}
+        onConfirm={() => {
+          setConfirmUnfollowOpen(false);
+          void runToggle();
+        }}
+      />
+    </>
   );
 }

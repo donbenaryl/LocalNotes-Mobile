@@ -106,10 +106,7 @@ export function SpotlightBusinessCard({
                 initialIsFollowed={isFollowed}
                 loading={isToggling}
                 onToggle={toggle}
-                useButton
-                buttonSize="sm"
-                isButtonFull={true}
-                variant="default"
+                displayName={business.name}
               />
             </View>
           </View>

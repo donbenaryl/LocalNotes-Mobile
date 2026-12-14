@@ -56,9 +56,7 @@ export function ProfileStickyInfoBar({
           <FollowButton
             userId={profile.id!}
             initialIsFollowed={Boolean(profile.is_followed)}
-            useButton
-            buttonSize="xs"
-            isButtonFull={false}
+            displayName={labels.primary}
           />
         </>
       ) : null}

@@ -58,12 +58,11 @@ export function SpotlightCuratorWatchCard({ curator }: SpotlightCuratorWatchCard
               </Text>
             ) : null}
           </View>
-          <View className="mt-1 w-full">
+          <View className="mt-1 items-center">
             <FollowButton
               userId={curator.id}
               initialIsFollowed={false}
-              useButton
-              buttonSize="xs"
+              displayName={displayName}
             />
           </View>
         </WhiteBox>

@@ -45,7 +45,11 @@ export function ProfileSimilarUserCard({
             </Text>
           </View>
         </View>
-        <FollowButton userId={id} initialIsFollowed={isFollowed} />
+        <FollowButton
+          userId={id}
+          initialIsFollowed={isFollowed}
+          displayName={displayName}
+        />
       </View>
       <View className="flex-row items-center justify-between mt-3 px-2">
         <Text className="text-xs text-gray-500 dark:text-dk-muted font-geist-medium">

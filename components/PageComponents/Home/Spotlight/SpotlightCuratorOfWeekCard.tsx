@@ -121,8 +121,8 @@ export function SpotlightCuratorOfWeekCard({ curator }: SpotlightCuratorOfWeekCa
           </Text>
         ) : null}
 
-        <View className="mt-3 flex-row gap-2">
-          <View className="flex-1">
+        <View className="mt-3 flex-row items-center gap-2">
+          <View className="min-w-0 flex-1">
             <LocalNotesButton
               label={t("spotlight.curatorOfWeek.viewLists")}
               onPress={handleViewLists}
@@ -130,17 +130,14 @@ export function SpotlightCuratorOfWeekCard({ curator }: SpotlightCuratorOfWeekCa
               size="sm"
             />
           </View>
-          <View className="flex-1">
-            {/* No is_followed field on SpotlightCuratorEntityDAO either, same gap as
-                §3.5/§3.6's local isSaved defaults — starts unfollowed, self-corrects
-                on next fetch if wrong. */}
-            <FollowButton
-              userId={curator.id}
-              initialIsFollowed={false}
-              useButton
-              buttonSize="sm"
-            />
-          </View>
+          {/* No is_followed field on SpotlightCuratorEntityDAO either, same gap as
+              §3.5/§3.6's local isSaved defaults — starts unfollowed, self-corrects
+              on next fetch if wrong. */}
+          <FollowButton
+            userId={curator.id}
+            initialIsFollowed={false}
+            displayName={displayName}
+          />
         </View>
       </WhiteBox>
     </Pressable>
