@@ -1,21 +1,25 @@
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { ChevronRight } from "lucide-react-native";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/utils/cn";
 import type { SharedRecipientDAO } from "@/http/account-api/types";
+import { getRecipientDisplayName } from "@/utils/sharedRecipients";
 
 const MAX_AVATARS = 3;
 
 interface SharedWithRowProps {
   recipients: SharedRecipientDAO[];
+  /** Opens the full recipients list. */
+  onPress?: () => void;
 }
 
-export function SharedWithRow({ recipients }: SharedWithRowProps) {
+export function SharedWithRow({ recipients, onPress }: SharedWithRowProps) {
   const { t } = useTranslation();
   if (recipients.length === 0) return null;
 
   const usernameOf = (recipient: SharedRecipientDAO) =>
-    recipient.username?.trim() || t("common.user");
+    getRecipientDisplayName(recipient, t("common.user"));
   const first = usernameOf(recipients[0]);
   const label =
     recipients.length === 1
@@ -26,7 +30,14 @@ export function SharedWithRow({ recipients }: SharedWithRowProps) {
         });
 
   return (
-    <View className="mt-2 flex-row items-center gap-2 px-1">
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      className="mt-2 cursor-pointer flex-row items-center gap-2 px-1"
+    >
       <View className="flex-row">
         {recipients.slice(0, MAX_AVATARS).map((recipient, index) => (
           <View
@@ -46,10 +57,11 @@ export function SharedWithRow({ recipients }: SharedWithRowProps) {
       </View>
       <Text
         numberOfLines={1}
-        className="flex-1 font-geist text-xs text-gray-500 dark:text-dk-muted"
+        className="shrink font-geist text-xs text-gray-500 dark:text-dk-muted"
       >
         {label}
       </Text>
-    </View>
+      {onPress ? <ChevronRight size={14} color="#9CA3AF" /> : null}
+    </Pressable>
   );
 }

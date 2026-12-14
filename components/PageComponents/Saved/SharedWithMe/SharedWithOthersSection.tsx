@@ -10,9 +10,13 @@ import { OfferCard } from "@/components/ui/OfferCard";
 import { OfferDetailsMain } from "@/components/PageComponents/Offers/OfferDetailsMain";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import { SavedSectionState } from "@/components/PageComponents/Saved/SavedSectionState";
-import type { SharedByMeDAO } from "@/http/account-api/types";
+import type {
+  SharedByMeDAO,
+  SharedRecipientDAO,
+} from "@/http/account-api/types";
 import { mapNoteDaoToOfferItem } from "@/types/offer";
 import { withViewOrigin } from "@/utils/viewTracking";
+import { SharedRecipientsSheet } from "./SharedRecipientsSheet";
 import { SharedWithRow } from "./SharedWithRow";
 
 interface SharedWithOthersSectionProps {
@@ -52,6 +56,9 @@ export function SharedWithOthersSection({
   const router = useRouter();
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   // All lists start collapsed; expanding one collapses the others.
+  const [sheetRecipients, setSheetRecipients] = useState<
+    SharedRecipientDAO[] | null
+  >(null);
   const [expandedListId, setExpandedListId] = useState<string | null>(null);
 
   const { leftPicks, rightPicks } = useMemo(
@@ -73,7 +80,10 @@ export function SharedWithOthersSection({
       emptyDescription={t("saved.sharedWithMe.emptyOthersDescription")}
     >
       <View className="gap-6">
-        <Section title={t("saved.sharedWithMe.sectionLists")} count={shared.lists.length}>
+        <Section
+          title={t("saved.sharedWithMe.sectionLists")}
+          count={shared.lists.length}
+        >
           <View className="gap-4">
             {shared.lists.map(({ entity, shared_with }) => (
               <View key={entity.id}>
@@ -84,19 +94,28 @@ export function SharedWithOthersSection({
                   onExpand={() => setExpandedListId(entity.id)}
                   onCollapse={() => setExpandedListId(null)}
                 />
-                <SharedWithRow recipients={shared_with} />
+                <SharedWithRow
+                  recipients={shared_with}
+                  onPress={() => setSheetRecipients(shared_with)}
+                />
               </View>
             ))}
           </View>
         </Section>
 
-        <Section title={t("saved.sharedWithMe.sectionPicks")} count={shared.picks.length}>
+        <Section
+          title={t("saved.sharedWithMe.sectionPicks")}
+          count={shared.picks.length}
+        >
           <View className="flex-row gap-3">
             <View className="flex-1 gap-3">
               {leftPicks.map(({ entity, shared_with }) => (
                 <View key={entity.id}>
                   <PickCard data={entity} />
-                  <SharedWithRow recipients={shared_with} />
+                  <SharedWithRow
+                    recipients={shared_with}
+                    onPress={() => setSheetRecipients(shared_with)}
+                  />
                 </View>
               ))}
             </View>
@@ -104,14 +123,20 @@ export function SharedWithOthersSection({
               {rightPicks.map(({ entity, shared_with }) => (
                 <View key={entity.id}>
                   <PickCard data={entity} />
-                  <SharedWithRow recipients={shared_with} />
+                  <SharedWithRow
+                    recipients={shared_with}
+                    onPress={() => setSheetRecipients(shared_with)}
+                  />
                 </View>
               ))}
             </View>
           </View>
         </Section>
 
-        <Section title={t("saved.sharedWithMe.sectionOffers")} count={shared.offers.length}>
+        <Section
+          title={t("saved.sharedWithMe.sectionOffers")}
+          count={shared.offers.length}
+        >
           <View className="gap-4">
             {shared.offers.map(({ entity, shared_with }) => (
               <View key={entity.id}>
@@ -119,7 +144,10 @@ export function SharedWithOthersSection({
                   offer={mapNoteDaoToOfferItem(entity)}
                   onPress={() => setSelectedOfferId(entity.id)}
                 />
-                <SharedWithRow recipients={shared_with} />
+                <SharedWithRow
+                  recipients={shared_with}
+                  onPress={() => setSheetRecipients(shared_with)}
+                />
               </View>
             ))}
           </View>
@@ -133,13 +161,19 @@ export function SharedWithOthersSection({
             {shared.businesses.map(({ entity, shared_with }) => (
               <View key={entity.id}>
                 <BusinessCardDetailed business={entity} viewOrigin="other" />
-                <SharedWithRow recipients={shared_with} />
+                <SharedWithRow
+                  recipients={shared_with}
+                  onPress={() => setSheetRecipients(shared_with)}
+                />
               </View>
             ))}
           </View>
         </Section>
 
-        <Section title={t("saved.sharedWithMe.sectionPeople")} count={shared.profiles.length}>
+        <Section
+          title={t("saved.sharedWithMe.sectionPeople")}
+          count={shared.profiles.length}
+        >
           <View className="gap-4">
             {shared.profiles.map(({ entity, shared_with }) => {
               const username = entity.username?.trim() || t("common.user");
@@ -148,7 +182,10 @@ export function SharedWithOthersSection({
                   <Pressable
                     onPress={() =>
                       router.push(
-                        withViewOrigin(`/profile/${entity.id}`, "other") as never,
+                        withViewOrigin(
+                          `/profile/${entity.id}`,
+                          "other",
+                        ) as never,
                       )
                     }
                     className="cursor-pointer flex-row items-center gap-3 rounded-2xl border border-gray-200 bg-card p-3 dark:border-dk-border dark:bg-dk-card"
@@ -167,13 +204,22 @@ export function SharedWithOthersSection({
                       </Text>
                     </View>
                   </Pressable>
-                  <SharedWithRow recipients={shared_with} />
+                  <SharedWithRow
+                    recipients={shared_with}
+                    onPress={() => setSheetRecipients(shared_with)}
+                  />
                 </View>
               );
             })}
           </View>
         </Section>
       </View>
+
+      <SharedRecipientsSheet
+        visible={sheetRecipients != null}
+        recipients={sheetRecipients ?? []}
+        onClose={() => setSheetRecipients(null)}
+      />
 
       <OfferDetailsMain
         noteId={selectedOfferId ?? undefined}

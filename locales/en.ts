@@ -1105,6 +1105,8 @@ const en = {
       sectionPeople: 'People',
       sharedWithOne: 'Shared with {{name}}',
       sharedWithMany: 'Shared with {{name}} and {{count}} more',
+      sharedWithSheetTitle_one: 'Shared with {{count}} person',
+      sharedWithSheetTitle_other: 'Shared with {{count}} people',
       collaborative: 'Collaborative',
       sharedWithMe: 'Shared with me',
       emptyTitle: 'Nothing shared yet',

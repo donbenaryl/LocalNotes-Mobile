@@ -30,7 +30,8 @@ export function SharedWithMeTab() {
     refetch: refetchOthers,
   } = useSharedByMe(subTab === "with-others");
 
-  const isRefetching = subTab === "with-me" ? withMeRefetching : othersRefetching;
+  const isRefetching =
+    subTab === "with-me" ? withMeRefetching : othersRefetching;
   const handleRefresh = useCallback(() => {
     if (subTab === "with-me") {
       void refetchWithMe();
@@ -39,7 +40,11 @@ export function SharedWithMeTab() {
     }
   }, [subTab, refetchWithMe, refetchOthers]);
 
-  useRegisterSectionPullToRefresh("shared-with-me", handleRefresh, isRefetching);
+  useRegisterSectionPullToRefresh(
+    "shared-with-me",
+    handleRefresh,
+    isRefetching,
+  );
 
   return (
     <View className="px-4">

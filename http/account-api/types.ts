@@ -493,6 +493,18 @@ export interface SharedRecipientDAO {
   name: string;
   username?: string | null;
   profile_image?: string | null;
+  // Person-card fields (added by the API; optional for older responses).
+  first_name?: string | null;
+  last_name?: string | null;
+  profile_image_url?: string | null;
+  bio?: string | null;
+  personality_description?: string | null;
+  personality_name?: string | null;
+  personality_color?: Record<string, number> | null;
+  followers_count?: number;
+  list_count?: number;
+  match?: number | null;
+  is_followed?: boolean;
 }
 
 export interface SharedProfileDAO {

@@ -66,7 +66,9 @@ export function SharedWithMeSection({
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   // All lists start collapsed; expanding one collapses the others.
   const [expandedListId, setExpandedListId] = useState<string | null>(null);
-  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(
+    null,
+  );
 
   const { leftPicks, rightPicks } = useMemo(
     () => ({
@@ -106,7 +108,10 @@ export function SharedWithMeSection({
       emptyDescription={t("saved.sharedWithMe.emptyDescription")}
     >
       <View className="gap-6">
-        <Section title={t("saved.sharedWithMe.sectionLists")} count={shared.lists.length}>
+        <Section
+          title={t("saved.sharedWithMe.sectionLists")}
+          count={shared.lists.length}
+        >
           <View className="gap-4">
             {shared.lists.map(({ entity, shared_by }) => (
               <View key={entity.id}>
@@ -123,7 +128,10 @@ export function SharedWithMeSection({
           </View>
         </Section>
 
-        <Section title={t("saved.sharedWithMe.sectionPicks")} count={shared.picks.length}>
+        <Section
+          title={t("saved.sharedWithMe.sectionPicks")}
+          count={shared.picks.length}
+        >
           <View className="flex-row gap-3">
             <View className="flex-1 gap-3">
               {leftPicks.map(({ entity, shared_by }) => (
@@ -144,7 +152,10 @@ export function SharedWithMeSection({
           </View>
         </Section>
 
-        <Section title={t("saved.sharedWithMe.sectionOffers")} count={shared.offers.length}>
+        <Section
+          title={t("saved.sharedWithMe.sectionOffers")}
+          count={shared.offers.length}
+        >
           <View className="gap-4">
             {shared.offers.map(({ entity, shared_by }) => (
               <View key={entity.id}>
@@ -172,7 +183,10 @@ export function SharedWithMeSection({
           </View>
         </Section>
 
-        <Section title={t("saved.sharedWithMe.sectionPeople")} count={shared.profiles.length}>
+        <Section
+          title={t("saved.sharedWithMe.sectionPeople")}
+          count={shared.profiles.length}
+        >
           <View className="gap-4">
             {shared.profiles.map(({ entity, shared_by }) => {
               const username = entity.username?.trim() || t("common.user");
@@ -181,7 +195,10 @@ export function SharedWithMeSection({
                   <Pressable
                     onPress={() =>
                       router.push(
-                        withViewOrigin(`/profile/${entity.id}`, "other") as never,
+                        withViewOrigin(
+                          `/profile/${entity.id}`,
+                          "other",
+                        ) as never,
                       )
                     }
                     className="cursor-pointer flex-row items-center gap-3 rounded-2xl border border-gray-200 bg-card p-3 dark:border-dk-border dark:bg-dk-card"
