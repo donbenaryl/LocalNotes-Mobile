@@ -14,6 +14,8 @@ Alias `@/` → project root. Compose classes with `cn()` (`utils/cn.ts` = `twMer
 
 **Do not invent** tooling that is not installed: FlashList, Vitest, Sentry/`expo-error-reporter`, `expo-updates`. Jest + jest-expo **are** installed for pure-logic unit tests under `utils/` / `hooks/` (`npm test`) — extend those patterns; no component RTL harness yet.
 
+**Tests are required.** Every code change must add or update a Jest test and `npm test` must pass before the work is considered done (exemptions and details: `localnotes-mobile` skill → "Testing").
+
 **No payment processing in this app.** Mobile must never call a Stripe SDK, `/checkout`, or any other payment/charge endpoint directly — that would expose the app to Apple/Google in-app-purchase commission requirements. Paid features (offers, spotlight bids, Business Insights) must hand off to `LocalNotes-Frontend` via `Linking.openURL` (using `getWebAppUrl()` from `http/environment.config.ts`). See `hooks/useOpenCreateOfferOnWeb.ts`, `useOpenSpotlightBidOnWeb`, `useOpenBusinessInsightsOnWeb`.
 
 ---
