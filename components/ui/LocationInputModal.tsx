@@ -398,7 +398,7 @@ export function LocationInputModal({
 
                 {!isSearchMode && (
                   <>
-                    {enableLocationAction !== 'none' && (
+                    {/* {enableLocationAction !== 'none' && (
                       <Pressable
                         onPress={() => void handleEnableLocation()}
                         className="flex-row items-center gap-4 py-3.5 border-b border-gray-100 dark:border-dk-line cursor-pointer px-6"
@@ -419,7 +419,7 @@ export function LocationInputModal({
                           </Text>
                         </View>
                       </Pressable>
-                    )}
+                    )} */}
 
                     {onAllSelected && (
                       <Pressable

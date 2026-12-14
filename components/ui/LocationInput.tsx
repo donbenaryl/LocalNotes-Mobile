@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, Text, View } from "react-native";
 import { TouchableOpacity } from "react-native-gesture-handler";
 import { useColorScheme } from "nativewind";
+import { useTranslation } from "react-i18next";
 import { PageLoader } from "@/components/ui/PageLoader";
 import { MapPin, Search, X } from "lucide-react-native";
 import * as Location from "expo-location";
-import { mapboxToken } from "@/http/environment.config";
 import {
-  extractMapboxLocation,
+  reverseGeocodeMapboxPlace,
   searchMapboxCities,
   type CitySuggestion,
 } from "@/utils/mapboxCities";
@@ -102,6 +102,8 @@ export function LocationInput({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGeolocating, setIsGeolocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const { t } = useTranslation();
   const [coreLocation, setCoreLocation] = useState<GeoLocation | null>(initialLocation);
   const [streetAddress, setStreetAddress] = useState(initialLocation?.street_address ?? "");
   const [postalCode, setPostalCode] = useState(initialLocation?.postal_code ?? "");
@@ -338,12 +340,6 @@ export function LocationInput({
     }
   };
 
-  const handleMapboxLocationSelect = (place: Record<string, unknown>) => {
-    const location = extractMapboxLocation(place);
-    setCoreLocation(location);
-    commitLocationSelection(location, formatLocationLabel(location));
-  };
-
   const handleStreetAddressChange = (text: string) => {
     setStreetAddress(text);
     if (!coreLocation) return;
@@ -365,24 +361,27 @@ export function LocationInput({
   };
 
   const handleUseCurrentLocation = async () => {
+    if (isGeolocating) return;
     setIsGeolocating(true);
+    setLocationError(null);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return;
+      if (status !== "granted") {
+        setLocationError(t("common.locationInput.permissionDenied"));
+        return;
+      }
 
       const { coords } = await Location.getCurrentPositionAsync({
         accuracy: usePreciseLocation ? Location.Accuracy.Balanced : Location.Accuracy.Low,
       });
-      const response = await fetch(
-        `https://api.mapbox.com/geocoding/v5/mapbox.places/${coords.longitude},${coords.latitude}.json?access_token=${mapboxToken}&types=place,locality,region,country&limit=1`,
-      );
-      if (!response.ok) throw new Error("Reverse geocoding failed");
-      const data = await response.json();
-      if (data.features?.length > 0) {
-        handleMapboxLocationSelect(data.features[0]);
+      const location = await reverseGeocodeMapboxPlace(coords.latitude, coords.longitude);
+      if (!location) {
+        setLocationError(t("common.locationInput.notFound"));
+        return;
       }
+      commitLocationSelection(location, formatLocationLabel(location));
     } catch {
-      // silently fail — user can type manually
+      setLocationError(t("common.locationInput.failed"));
     } finally {
       setIsGeolocating(false);
     }
@@ -521,31 +520,52 @@ export function LocationInput({
       )}
 
       {/* Use current location */}
-      <Pressable
-        onPress={handleUseCurrentLocation}
-        disabled={isGeolocating}
-        className={`flex-row items-center gap-3 bg-card dark:bg-dk-card rounded-2xl border px-4 py-3.5 mb-4 cursor-pointer ${
-          isGeolocating
-            ? "border-brand/30 opacity-60"
-            : "border-brand/30"
-        }`}
-      >
-        <View className="w-10 h-10 rounded-full bg-bran items-center justify-center">
-          {isGeolocating ? (
-            <PageLoader fullPage={false} size="small" />
-          ) : (
-            <Target size={18} color={iconColor} />
-          )}
-        </View>
-        <View className="flex-1">
-          <Text className="font-geist-bold text-[15px] text-ink dark:text-dk-text">
-            Use my current location
-          </Text>
-          <Text className="font-geist text-sm text-brand dark:text-dk-text">
-            {isGeolocating ? "Detecting..." : "GPS-detected"}
-          </Text>
-        </View>
-      </Pressable>
+      {(() => {
+        const buttonClassName = `flex-row items-center gap-3 bg-card dark:bg-dk-card rounded-2xl border border-brand/30 px-4 py-3.5 cursor-pointer ${
+          isGeolocating ? "opacity-60" : ""
+        }`;
+        const buttonContent = (
+          <View className="flex-row items-center gap-3">
+            <View className="w-10 h-10 rounded-full bg-brand/10 items-center justify-center">
+              {isGeolocating ? (
+                <PageLoader fullPage={false} size="small" />
+              ) : (
+                <Target size={18} color={iconColor} />
+              )}
+            </View>
+            <View className="flex-1">
+              <Text className="font-geist-bold text-[15px] text-ink dark:text-dk-text">
+                Use my current location
+              </Text>
+              <Text className="font-geist text-sm text-brand dark:text-dk-text">
+                {isGeolocating ? "Detecting..." : "GPS-detected"}
+              </Text>
+            </View>
+          </View>
+        );
+
+        return inModal ? (
+          <TouchableOpacity
+            activeOpacity={0.7}
+            disabled={isGeolocating}
+            onPress={() => void handleUseCurrentLocation()}
+            className={buttonClassName}
+          >
+            {buttonContent}
+          </TouchableOpacity>
+        ) : (
+          <Pressable
+            disabled={isGeolocating}
+            onPress={() => void handleUseCurrentLocation()}
+            className={buttonClassName}
+          >
+            {buttonContent}
+          </Pressable>
+        );
+      })()}
+      {locationError ? (
+        <Text className="font-geist text-sm text-red-500 mt-2">{locationError}</Text>
+      ) : null}
     </View>
   );
 }
