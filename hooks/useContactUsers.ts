@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import * as Contacts from "expo-contacts";
+import { Contact, ContactField, requestPermissionsAsync } from "expo-contacts";
 import * as Crypto from "expo-crypto";
 import type { CountryCode } from "libphonenumber-js";
 import accountService from "@/http/account-api/account.services";
@@ -17,21 +17,20 @@ export type ContactUser = ContactMatchPersonDAO & {
   contactName?: string;
 };
 
+function logStageError(stage: string, error: unknown) {
+  if (__DEV__) console.warn(`[useContactUsers] ${stage} failed`, error);
+}
+
 async function readContactNumbers(
   defaultRegion: CountryCode | undefined,
 ): Promise<Map<string, string | undefined>> {
-  const { data } = await Contacts.getContactsAsync({
-    fields: [Contacts.Fields.PhoneNumbers, Contacts.Fields.Name],
-  });
+  const contacts = await Contact.getAllDetails([ContactField.FULL_NAME, ContactField.PHONES]);
   const byE164 = new Map<string, string | undefined>();
-  for (const contact of data) {
-    for (const phone of contact.phoneNumbers ?? []) {
-      const raw = phone.number ?? phone.digits;
-      if (!raw) continue;
-      const region =
-        (phone.countryCode?.toUpperCase() as CountryCode | undefined) ?? defaultRegion;
-      const e164 = toE164(raw, region);
-      if (e164 && !byE164.has(e164)) byE164.set(e164, contact.name || undefined);
+  for (const contact of contacts) {
+    for (const phone of contact.phones ?? []) {
+      if (!phone.number) continue;
+      const e164 = toE164(phone.number, defaultRegion);
+      if (e164 && !byE164.has(e164)) byE164.set(e164, contact.fullName || undefined);
     }
   }
   return byE164;
@@ -61,10 +60,11 @@ export function useContactUsers(ownPhone?: string | null) {
 
   const requestPermission = useCallback(async () => {
     try {
-      const response = await Contacts.requestPermissionsAsync();
+      const response = await requestPermissionsAsync();
       setCanAskAgain(response.canAskAgain);
       setPermission(response.granted ? "granted" : "denied");
-    } catch {
+    } catch (e) {
+      logStageError("requesting permission", e);
       setCanAskAgain(false);
       setPermission("denied");
     }
@@ -81,10 +81,16 @@ export function useContactUsers(ownPhone?: string | null) {
     enabled: permission === "granted",
     retry: false,
     queryFn: async (): Promise<ContactUser[]> => {
-      const byE164 = await readContactNumbers(defaultRegion);
+      const byE164 = await readContactNumbers(defaultRegion).catch((e: unknown) => {
+        logStageError("reading contacts", e);
+        throw e;
+      });
       if (byE164.size === 0) return [];
 
-      const hashToE164 = await hashNumbers([...byE164.keys()]);
+      const hashToE164 = await hashNumbers([...byE164.keys()]).catch((e: unknown) => {
+        logStageError("hashing numbers", e);
+        throw e;
+      });
       const hashes = [...hashToE164.keys()];
       const matches: ContactUser[] = [];
       const seen = new Set<string>();
@@ -94,6 +100,7 @@ export function useContactUsers(ownPhone?: string | null) {
           hashes: hashes.slice(i, i + MATCH_CHUNK_SIZE),
         });
         if (response.error) {
+          logStageError(`match request (status ${response.error.statusCode})`, response.error);
           throw new Error(response.error.message);
         }
         for (const user of response.data?.data ?? []) {
