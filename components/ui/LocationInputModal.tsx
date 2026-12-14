@@ -105,8 +105,7 @@ export function LocationInputModalTrigger({
   if (isLoading) {
     return (
       <View className="flex-row items-center">
-        <MapPin size={13} color="#6B7280" />
-        <Skeleton className="ml-1 h-4 w-24 rounded-lg" />
+        <Skeleton className="ml-1 h-8 w-28 rounded-xl" />
       </View>
     );
   }
