@@ -667,6 +667,11 @@ const en = {
       gallery: 'Photos',
       documents: 'Menus & documents',
       documentUntitled: 'Document',
+      followA11y: 'Follow {{name}}',
+      unfollowA11y: 'Following {{name}}. Tap to unfollow',
+      unfollowTitle: 'Unfollow {{name}}?',
+      unfollowBody: "You'll stop seeing their updates in your feed.",
+      unfollowConfirm: 'Unfollow',
       stats: {
         lists: 'Lists',
         following: 'Following',

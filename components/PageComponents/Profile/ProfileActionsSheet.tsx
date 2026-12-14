@@ -1,26 +1,16 @@
 import { Pressable, Text, View } from "react-native";
-import {
-  Ban,
-  Flag,
-  UserCheck,
-  UserPlus,
-  type LucideIcon,
-} from "lucide-react-native";
+import { Ban, Flag, type LucideIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/ui/Modal";
 import { COLORS } from "@/constants/colors";
 
-export type ProfileActionKey = "follow" | "report" | "block";
+export type ProfileActionKey = "report" | "block";
 
 interface ProfileActionsSheetProps {
   visible: boolean;
   onClose: () => void;
   displayName: string;
   onAction: (action: ProfileActionKey) => void;
-  busyAction?: ProfileActionKey | null;
-  /** When true, show Follow as the first row. */
-  showFollow?: boolean;
-  isFollowed?: boolean;
   /** When false, hide Report and Block (e.g. other business profiles). */
   showSafetyActions?: boolean;
 }
@@ -30,9 +20,6 @@ export function ProfileActionsSheet({
   onClose,
   displayName,
   onAction,
-  busyAction = null,
-  showFollow = false,
-  isFollowed = false,
   showSafetyActions = true,
 }: ProfileActionsSheetProps) {
   const { t } = useTranslation();
@@ -44,16 +31,6 @@ export function ProfileActionsSheet({
     icon: LucideIcon;
     destructive?: boolean;
   }[] = [];
-
-  if (showFollow) {
-    rows.push({
-      key: "follow",
-      label: isFollowed
-        ? t("profile.lists.following")
-        : t("profile.lists.follow"),
-      icon: isFollowed ? UserCheck : UserPlus,
-    });
-  }
 
   if (showSafetyActions) {
     rows.push(
@@ -77,19 +54,17 @@ export function ProfileActionsSheet({
       <View>
         {rows.map((row, index) => {
           const Icon = row.icon;
-          const isBusy = busyAction === row.key;
           const iconColor = row.destructive ? COLORS.error : COLORS.gray700;
           return (
             <Pressable
               key={row.key}
-              disabled={busyAction != null}
               onPress={() => onAction(row.key)}
               accessibilityRole="button"
               className={`flex-row items-center gap-3 py-3.5 ${
                 index < rows.length - 1
                   ? "border-b border-gray-100 dark:border-dk-line"
                   : ""
-              } ${isBusy ? "opacity-50" : "active:opacity-70"}`}
+              } active:opacity-70`}
             >
               <Icon size={20} color={iconColor} strokeWidth={2} />
               <Text

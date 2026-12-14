@@ -12,6 +12,10 @@ import { BusinessHomeRow } from '@/components/PageComponents/Profile/BusinessHom
 import { FeaturedInCard } from '@/components/PageComponents/Profile/FeaturedInCard';
 import { SocialLinksRow } from '@/components/PageComponents/Profile/SocialLinksRow';
 import { FollowersFollowingModal } from '@/components/PageComponents/Profile/FollowersFollowingModal';
+import { FollowCircleButton } from '@/components/PageComponents/Profile/FollowCircleButton';
+import { UnfollowConfirmSheet } from '@/components/PageComponents/Profile/UnfollowConfirmSheet';
+import { useBusinessFollow } from '@/hooks/useBusinessFollow';
+import { useUserFollow } from '@/hooks/useUserFollow';
 import { useBusinessOwnerProfileInsights } from '@/hooks/useBusinessOwnerProfileInsights';
 import type { FollowListTab } from '@/hooks/useFollowList';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -298,7 +302,39 @@ function BusinessProfileInfo({
   const [isLiked, setIsLiked] = useState(business.is_liked ?? false);
   const [likeCount, setLikeCount] = useState(business.like_count ?? 0);
   const [isLiking, setIsLiking] = useState(false);
+  const [confirmUnfollowOpen, setConfirmUnfollowOpen] = useState(false);
   const avatarImageUri = resolveImageUrl(business.logo);
+
+  const handleFollowChange = useCallback(
+    (_businessId: string, nextFollowed: boolean) => {
+      queryClient.setQueryData<BusinessItemDAO | null>(
+        ['business', business.id],
+        (previous) =>
+          previous
+            ? {
+                ...previous,
+                is_followed: nextFollowed,
+                follower_count: Math.max(
+                  0,
+                  (Number(previous.follower_count) || 0) +
+                    (nextFollowed ? 1 : -1),
+                ),
+              }
+            : previous,
+      );
+    },
+    [business.id, queryClient],
+  );
+
+  const {
+    isFollowed,
+    isToggling: isFollowToggling,
+    toggle: toggleFollow,
+  } = useBusinessFollow(
+    business.id,
+    business.is_followed ?? false,
+    handleFollowChange,
+  );
 
   useEffect(() => {
     setIsLiked(business.is_liked ?? false);
@@ -417,6 +453,25 @@ function BusinessProfileInfo({
           </View>
 
           {!isOwnProfile ? (
+            <FollowCircleButton
+              isFollowed={isFollowed}
+              isLoading={isFollowToggling}
+              onPress={() => {
+                if (isFollowed) {
+                  setConfirmUnfollowOpen(true);
+                } else {
+                  void toggleFollow();
+                }
+              }}
+              accessibilityLabel={
+                isFollowed
+                  ? t('profile.info.unfollowA11y', { name: business.name })
+                  : t('profile.info.followA11y', { name: business.name })
+              }
+            />
+          ) : null}
+
+          {!isOwnProfile ? (
             <Pressable
               onPress={() => void handleLike()}
               disabled={isLiking}
@@ -465,6 +520,19 @@ function BusinessProfileInfo({
           onClose={() => setIsAvatarFullScreenVisible(false)}
         />
       ) : null}
+
+      {!isOwnProfile ? (
+        <UnfollowConfirmSheet
+          visible={confirmUnfollowOpen}
+          onClose={() => setConfirmUnfollowOpen(false)}
+          displayName={business.name}
+          isLoading={isFollowToggling}
+          onConfirm={() => {
+            setConfirmUnfollowOpen(false);
+            void toggleFollow();
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -487,6 +555,12 @@ function UserProfileInfo({
   const [followModalVisible, setFollowModalVisible] = useState(false);
   const [followModalTab, setFollowModalTab] =
     useState<FollowListTab>('followers');
+  const [confirmUnfollowOpen, setConfirmUnfollowOpen] = useState(false);
+  const {
+    isFollowed,
+    isLoading: isFollowLoading,
+    toggle: toggleFollow,
+  } = useUserFollow(profile.id ?? '', Boolean(profile.is_followed));
   const avatarImageUri = resolveImageUrl(profile.profile_image_url);
   const {
     matchPercent,
@@ -564,7 +638,7 @@ function UserProfileInfo({
                 : undefined
             }
           />
-
+          {/* User Details Container */}
           <View className="min-w-0 flex-1">
             {labels.secondary ? (
               <Text
@@ -590,6 +664,19 @@ function UserProfileInfo({
                 </Text>
               </View>
             ) : null}
+            {/* <Text className="mt-0.5 font-geist-medium text-[11.5px] text-gray-400 dark:text-dk-faint">
+              {t('personality.basedOnActivity')}
+            </Text>
+            <Pressable
+                onPress={() =>
+                  router.push({ pathname: '/personality', params: { isRetake: 'true' } })
+                }
+                className="mt-1 cursor-pointer"
+              >
+                <Text className="font-geist-semibold text-[12.5px] text-brand dark:text-dk-text">
+                  {t('personality.takeQuizCta')}
+                </Text>
+            </Pressable> */}
             {profile.personality_name && isInferredPersonality(profile.personality_source) ? (
               <Text className="mt-0.5 font-geist-medium text-[11.5px] text-gray-400 dark:text-dk-faint">
                 {t('personality.basedOnActivity')}
@@ -608,6 +695,25 @@ function UserProfileInfo({
               </Pressable>
             ) : null}
           </View>
+
+          {!isOwnProfile && profile.id ? (
+            <FollowCircleButton
+              isFollowed={isFollowed}
+              isLoading={isFollowLoading}
+              onPress={() => {
+                if (isFollowed) {
+                  setConfirmUnfollowOpen(true);
+                } else {
+                  void toggleFollow();
+                }
+              }}
+              accessibilityLabel={
+                isFollowed
+                  ? t('profile.info.unfollowA11y', { name: labels.primary })
+                  : t('profile.info.followA11y', { name: labels.primary })
+              }
+            />
+          ) : null}
         </View>
 
         <CompactStatsRow items={stats} className="mt-4" />
@@ -657,6 +763,19 @@ function UserProfileInfo({
           uri={avatarImageUri}
           visible={isAvatarFullScreenVisible}
           onClose={() => setIsAvatarFullScreenVisible(false)}
+        />
+      ) : null}
+
+      {!isOwnProfile && profile.id ? (
+        <UnfollowConfirmSheet
+          visible={confirmUnfollowOpen}
+          onClose={() => setConfirmUnfollowOpen(false)}
+          displayName={labels.primary}
+          isLoading={isFollowLoading}
+          onConfirm={() => {
+            setConfirmUnfollowOpen(false);
+            void toggleFollow();
+          }}
         />
       ) : null}
 

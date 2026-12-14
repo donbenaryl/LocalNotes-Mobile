@@ -47,8 +47,6 @@ import {
 } from "./ProfilePullToRefreshContext";
 import type { ProfileListTabType } from "./ProfileTabPanel";
 import { useContentBottomInset } from "@/hooks/useContentBottomInset";
-import { useBusinessFollow } from "@/hooks/useBusinessFollow";
-import { useUserFollow } from "@/hooks/useUserFollow";
 import accountService from "@/http/account-api/account.services";
 import businessService from "@/http/business-api/business.service";
 import type { BusinessItemDAO } from "@/http/business-api/types";
@@ -297,26 +295,6 @@ function MainProfileContent({
     ? businessId ?? business?.id
     : profile?.primary_business_id ?? undefined;
 
-  const {
-    isFollowed: isUserFollowed,
-    isLoading: isUserFollowLoading,
-    toggle: toggleUserFollow,
-  } = useUserFollow(profileUserId, Boolean(profile?.is_followed));
-
-  const {
-    isFollowed: isBusinessFollowed,
-    isToggling: isBusinessFollowToggling,
-    toggle: toggleBusinessFollow,
-  } = useBusinessFollow(
-    primaryBusinessId,
-    Boolean(business?.is_followed),
-  );
-
-  const isFollowed = isBusinessPage ? isBusinessFollowed : isUserFollowed;
-  const isFollowBusy = isBusinessPage
-    ? isBusinessFollowToggling
-    : isUserFollowLoading;
-
   const ownProfileTabs: TabItem[] = useMemo(() => {
     if (isBusinessPage) {
       return [
@@ -446,15 +424,6 @@ function MainProfileContent({
 
   const handleAction = useCallback(
     (action: ProfileActionKey) => {
-      if (action === "follow") {
-        setActionsOpen(false);
-        if (isBusinessPage) {
-          void toggleBusinessFollow();
-        } else {
-          void toggleUserFollow();
-        }
-        return;
-      }
       if (action === "report") {
         setActionsOpen(false);
         setReportOpen(true);
@@ -465,7 +434,7 @@ function MainProfileContent({
         setBlockOpen(true);
       }
     },
-    [isBusinessPage, toggleBusinessFollow, toggleUserFollow],
+    [],
   );
 
   const pages: SectionPagerPage[] = useMemo(
@@ -506,8 +475,9 @@ function MainProfileContent({
     ? t("profile.info.businessLoadError")
     : t("profile.info.loadError");
 
-  const showOtherActionsSheet = !isOwnProfile;
+  // The sheet only holds Report/Block; follow lives on the profile header button.
   const showSafetyActions = !isOwnProfile && !isBusinessPage;
+  const showOtherActionsSheet = showSafetyActions;
 
   return (
     <View className="flex-1 bg-page dark:bg-dk-page">
@@ -565,9 +535,6 @@ function MainProfileContent({
           onClose={() => setActionsOpen(false)}
           displayName={displayName}
           onAction={handleAction}
-          busyAction={isFollowBusy ? "follow" : null}
-          showFollow
-          isFollowed={isFollowed}
           showSafetyActions={showSafetyActions}
         />
       ) : null}
