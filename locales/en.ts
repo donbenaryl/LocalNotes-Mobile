@@ -426,7 +426,7 @@ const en = {
     choiceTitlePrefix: "Let's find your ",
     choiceTitleVibe: 'vibe',
     choiceTitleSuffix: '.',
-    choiceSubtitle: 'Pick how you want to start. You can always do the other later.',
+    choiceSubtitle: 'Pick how you want to start. You can always do the rest later.',
     discoverTitle: 'Discover My Vibe',
     recommended: 'Recommended',
     discoverBody:
