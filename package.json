@@ -12,7 +12,8 @@
     "ios:run:dev": "APP_VARIANT=development expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "jest"
+    "test": "jest",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@bacons/apple-targets": "^5.0.0",

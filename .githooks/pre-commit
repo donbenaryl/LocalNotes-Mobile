@@ -1,0 +1,12 @@
+#!/bin/sh
+# GUI git clients (Sourcetree) don't load the shell profile; add common node locations.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1
+
+if ! command -v npm >/dev/null 2>&1; then
+  echo "Commit blocked: npm not found on PATH. Install Node or edit .githooks/pre-commit."
+  exit 1
+fi
+
+echo "pre-commit: running npm test..."
+npm test || { echo "Commit blocked: npm test failed. Fix the tests and retry."; exit 1; }
