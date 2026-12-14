@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
-import { Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { getWebAppUrl } from '@/http/environment.config';
+import { useOpenWebWithAuth } from '@/hooks/useOpenWebWithAuth';
 import { useBusinessStore } from '@/stores/useBusinessStore';
 import { useToastStore } from '@/stores/useToastStore';
 
@@ -13,6 +12,7 @@ export function useOpenSpotlightBidOnWeb() {
   const { t } = useTranslation();
   const showToast = useToastStore((s) => s.show);
   const businessId = useBusinessStore((s) => s.businessId);
+  const openWeb = useOpenWebWithAuth();
 
   return useCallback(async () => {
     const message = t('businessHome.promoteTab.spotlightOpenWebError');
@@ -20,12 +20,9 @@ export function useOpenSpotlightBidOnWeb() {
       showToast({ type: 'error', message });
       return;
     }
-    const url = `${getWebAppUrl()}/business/spotlight`;
-    const canOpen = await Linking.canOpenURL(url);
-    if (!canOpen) {
+    const opened = await openWeb('/business/spotlight');
+    if (!opened) {
       showToast({ type: 'error', message });
-      return;
     }
-    await Linking.openURL(url);
-  }, [businessId, showToast, t]);
+  }, [businessId, openWeb, showToast, t]);
 }

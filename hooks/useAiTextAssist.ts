@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { getWebAppUrl } from '@/http/environment.config';
+import { useOpenWebWithAuth } from '@/hooks/useOpenWebWithAuth';
 import { useBusinessStore } from '@/stores/useBusinessStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { getErrorStatusCode } from '@/utils/aiCredits';
@@ -40,6 +39,7 @@ export function useAiTextAssist({
   const { t } = useTranslation();
   const showToast = useToastStore((s) => s.show);
   const hasBusiness = useBusinessStore((s) => Boolean(s.businessId));
+  const openWeb = useOpenWebWithAuth();
   const [snapshot, setSnapshot] = useState<AiEditSnapshot | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -49,7 +49,7 @@ export function useAiTextAssist({
       if (status === 403) {
         // Paid-only. Payments live on web only (see CLAUDE.md): hand off, never charge in-app.
         if (hasBusiness) {
-          void Linking.openURL(`${getWebAppUrl()}/business/insights`);
+          void openWeb('/business/insights');
         } else {
           showToast({ type: 'error', message: t('common.ai.paidOnly') });
         }
@@ -61,7 +61,7 @@ export function useAiTextAssist({
           : t('common.ai.failed');
       showToast({ type: 'error', message });
     },
-    [hasBusiness, showToast, t],
+    [hasBusiness, openWeb, showToast, t],
   );
 
   const run = useCallback(async () => {

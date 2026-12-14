@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
-import { Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { getWebAppUrl } from '@/http/environment.config';
+import { useOpenWebWithAuth } from '@/hooks/useOpenWebWithAuth';
 import { useBusinessStore } from '@/stores/useBusinessStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { buildCreateOfferUrl, type OfferPrefill } from '@/utils/offerPrefill';
@@ -14,6 +13,7 @@ export function useOpenCreateOfferOnWeb() {
   const { t } = useTranslation();
   const showToast = useToastStore((s) => s.show);
   const businessId = useBusinessStore((s) => s.businessId);
+  const openWeb = useOpenWebWithAuth();
 
   return useCallback(async (prefill?: OfferPrefill | null) => {
     if (!businessId) {
@@ -24,12 +24,10 @@ export function useOpenCreateOfferOnWeb() {
       return;
     }
 
-    const url = buildCreateOfferUrl(`${getWebAppUrl()}/business/offers/new`, prefill);
-    const canOpen = await Linking.canOpenURL(url);
-    if (!canOpen) {
+    const path = buildCreateOfferUrl('/business/offers/new', prefill);
+    const opened = await openWeb(path);
+    if (!opened) {
       showToast({ type: 'error', message: t('offerForm.error') });
-      return;
     }
-    await Linking.openURL(url);
-  }, [businessId, showToast, t]);
+  }, [businessId, openWeb, showToast, t]);
 }

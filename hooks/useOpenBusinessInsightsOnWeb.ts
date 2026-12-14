@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
-import { Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { getWebAppUrl } from '@/http/environment.config';
+import { useOpenWebWithAuth } from '@/hooks/useOpenWebWithAuth';
 import { useBusinessStore } from '@/stores/useBusinessStore';
 import { useToastStore } from '@/stores/useToastStore';
 
@@ -15,6 +14,7 @@ export function useOpenBusinessInsightsOnWeb() {
   const showToast = useToastStore((s) => s.show);
   const businessId = useBusinessStore((s) => s.businessId);
   const selectedBranchId = useBusinessStore((s) => s.selectedBranchId);
+  const openWeb = useOpenWebWithAuth();
 
   return useCallback(async () => {
     if (!businessId) {
@@ -27,12 +27,9 @@ export function useOpenBusinessInsightsOnWeb() {
 
     // Web preselects this branch when it is eligible (ignored otherwise).
     const query = selectedBranchId ? `?branch=${encodeURIComponent(selectedBranchId)}` : '';
-    const url = `${getWebAppUrl()}/business/insights${query}`;
-    const canOpen = await Linking.canOpenURL(url);
-    if (!canOpen) {
+    const opened = await openWeb(`/business/insights${query}`);
+    if (!opened) {
       showToast({ type: 'error', message: t('businessHome.upsell.openWebError') });
-      return;
     }
-    await Linking.openURL(url);
-  }, [businessId, selectedBranchId, showToast, t]);
+  }, [businessId, openWeb, selectedBranchId, showToast, t]);
 }
