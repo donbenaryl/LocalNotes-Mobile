@@ -6,8 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
 import { FACEBOOK_BLUE, FacebookIcon } from "@/components/ui/icons/FacebookIcon";
-import { inviteFriends } from "@/utils/inviteFriends";
-import { useAuthStore } from "@/stores/useAuthStore";
+import { ShareToUsersSheet, type ShareToUsersTarget } from "@/components/ui/ShareToUsersSheet";
 import { BRAND, BRAND_ON_DARK } from "@/constants/colors";
 import { ConnectNowModal } from "./ConnectNow/ConnectNowModal";
 import { FindContactsModal } from "./FindContacts/FindContactsModal";
@@ -24,6 +23,8 @@ const ICON_SIZE = 24;
 const ICON_COLOR = "#FFFFFF";
 /** iOS can't present a second RN Modal until the first has finished dismissing. */
 const MODAL_HANDOFF_DELAY_MS = 350;
+
+const INVITE_TARGET: ShareToUsersTarget = { kind: "invite" };
 
 const OPTIONS: FindFriendsOption[] = [
   {
@@ -46,8 +47,8 @@ const OPTIONS: FindFriendsOption[] = [
 export function FollowingFindFriends() {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
-  const userId = useAuthStore((state) => state.user?.id);
   const [visible, setVisible] = useState(false);
+  const [inviteVisible, setInviteVisible] = useState(false);
   const [connectNowVisible, setConnectNowVisible] = useState(false);
   // Mount lazily so location/contacts permission is only requested once the user opts in.
   const [connectNowMounted, setConnectNowMounted] = useState(false);
@@ -83,7 +84,10 @@ export function FollowingFindFriends() {
       return;
     }
     if (id === "inviteFriends") {
-      inviteFriends(t, userId);
+      handoffTimerRef.current = setTimeout(
+        () => setInviteVisible(true),
+        MODAL_HANDOFF_DELAY_MS,
+      );
       return;
     }
     toast.info(t("alerts.comingSoonMessage"), { title: t("alerts.comingSoon") });
@@ -136,6 +140,13 @@ export function FollowingFindFriends() {
           ))}
         </View>
       </Modal>
+
+      <ShareToUsersSheet
+        visible={inviteVisible}
+        onClose={() => setInviteVisible(false)}
+        title={t("home.following.findFriends.inviteFriends.title")}
+        target={INVITE_TARGET}
+      />
 
       {connectNowMounted ? (
         <ConnectNowModal

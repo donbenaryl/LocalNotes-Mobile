@@ -31,7 +31,7 @@ import listService from '@/http/list-api/list.service';
 import notesService from '@/http/notes-api/notes.service';
 import { useShareRecipients } from '@/hooks/useShareRecipients';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { inviteFriends } from '@/utils/inviteFriends';
+import { buildInviteUrl, inviteFriends } from '@/utils/inviteFriends';
 import {
   buildShareAppUrl,
   INSTALL_CHECK_URLS,
@@ -51,7 +51,8 @@ export type ShareToUsersTarget =
   | { kind: 'profile'; userId: string }
   | { kind: 'business'; businessId: string }
   | { kind: 'pick'; itemId: string }
-  | { kind: 'offer'; noteId: string };
+  | { kind: 'offer'; noteId: string }
+  | { kind: 'invite' };
 
 interface ShareToUsersSheetProps {
   visible: boolean;
@@ -62,8 +63,12 @@ interface ShareToUsersSheetProps {
   onShared?: () => void;
 }
 
-function buildNativeShareUrl(target: ShareToUsersTarget | null): string | null {
+function buildNativeShareUrl(
+  target: ShareToUsersTarget | null,
+  meId?: string | null,
+): string | null {
   if (!target) return null;
+  if (target.kind === 'invite') return buildInviteUrl(meId);
   const web = getWebAppUrl();
   if (!web) return null;
 
@@ -105,6 +110,9 @@ async function shareWithUsers(
     case 'offer':
       response = await notesService.shareNote(target.noteId, userIds);
       break;
+    case 'invite':
+      // Invites go out via external apps only; there is no in-app recipient endpoint.
+      throw new Error('Invite target cannot be shared with in-app users');
   }
 
   if (response.error) {
@@ -152,9 +160,18 @@ export function ShareToUsersSheet({
     }
   }, [visible]);
 
-  const nativeShareUrl = useMemo(() => buildNativeShareUrl(target), [target]);
+  const isInvite = target?.kind === 'invite';
+  const nativeShareUrl = useMemo(
+    () => buildNativeShareUrl(target, meId),
+    [target, meId],
+  );
 
   const shareMessage = useMemo(() => {
+    if (isInvite) {
+      return nativeShareUrl
+        ? t('home.following.findFriends.inviteMessage', { url: nativeShareUrl })
+        : t('home.following.findFriends.inviteMessageNoUrl');
+    }
     const shareTitle = shareInfo?.title?.trim() || '';
     if (nativeShareUrl) {
       return shareTitle
@@ -164,7 +181,7 @@ export function ShareToUsersSheet({
     return shareTitle
       ? t('share.nativeMessageTitleOnly', { title: shareTitle })
       : t('home.following.findFriends.inviteMessageNoUrl');
-  }, [nativeShareUrl, shareInfo?.title, t]);
+  }, [isInvite, nativeShareUrl, shareInfo?.title, t]);
 
   const handleClose = useCallback(() => {
     if (isSharing) return;
@@ -385,29 +402,35 @@ export function ShareToUsersSheet({
       >
         <View className="gap-5">
           <View className="h-9 items-center justify-center">
-            <Pressable
-              onPress={handleOpenSearch}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('share.search')}
-              className="absolute left-0 cursor-pointer"
-            >
-              <Search size={24} color={searchIconColor} />
-            </Pressable>
+            {isInvite ? null : (
+              <Pressable
+                onPress={handleOpenSearch}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('share.search')}
+                className="absolute left-0 cursor-pointer"
+              >
+                <Search size={24} color={searchIconColor} />
+              </Pressable>
+            )}
             <Text className="font-geist-bold text-lg text-ink dark:text-dk-text">
               {title ?? t('share.sendTo')}
             </Text>
           </View>
 
-          <ShareUserRow
-            users={recipients}
-            sentIds={sentIds}
-            sendingIds={sendingIds}
-            onSelectUser={(user) => void handleSendToUser(user)}
-            onInvite={() => inviteFriends(t, meId)}
-          />
+          {isInvite ? null : (
+            <>
+              <ShareUserRow
+                users={recipients}
+                sentIds={sentIds}
+                sendingIds={sendingIds}
+                onSelectUser={(user) => void handleSendToUser(user)}
+                onInvite={() => inviteFriends(t, meId)}
+              />
 
-          <View className="h-px bg-brand/15 dark:bg-dk-border" />
+              <View className="h-px bg-brand/15 dark:bg-dk-border" />
+            </>
+          )}
 
           <ShareAppsRow apps={apps} />
 
