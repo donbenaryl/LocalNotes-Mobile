@@ -6,6 +6,7 @@ import { SharedPickModal } from '@/components/ui/SharedPickModal';
 import { consumePendingShareLink } from '@/services/shareLinkNavigation';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { useLocationLaunchPrompt } from '@/hooks/useLocationLaunchPrompt';
 import { usePendingShareLinkStore } from '../../stores/usePendingShareLinkStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useListDetailModalStore } from '../../stores/useListDetailModalStore';
@@ -24,6 +25,7 @@ export default function AppLayout() {
   const offerModalViewOrigin = useOfferDetailModalStore((s) => s.viewOrigin);
   const closeOfferModal = useOfferDetailModalStore((s) => s.close);
   usePushNotifications();
+  useLocationLaunchPrompt(isAuthenticated && !isSessionLocked && Boolean(user));
 
   useEffect(() => {
     if (!isAuthenticated || isSessionLocked || user) {

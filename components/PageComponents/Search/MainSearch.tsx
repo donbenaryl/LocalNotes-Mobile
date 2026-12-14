@@ -114,7 +114,8 @@ export default function MainSearch() {
           ? resultCounts.lists
           : resultCounts.people;
 
-  const { cityLabel: detectedCityLabel } = useHomeLocationLabel();
+  const { cityLabel: detectedCityLabel, isLoading: isLocationLoading } =
+    useHomeLocationLabel();
 
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [selectedFollowPick, setSelectedFollowPick] =
@@ -289,6 +290,10 @@ export default function MainSearch() {
     setLocationMode("city");
   };
 
+  const handleCurrentLocationEnabled = () => {
+    setLocationMode("auto");
+  };
+
   const handleAllSelected = () => {
     setManualLocation(null);
     setLocationMode("all");
@@ -372,8 +377,10 @@ export default function MainSearch() {
                 onMeasuredBottomChange={setFilterHeaderBottom}
                 cityLabel={cityLabel}
                 isAllLocations={effectiveLocationMode === "all"}
+                isLocationLoading={isLocationInitializing || isLocationLoading}
                 onCitySelected={handleCitySelected}
                 onAllSelected={handleAllSelected}
+                onCurrentLocationEnabled={handleCurrentLocationEnabled}
                 matchThreshold={matchThreshold}
                 matchPriorities={matchPriorities}
                 onMatchApply={handleMatchApply}

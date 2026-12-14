@@ -20,18 +20,27 @@ import { SpotlightTabSkeleton } from "./SpotlightTabSkeleton";
 function SpotlightLocationBar({
   cityLabel,
   isLoading,
+  isAllSelected,
   onLocationSelected,
+  onAllSelected,
+  onCurrentLocationEnabled,
 }: {
   cityLabel: string;
   isLoading: boolean;
+  isAllSelected: boolean;
   onLocationSelected: (location: GeoLocation) => void;
+  onAllSelected: () => void;
+  onCurrentLocationEnabled: () => void;
 }) {
   return (
     <View className="mb-1 flex-row items-center justify-end px-4">
       <LocationPickerChip
         cityLabel={cityLabel}
         isLoading={isLoading}
+        isAllSelected={isAllSelected}
         onLocationSelected={onLocationSelected}
+        onAllSelected={onAllSelected}
+        onCurrentLocationEnabled={onCurrentLocationEnabled}
         citiesOnly
       />
     </View>
@@ -41,12 +50,18 @@ function SpotlightLocationBar({
 function SpotlightShell({
   cityLabel,
   isLocationLoading,
+  isAllSelected,
   onLocationSelected,
+  onAllSelected,
+  onCurrentLocationEnabled,
   children,
 }: {
   cityLabel: string;
   isLocationLoading: boolean;
+  isAllSelected: boolean;
   onLocationSelected: (location: GeoLocation) => void;
+  onAllSelected: () => void;
+  onCurrentLocationEnabled: () => void;
   children: ReactNode;
 }) {
   return (
@@ -54,7 +69,10 @@ function SpotlightShell({
       <SpotlightLocationBar
         cityLabel={cityLabel}
         isLoading={isLocationLoading}
+        isAllSelected={isAllSelected}
         onLocationSelected={onLocationSelected}
+        onAllSelected={onAllSelected}
+        onCurrentLocationEnabled={onCurrentLocationEnabled}
       />
       {children}
     </View>
@@ -68,7 +86,10 @@ export function SpotlightTab() {
     isLoading: isLocationLoading,
     cityForQuery,
     coordinates,
+    isAllSelected,
     onLocationSelected,
+    onAllSelected,
+    onCurrentLocationEnabled,
   } = useSelectableLocation();
   const { data, isLoading, isRefetching, error, refetch } = useSpotlightEdition(
     {
@@ -88,7 +109,10 @@ export function SpotlightTab() {
   const shellProps = {
     cityLabel,
     isLocationLoading,
+    isAllSelected,
     onLocationSelected,
+    onAllSelected,
+    onCurrentLocationEnabled,
   };
 
   if (isLoading || isLocationLoading) {

@@ -28,6 +28,7 @@ import { useHomeLists } from "@/hooks/useHomeLists";
 import { useHomePicks } from "@/hooks/useHomePicks";
 import { useHomeBusinesses } from "@/hooks/useHomeBusinesses";
 import type { BusinessItemDAO } from "@/http/business-api/types";
+import { resolveDefaultLocationMode } from "@/utils/defaultLocationMode";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import { useUserCoordinates } from "@/hooks/useUserCoordinates";
 import { sortPicksWithImagesFirst } from "@/utils/homePicks";
@@ -203,7 +204,7 @@ export function HomeTab() {
   const [matchPriorities, setMatchPriorities] = useState<MatchPriorities>({});
   const [selectedVibes, setSelectedVibes] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [locationMode, setLocationMode] = useState<HomeLocationMode>("all");
+  const [userLocationMode, setUserLocationMode] = useState<HomeLocationMode | null>(null);
   const [manualLocation, setManualLocation] = useState<GeoLocation | null>(null);
 
   const handleFilterChange = (filter: HomeListFilter) => {
@@ -243,7 +244,14 @@ export function HomeTab() {
   };
 
   const { cityLabel: detectedCityLabel, isLoading: isLocationLoading } = useHomeLocationLabel();
-  const { coordinates: userCoordinates } = useUserCoordinates();
+  const { coordinates: userCoordinates, isLoading: isCoordinatesLoading } =
+    useUserCoordinates();
+
+  // Until the user picks, default to home address -> device location -> "all".
+  const isLocationInitializing = userLocationMode === null && isCoordinatesLoading;
+  const locationMode: HomeLocationMode =
+    userLocationMode ??
+    (isLocationInitializing ? "all" : resolveDefaultLocationMode(userCoordinates));
   const cityLabel =
     locationMode === "all"
       ? t("home.location.all")
@@ -272,12 +280,12 @@ export function HomeTab() {
   }, [locationMode, manualLocation, userCoordinates, activeFilters]);
 
   const handleCitySelected = (location: GeoLocation) => {
-    setLocationMode("city");
+    setUserLocationMode("city");
     setManualLocation(location);
   };
 
   const handleAllSelected = () => {
-    setLocationMode("all");
+    setUserLocationMode("all");
     setManualLocation(null);
   };
 
@@ -538,8 +546,9 @@ export function HomeTab() {
             onFilterChange={handleFilterChange}
             onCitySelected={handleCitySelected}
             onAllSelected={handleAllSelected}
+            onCurrentLocationEnabled={() => setUserLocationMode("auto")}
             isAllLocations={locationMode === "all"}
-            isCityLoading={isLocationLoading}
+            isCityLoading={isLocationLoading || isLocationInitializing}
             matchThreshold={matchThreshold}
             matchPriorities={matchPriorities}
             onMatchApply={handleMatchApply}

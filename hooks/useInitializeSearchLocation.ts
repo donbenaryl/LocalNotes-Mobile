@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useUserCoordinates } from "@/hooks/useUserCoordinates";
 import { useSearchStore } from "@/stores/useSearchStore";
+import { resolveDefaultLocationMode } from "@/utils/defaultLocationMode";
 
 /**
  * One-time search location default: home address (profile coords) → device GPS → "all".
@@ -19,7 +20,7 @@ export function useInitializeSearchLocation(): { isInitializing: boolean } {
   useEffect(() => {
     if (hasAppliedDefaultLocation || isLoading) return;
 
-    setLocationMode(coordinates ? "auto" : "all");
+    setLocationMode(resolveDefaultLocationMode(coordinates));
     setHasAppliedDefaultLocation(true);
   }, [
     hasAppliedDefaultLocation,

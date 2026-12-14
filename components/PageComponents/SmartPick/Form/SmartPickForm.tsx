@@ -28,7 +28,10 @@ interface SmartPickFormProps {
   errorMessage: string | null;
   cityLabel: string;
   isLocationLoading: boolean;
+  isAllSelected: boolean;
   onLocationSelected: (location: GeoLocation) => void;
+  onAllSelected: () => void;
+  onCurrentLocationEnabled: () => void;
 }
 
 const ENGINE_ICONS = {
@@ -50,7 +53,10 @@ export function SmartPickForm({
   errorMessage,
   cityLabel,
   isLocationLoading,
+  isAllSelected,
   onLocationSelected,
+  onAllSelected,
+  onCurrentLocationEnabled,
 }: SmartPickFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -103,7 +109,10 @@ export function SmartPickForm({
             <LocationPickerChip
               cityLabel={cityLabel}
               isLoading={isLocationLoading}
+              isAllSelected={isAllSelected}
               onLocationSelected={onLocationSelected}
+              onAllSelected={onAllSelected}
+              onCurrentLocationEnabled={onCurrentLocationEnabled}
             />
           </View>
           <Text className="font-geist-semibold text-2xl leading-6 text-white">

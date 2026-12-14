@@ -36,8 +36,10 @@ const DEFAULT_RADIUS_KM = 15;
 interface SearchFilterHeaderProps {
   cityLabel: string;
   isAllLocations?: boolean;
+  isLocationLoading?: boolean;
   onCitySelected: (location: GeoLocation) => void;
   onAllSelected?: () => void;
+  onCurrentLocationEnabled?: () => void;
   matchThreshold: number | null;
   matchPriorities?: MatchPriorities;
   onMatchApply: (
@@ -60,8 +62,10 @@ interface SearchFilterHeaderProps {
 export function SearchFilterHeader({
   cityLabel,
   isAllLocations = true,
+  isLocationLoading = false,
   onCitySelected,
   onAllSelected,
+  onCurrentLocationEnabled,
   matchThreshold,
   matchPriorities,
   onMatchApply,
@@ -239,9 +243,11 @@ export function SearchFilterHeader({
         >
           <LocationInputModalTrigger
             cityLabel={cityLabel}
+            isLoading={isLocationLoading}
             isAllSelected={isAllLocations}
             onLocationSelected={onCitySelected}
             onAllSelected={onAllSelected}
+            onCurrentLocationEnabled={onCurrentLocationEnabled}
             citiesOnly
           />
           {showVibeFilter ? (

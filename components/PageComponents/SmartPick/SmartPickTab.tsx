@@ -15,8 +15,15 @@ import { View } from 'react-native';
 export function SmartPickTab() {
   const [step, setStep] = useState<'form' | 'result'>('form');
   const [formState, setFormState] = useState<SmartPickFormState>(EMPTY_SMART_PICK_FORM);
-  const { cityLabel, isLoading: isLocationLoading, coordinates, onLocationSelected } =
-    useSelectableLocation();
+  const {
+    cityLabel,
+    isLoading: isLocationLoading,
+    coordinates,
+    isAllSelected,
+    onLocationSelected,
+    onAllSelected,
+    onCurrentLocationEnabled,
+  } = useSelectableLocation();
   const { createSmartPick, conversation, isCreating, error, reset } = useCreateSmartPick();
 
   const handleChange = (patch: Partial<SmartPickFormState>) => {
@@ -77,7 +84,10 @@ export function SmartPickTab() {
       <LocationPickerChip
         cityLabel={cityLabel}
         isLoading={isLocationLoading}
+        isAllSelected={isAllSelected}
         onLocationSelected={onLocationSelected}
+        onAllSelected={onAllSelected}
+        onCurrentLocationEnabled={onCurrentLocationEnabled}
       />
     </View>
   );
@@ -117,6 +127,9 @@ export function SmartPickTab() {
         errorMessage={error}
         cityLabel={cityLabel}
         isLocationLoading={isLocationLoading}
+        isAllSelected={isAllSelected}
+        onAllSelected={onAllSelected}
+        onCurrentLocationEnabled={onCurrentLocationEnabled}
         onLocationSelected={onLocationSelected}
       />
     </KeyboardAwareScrollView>

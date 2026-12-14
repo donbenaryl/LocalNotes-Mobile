@@ -33,6 +33,7 @@ interface HomeFilterHeaderProps {
   onFilterChange: (filter: HomeListFilter) => void;
   onCitySelected: (location: GeoLocation) => void;
   onAllSelected?: () => void;
+  onCurrentLocationEnabled?: () => void;
   isAllLocations?: boolean;
   isCityLoading?: boolean;
   matchThreshold?: number | null;
@@ -89,6 +90,7 @@ export function HomeFilterHeader({
   onFilterChange,
   onCitySelected,
   onAllSelected,
+  onCurrentLocationEnabled,
   isAllLocations = true,
   isCityLoading = false,
   matchThreshold,
@@ -139,10 +141,6 @@ export function HomeFilterHeader({
             <View className="ml-0.5 opacity-55">
               <ChevronDown size={9} color="#6B7280" />
             </View>
-            <Text className="mx-1 text-xs text-gray-400">·</Text>
-            <Text className="font-geist-medium text-xs text-ink dark:text-dk-text">
-              {timeLabel}
-            </Text>
           </>
         ) : (
           <>
@@ -151,6 +149,7 @@ export function HomeFilterHeader({
               isAllSelected={isAllLocations}
               onLocationSelected={onCitySelected}
               onAllSelected={onAllSelected}
+              onCurrentLocationEnabled={onCurrentLocationEnabled}
               citiesOnly
             />
           </>

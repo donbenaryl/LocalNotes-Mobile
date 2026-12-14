@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { MapPin, Bookmark, ChevronDown, Globe } from 'lucide-react-native';
+import { MapPin, Bookmark, ChevronDown, Globe, Navigation } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from 'nativewind';
 import { LocationInput } from '@/components/ui/LocationInput';
@@ -21,6 +21,8 @@ import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { Location as GeoLocation } from '@/http/list-api/types';
+import { useEnableLocationPrompt } from '@/hooks/useEnableLocationPrompt';
+import type { EnableLocationAction } from '@/utils/locationPermission';
 
 export function formatLocationLabel(location: GeoLocation): string {
   // street_address holds the complete address when set from Google Places.
@@ -60,6 +62,11 @@ interface LocationInputModalProps {
   defaultValue?: string;
   /** City-only search (Mapbox) instead of Google Places. */
   citiesOnly?: boolean;
+  enableLocationAction?: EnableLocationAction;
+  /** Resolves true when location permission is now granted. */
+  onEnableLocation?: () => Promise<boolean>;
+  /** Called after location was enabled from the picker. */
+  onCurrentLocationEnabled?: () => void;
 }
 
 interface LocationInputModalTriggerProps {
@@ -68,6 +75,10 @@ interface LocationInputModalTriggerProps {
   onLocationSelected: (location: GeoLocation) => void;
   onAllSelected?: () => void;
   citiesOnly?: boolean;
+  /** Show a skeleton instead of the chip while the default location resolves. */
+  isLoading?: boolean;
+  /** Called after the user enables device location from the picker. */
+  onCurrentLocationEnabled?: () => void;
 }
 
 export function LocationInputModalTrigger({
@@ -76,17 +87,29 @@ export function LocationInputModalTrigger({
   onLocationSelected,
   onAllSelected,
   citiesOnly = false,
+  isLoading = false,
+  onCurrentLocationEnabled,
 }: LocationInputModalTriggerProps) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [selectedAddressLabel, setSelectedAddressLabel] = useState<string | null>(null);
   const { colorScheme } = useColorScheme();
   const iconColor = colorScheme === 'dark' ? '#F7F3EC' : '#1A1714';
+  const { action: enableLocationAction, onEnable } = useEnableLocationPrompt();
 
   const fullLabel = isAllSelected
     ? t('home.location.chooseLocation')
     : selectedAddressLabel || cityLabel;
   const label = truncateChipLabel(fullLabel);
+
+  if (isLoading) {
+    return (
+      <View className="flex-row items-center">
+        <MapPin size={13} color="#6B7280" />
+        <Skeleton className="ml-1 h-4 w-24 rounded-lg" />
+      </View>
+    );
+  }
 
   return (
     <>
@@ -104,6 +127,12 @@ export function LocationInputModalTrigger({
         visible={visible}
         isAllSelected={isAllSelected}
         citiesOnly={citiesOnly}
+        enableLocationAction={enableLocationAction}
+        onEnableLocation={onEnable}
+        onCurrentLocationEnabled={() => {
+          setSelectedAddressLabel(null);
+          onCurrentLocationEnabled?.();
+        }}
         onClose={() => setVisible(false)}
         onLocationSelected={(loc) => {
           setSelectedAddressLabel(formatLocationLabel(loc));
@@ -127,30 +156,30 @@ export function LocationInputModalTrigger({
 interface LocationPickerChipProps {
   cityLabel: string;
   isLoading?: boolean;
+  isAllSelected?: boolean;
   onLocationSelected: (location: GeoLocation) => void;
+  onAllSelected?: () => void;
+  onCurrentLocationEnabled?: () => void;
   citiesOnly?: boolean;
 }
 
 export function LocationPickerChip({
   cityLabel,
   isLoading = false,
+  isAllSelected = false,
   onLocationSelected,
+  onAllSelected,
+  onCurrentLocationEnabled,
   citiesOnly = false,
 }: LocationPickerChipProps) {
-  if (isLoading) {
-    return (
-      <View className="flex-row items-center">
-        <MapPin size={13} color="#6B7280" />
-        <Skeleton className="ml-1 h-4 w-24 rounded-lg" />
-      </View>
-    );
-  }
-
   return (
     <LocationInputModalTrigger
       cityLabel={cityLabel}
-      isAllSelected={false}
+      isLoading={isLoading}
+      isAllSelected={isAllSelected}
       onLocationSelected={onLocationSelected}
+      onAllSelected={onAllSelected}
+      onCurrentLocationEnabled={onCurrentLocationEnabled}
       citiesOnly={citiesOnly}
     />
   );
@@ -163,6 +192,9 @@ export function LocationInputModal({
   onAllSelected,
   isAllSelected = false,
   citiesOnly = false,
+  enableLocationAction = 'none',
+  onEnableLocation,
+  onCurrentLocationEnabled,
 }: LocationInputModalProps) {
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
@@ -267,6 +299,14 @@ export function LocationInputModal({
     slideDown(onClose);
   }, [onAllSelected, onClose, slideDown]);
 
+  const handleEnableLocation = useCallback(async () => {
+    const granted = await onEnableLocation?.();
+    if (granted) {
+      onCurrentLocationEnabled?.();
+      slideDown(onClose);
+    }
+  }, [onEnableLocation, onCurrentLocationEnabled, onClose, slideDown]);
+
   useEffect(() => {
     if (visible) {
       setIsSearchMode(false);
@@ -359,6 +399,29 @@ export function LocationInputModal({
 
                 {!isSearchMode && (
                   <>
+                    {enableLocationAction !== 'none' && (
+                      <Pressable
+                        onPress={() => void handleEnableLocation()}
+                        className="flex-row items-center gap-4 py-3.5 border-b border-gray-100 dark:border-dk-line cursor-pointer px-6"
+                      >
+                        <View className="w-10 h-10 rounded-full bg-brand-tint dark:bg-brand/20 items-center justify-center shrink-0">
+                          <Navigation size={18} color="#1A1714" />
+                        </View>
+                        <View className="flex-1">
+                          <Text className="font-geist-medium text-[15px] text-ink dark:text-dk-text">
+                            {enableLocationAction === 'settings'
+                              ? t('home.location.openSettings')
+                              : t('home.location.enableTitle')}
+                          </Text>
+                          <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
+                            {enableLocationAction === 'settings'
+                              ? t('home.location.openSettingsDescription')
+                              : t('home.location.enableDescription')}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    )}
+
                     {onAllSelected && (
                       <Pressable
                         onPress={handleAllSelect}

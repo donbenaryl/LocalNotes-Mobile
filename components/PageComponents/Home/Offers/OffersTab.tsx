@@ -27,18 +27,27 @@ interface OffersSectionProps {
 function OffersLocationBar({
   cityLabel,
   isLoading,
+  isAllSelected,
   onLocationSelected,
+  onAllSelected,
+  onCurrentLocationEnabled,
 }: {
   cityLabel: string;
   isLoading: boolean;
+  isAllSelected: boolean;
   onLocationSelected: (location: GeoLocation) => void;
+  onAllSelected: () => void;
+  onCurrentLocationEnabled: () => void;
 }) {
   return (
     <View className="mb-1 flex-row items-center justify-end px-4">
       <LocationPickerChip
         cityLabel={cityLabel}
         isLoading={isLoading}
+        isAllSelected={isAllSelected}
         onLocationSelected={onLocationSelected}
+        onAllSelected={onAllSelected}
+        onCurrentLocationEnabled={onCurrentLocationEnabled}
       />
     </View>
   );
@@ -47,12 +56,18 @@ function OffersLocationBar({
 function OffersShell({
   cityLabel,
   isLocationLoading,
+  isAllSelected,
   onLocationSelected,
+  onAllSelected,
+  onCurrentLocationEnabled,
   children,
 }: {
   cityLabel: string;
   isLocationLoading: boolean;
+  isAllSelected: boolean;
   onLocationSelected: (location: GeoLocation) => void;
+  onAllSelected: () => void;
+  onCurrentLocationEnabled: () => void;
   children: ReactNode;
 }) {
   return (
@@ -60,7 +75,10 @@ function OffersShell({
       <OffersLocationBar
         cityLabel={cityLabel}
         isLoading={isLocationLoading}
+        isAllSelected={isAllSelected}
         onLocationSelected={onLocationSelected}
+        onAllSelected={onAllSelected}
+        onCurrentLocationEnabled={onCurrentLocationEnabled}
       />
       {children}
     </View>
@@ -118,7 +136,10 @@ export function OffersTab() {
     cityLabel,
     isLoading: isLocationLoading,
     coordinates,
+    isAllSelected,
     onLocationSelected,
+    onAllSelected,
+    onCurrentLocationEnabled,
   } = useSelectableLocation();
   const { sections, totalCount, isLoading, isRefetching, error, refetch } =
     useOffersFeed(coordinates, !isLocationLoading);
@@ -133,7 +154,10 @@ export function OffersTab() {
   const shellProps = {
     cityLabel,
     isLocationLoading,
+    isAllSelected,
     onLocationSelected,
+    onAllSelected,
+    onCurrentLocationEnabled,
   };
 
   if (isLoading || isLocationLoading) {
