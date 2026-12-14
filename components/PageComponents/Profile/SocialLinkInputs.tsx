@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { TextInput } from "@/components/ui/TextInput";
 import {
-  validateSocialUrl,
+  extractSocialUsername,
+  formatSocialInputForDisplay,
+  describeSocialInputError,
   type SocialNetwork,
   type SocialNetworkConfig,
 } from "@/utils/socialLinks";
@@ -15,7 +17,7 @@ interface SocialLinkInputsProps {
   editable?: boolean;
 }
 
-/** One URL input per network, with inline validation. Shared by user and business forms. */
+/** One input per network (username or URL), with inline validation. Shared by user and business forms. */
 export function SocialLinkInputs({
   networks,
   values,
@@ -28,21 +30,24 @@ export function SocialLinkInputs({
     <>
       {networks.map((network, index) => {
         const value = values[network.key] ?? "";
-        const invalid = !validateSocialUrl(network.key, value);
+        const isUsername = !!network.username;
+        const error = describeSocialInputError(t, network.key, value);
         return (
           <TextInput
             key={network.key}
             label={t(network.labelKey)}
-            value={value}
-            onChangeText={(next) => onChange(network.key, next)}
+            value={formatSocialInputForDisplay(network.key, value)}
+            onChangeText={(next) =>
+              onChange(network.key, extractSocialUsername(network.key, next))
+            }
             placeholder={network.placeholder}
             placeholderTextColor={PLACEHOLDER_COLOR}
-            keyboardType="url"
+            keyboardType={isUsername ? "default" : "url"}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType={index === networks.length - 1 ? "done" : "next"}
             editable={editable}
-            error={invalid ? t(network.errorKey) : undefined}
+            error={error ?? undefined}
           />
         );
       })}

@@ -70,8 +70,10 @@ import {
   EMPTY_SOCIAL_VALUES,
   SOCIAL_NETWORKS,
   getSocialNetworkConfig,
-  isValidSocialUrl,
-  normalizeSocialUrl,
+  isSocialInputDirty,
+  resolveSocialUrlToSave,
+  socialUrlToInput,
+  describeSocialInputError,
   type BusinessSocialValues,
   type DisplaySocialNetwork,
   type SocialNetwork,
@@ -131,7 +133,11 @@ const PROFILE_SOCIAL_FIELDS: Record<SocialNetwork, ProfileSocialField> = {
 };
 
 function socialLinksFromBusiness(info: BusinessItemDAO): BusinessSocialValues {
-  return { ...EMPTY_BUSINESS_SOCIAL_VALUES, ...(info.social_links ?? {}) };
+  const values = { ...EMPTY_BUSINESS_SOCIAL_VALUES };
+  for (const { key } of DISPLAY_SOCIAL_NETWORKS) {
+    values[key] = socialUrlToInput(key, info.social_links?.[key]);
+  }
+  return values;
 }
 
 function personalFromProfile(profile: profileItemDAO): EditProfilePersonalValues {
@@ -148,7 +154,7 @@ function socialFromProfile(profile: profileItemDAO): EditProfileSocialValues {
   const values = { ...EMPTY_SOCIAL_VALUES };
   for (const { key } of SOCIAL_NETWORKS) {
     const raw = profile[PROFILE_SOCIAL_FIELDS[key]];
-    values[key] = typeof raw === "string" ? raw : "";
+    values[key] = socialUrlToInput(key, typeof raw === "string" ? raw : "");
   }
   return values;
 }
@@ -323,7 +329,11 @@ export default function EditProfile() {
   const isSocialDirty = profile
     ? SOCIAL_NETWORKS.some(({ key }) => {
         const saved = profile[PROFILE_SOCIAL_FIELDS[key]];
-        return social[key].trim() !== (typeof saved === "string" ? saved : "").trim();
+        return isSocialInputDirty(
+          key,
+          social[key],
+          typeof saved === "string" ? saved : "",
+        );
       })
     : false;
 
@@ -331,9 +341,10 @@ export default function EditProfile() {
     !!businessInfo &&
     DISPLAY_SOCIAL_NETWORKS.some(({ key }) => {
       const k = key as DisplaySocialNetwork;
-      return (
-        (businessForm.socialLinks?.[k] ?? "").trim() !==
-        (businessInfo.social_links?.[k] ?? "").trim()
+      return isSocialInputDirty(
+        key,
+        businessForm.socialLinks?.[k] ?? "",
+        businessInfo.social_links?.[k],
       );
     });
 
@@ -535,12 +546,17 @@ export default function EditProfile() {
 
   async function saveSocial() {
     const dto: updateAccountDTO = {};
-    for (const { key, errorKey } of SOCIAL_NETWORKS) {
+    for (const { key } of SOCIAL_NETWORKS) {
       const raw = social[key].trim();
-      if (raw && !isValidSocialUrl(key, raw)) {
-        throw new Error(t(errorKey));
-      }
-      dto[PROFILE_SOCIAL_FIELDS[key]] = raw ? normalizeSocialUrl(raw) : null;
+      const socialError = describeSocialInputError(t, key, raw);
+      if (socialError) throw new Error(socialError);
+      const saved = profile?.[PROFILE_SOCIAL_FIELDS[key]];
+      const url = resolveSocialUrlToSave(
+        key,
+        raw,
+        typeof saved === "string" ? saved : "",
+      );
+      dto[PROFILE_SOCIAL_FIELDS[key]] = url || null;
     }
 
     const res = await accountService.updateAccount(dto);
@@ -568,14 +584,17 @@ export default function EditProfile() {
     }
 
     const socialLinks: Partial<Record<DisplaySocialNetwork, string>> = {};
-    for (const { key, errorKey } of DISPLAY_SOCIAL_NETWORKS) {
+    for (const { key } of DISPLAY_SOCIAL_NETWORKS) {
       const k = key as DisplaySocialNetwork;
       const raw = (businessForm.socialLinks?.[k] ?? "").trim();
       if (!raw) continue;
-      if (!isValidSocialUrl(key, raw)) {
-        throw new Error(t(errorKey));
-      }
-      socialLinks[k] = normalizeSocialUrl(raw);
+      const socialError = describeSocialInputError(t, key, raw);
+      if (socialError) throw new Error(socialError);
+      socialLinks[k] = resolveSocialUrlToSave(
+        key,
+        raw,
+        businessInfo?.social_links?.[k],
+      );
     }
 
     if (businessForm.logoDeleted && !businessForm.logoFiles[0]) {
