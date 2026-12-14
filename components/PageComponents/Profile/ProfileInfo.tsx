@@ -664,19 +664,6 @@ function UserProfileInfo({
                 </Text>
               </View>
             ) : null}
-            {/* <Text className="mt-0.5 font-geist-medium text-[11.5px] text-gray-400 dark:text-dk-faint">
-              {t('personality.basedOnActivity')}
-            </Text>
-            <Pressable
-                onPress={() =>
-                  router.push({ pathname: '/personality', params: { isRetake: 'true' } })
-                }
-                className="mt-1 cursor-pointer"
-              >
-                <Text className="font-geist-semibold text-[12.5px] text-brand dark:text-dk-text">
-                  {t('personality.takeQuizCta')}
-                </Text>
-            </Pressable> */}
             {profile.personality_name && isInferredPersonality(profile.personality_source) ? (
               <Text className="mt-0.5 font-geist-medium text-[11.5px] text-gray-400 dark:text-dk-faint">
                 {t('personality.basedOnActivity')}
