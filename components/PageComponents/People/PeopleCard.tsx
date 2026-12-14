@@ -6,7 +6,9 @@ import { Avatar } from "@/components/ui/Avatar";
 import { ExpandableText } from "@/components/ui/ExpandableText";
 import { FollowButton } from "@/components/ui/FollowButton";
 import { WhiteBox } from "@/components/ui/WhiteBox";
+import { useUserFollow } from "@/hooks/useUserFollow";
 import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
+import { resolveOptimisticFollowerCount } from "@/utils/followerCount";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import {
   getPersonalityGradientColors,
@@ -35,6 +37,17 @@ export function PeopleCard({ data, onPress }: PeopleCardProps) {
   const avatarSrc = data.profile_image_url
     ? resolveImageUrl(data.profile_image_url) ?? data.profile_image_url
     : undefined;
+  const initialIsFollowed = data.is_followed ?? false;
+  const {
+    isFollowed,
+    isLoading: isFollowLoading,
+    toggle: toggleFollow,
+  } = useUserFollow(data.id, initialIsFollowed);
+  const followersCount = resolveOptimisticFollowerCount(
+    data.followers_count ?? 0,
+    initialIsFollowed,
+    isFollowed,
+  );
 
   const handlePress = () => {
     if (onPress) {
@@ -118,13 +131,16 @@ export function PeopleCard({ data, onPress }: PeopleCardProps) {
                       count: data.list_count ?? 0,
                     }),
                     followers: t("search.people.followersCount", {
-                      count: data.followers_count ?? 0,
+                      count: followersCount,
                     }),
                   })}
                 </Text>
                 <FollowButton
                   userId={data.id}
-                  initialIsFollowed={data.is_followed ?? false}
+                  initialIsFollowed={initialIsFollowed}
+                  isFollowed={isFollowed}
+                  onToggle={toggleFollow}
+                  loading={isFollowLoading}
                   displayName={displayName}
                 />
               </View>
