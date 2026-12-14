@@ -31,7 +31,7 @@ import type { BusinessItemDAO } from "@/http/business-api/types";
 import { resolveDefaultLocationMode } from "@/utils/defaultLocationMode";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import { useUserCoordinates } from "@/hooks/useUserCoordinates";
-import { sortPicksWithImagesFirst } from "@/utils/homePicks";
+import { getHomeSkeletonVariant, sortPicksWithImagesFirst } from "@/utils/homePicks";
 import {
   getEditorialTimePhrase,
   getTimeOfDayLabel,
@@ -536,7 +536,7 @@ export function HomeTab() {
   return (
     <View className="px-4">
       {isLoading ? (
-        <HomeTabSkeleton />
+        <HomeTabSkeleton variant={getHomeSkeletonVariant(contentType)} />
       ) : (
         <>
           <HomeFilterHeader

@@ -267,3 +267,12 @@ export function countCategoryMatchingPublicPicks(
 
   return picks.filter((pick) => publicPickMatchesCategories(pick, tokens)).length;
 }
+
+export type HomeSkeletonVariant = "picks" | "lists";
+
+/** Picks use the two-column grid skeleton; lists and businesses share the full-width card skeleton. */
+export function getHomeSkeletonVariant(
+  contentType: HomeContentType,
+): HomeSkeletonVariant {
+  return contentType === "picks" ? "picks" : "lists";
+}

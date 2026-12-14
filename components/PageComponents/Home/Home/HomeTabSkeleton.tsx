@@ -1,17 +1,14 @@
 import { View } from "react-native";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WhiteBox } from "@/components/ui/WhiteBox";
+import { cn } from "@/utils/cn";
+import type { HomeSkeletonVariant } from "@/utils/homePicks";
 
 function HomeFilterSkeleton() {
   return (
-    <View className="mb-4">
-      <Skeleton className="mb-3.5 h-4 w-48 rounded-lg" />
-      <View className="flex-row gap-1.5">
-        <Skeleton className="h-9 w-28 rounded-full" />
-        <Skeleton className="h-9 w-16 rounded-full" />
-        <Skeleton className="h-9 w-20 rounded-full" />
-        <Skeleton className="h-9 w-16 rounded-full" />
-      </View>
+    <View className="mb-4 flex-row items-center justify-between">
+      <Skeleton className="h-9 w-56 rounded-full" />
+      <Skeleton className="h-4 w-24 rounded-lg" />
     </View>
   );
 }
@@ -74,12 +71,54 @@ function HomeForYouCardSkeleton() {
   );
 }
 
-export function HomeTabSkeleton() {
+function PickCardSkeleton({ heroHeight }: { heroHeight: string }) {
+  return (
+    <View className="w-full">
+      <Skeleton className={cn("w-full rounded-t-2xl rounded-b-none", heroHeight)} />
+      <View className="gap-1 p-3">
+        <View className="flex-row flex-wrap gap-1 border-b border-gray-200 pb-3 dark:border-dk-border">
+          <Skeleton className="h-5 w-14 rounded-full" />
+          <Skeleton className="h-5 w-10 rounded-full" />
+        </View>
+        <View className="flex-row items-center gap-1.5 pt-1">
+          <Skeleton className="h-6 w-6 rounded-full" />
+          <Skeleton className="h-3 flex-1 rounded-lg" />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function PicksGridSkeleton() {
+  return (
+    <View className="mb-6">
+      <Skeleton className="mb-2.5 h-3 w-24 rounded-lg" />
+      <View className="flex-row gap-3">
+        <View className="flex-1 gap-3">
+          <PickCardSkeleton heroHeight="aspect-[16/12]" />
+          <PickCardSkeleton heroHeight="h-24" />
+          <PickCardSkeleton heroHeight="aspect-[16/12]" />
+        </View>
+        <View className="flex-1 gap-3">
+          <PickCardSkeleton heroHeight="h-24" />
+          <PickCardSkeleton heroHeight="aspect-[16/12]" />
+          <PickCardSkeleton heroHeight="h-24" />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+interface HomeTabSkeletonProps {
+  variant?: HomeSkeletonVariant;
+}
+
+export function HomeTabSkeleton({ variant = "picks" }: HomeTabSkeletonProps) {
   return (
     <View>
       <HomeFilterSkeleton />
       <HomeEditorialSkeleton />
-      <ForYouRailSkeleton />
+      {variant === "picks" ? <PicksGridSkeleton /> : <ForYouRailSkeleton />}
     </View>
   );
 }
