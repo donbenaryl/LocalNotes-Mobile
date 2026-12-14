@@ -106,9 +106,6 @@ function HomeSection({
 
 // Stable references so WindowedList blocks can memoize across re-renders.
 const getListKey = (list: ListItemDAO) => list.id;
-const renderDiscoveryList = (list: ListItemDAO) => (
-  <ListCardDetailed list={list} viewOrigin="discovery" />
-);
 const getBusinessKey = (business: BusinessItemDAO) => business.id;
 const renderDiscoveryBusiness = (business: BusinessItemDAO) => (
   <BusinessCardDetailed business={business} viewOrigin="discovery" />
@@ -321,6 +318,7 @@ export function HomeTab() {
     fetchNextPage: fetchNextListsPage,
     hasNextPage: hasNextListsPage,
     isFetchingNextPage: isFetchingNextListsPage,
+    removeList,
   } = useHomeLists({
     activeFilters,
     matchThreshold,
@@ -331,6 +329,26 @@ export function HomeTab() {
     selectedCategories,
     enabled: contentType === "lists",
   });
+
+  const pinnedListId = focus?.list?.id ?? null;
+  const handleListDeleted = useCallback(
+    (listId: ListItemDAO["id"]) => {
+      removeList(listId);
+      // The just-published list is pinned separately from the cached feed.
+      if (listId === pinnedListId) clearFocus();
+    },
+    [removeList, pinnedListId, clearFocus],
+  );
+  const renderDiscoveryList = useCallback(
+    (list: ListItemDAO) => (
+      <ListCardDetailed
+        list={list}
+        viewOrigin="discovery"
+        onDeleted={handleListDeleted}
+      />
+    ),
+    [handleListDeleted],
+  );
 
   const {
     forYouPicks,

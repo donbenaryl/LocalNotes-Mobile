@@ -1,5 +1,10 @@
 import { useCallback, useMemo } from "react";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import listService from "@/http/list-api/list.service";
 import type { ListItemDAO, Location as GeoLocation, serchDTO } from "@/http/list-api/types";
 import type { HomeListFilter } from "@/components/PageComponents/Home/Home/HomeFilterHeader";
@@ -18,6 +23,10 @@ import {
 } from "@/constants/feedPagination";
 import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
 import { dedupeById } from "@/utils/dedupeById";
+import {
+  removeListFromArray,
+  removeListFromPages,
+} from "@/utils/removeListFromPages";
 
 const NEAR_YOU_RADIUS_KM = 5;
 const DEFAULT_RADIUS_KM = 15;
@@ -209,7 +218,8 @@ export function useHomeLists(options: UseHomeListsOptions) {
     staleTime: FEED_STALE_TIME_MS,
   });
 
-  const nearYouLists = nearYouQuery.data ?? [];
+  const nearYouData = nearYouQuery.data;
+  const nearYouLists = useMemo(() => nearYouData ?? [], [nearYouData]);
   const nearYouIds = useMemo(
     () => new Set(nearYouLists.map((list) => list.id)),
     [nearYouLists],
@@ -285,7 +295,23 @@ export function useHomeLists(options: UseHomeListsOptions) {
   const showNearYouSection =
     effectiveCoordinates !== null && nearYouLists.length > 0;
 
+  // Patches every filter variant so a deleted list vanishes immediately.
+  const removeList = useCallback(
+    (listId: ListItemDAO["id"]) => {
+      queryClient.setQueriesData<InfiniteData<ListItemDAO[], number>>(
+        { queryKey: ["home-lists-discover"] },
+        (data) => removeListFromPages(data, listId),
+      );
+      queryClient.setQueriesData<ListItemDAO[]>(
+        { queryKey: ["home-lists-near-you"] },
+        (data) => removeListFromArray(data, listId),
+      );
+    },
+    [queryClient],
+  );
+
   return {
+    removeList,
     nearYouLists,
     forYouLists: [] as ListItemDAO[],
     topMatchPercent: null as number | null,
