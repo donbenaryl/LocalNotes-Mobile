@@ -1,5 +1,10 @@
 const en = {
   common: {
+    locationInput: {
+      permissionDenied: 'Location permission is off. Enable it in Settings to use your current location.',
+      notFound: "We couldn't find a place for your location. Try searching instead.",
+      failed: "Couldn't get your location. Check your connection and try again.",
+    },
     ai: {
       writeWithAi: 'Write with AI',
       polish: 'Polish',

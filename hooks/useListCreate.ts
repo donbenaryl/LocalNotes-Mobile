@@ -2,9 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import listService from '@/http/list-api/list.service';
-import type { CreateListDTO } from '@/http/list-api/types';
+import type { CreateListDTO, ListItemDAO } from '@/http/list-api/types';
 import { useListFormStore, type ListFormMode } from '@/stores/useListFormStore';
 import { useListDetailModalStore } from '@/stores/useListDetailModalStore';
+import { useListCreatedStore } from '@/stores/useListCreatedStore';
+import { useSectionRouteStore } from '@/stores/useSectionRouteStore';
+import { HOME_HREF } from '@/constants/swipeNavigation';
 import { useToastStore } from '@/stores/useToastStore';
 import { itemsPayloadForApi } from '@/utils/listPickMappers';
 import { flushListPickImages } from '@/utils/flushListPickImages';
@@ -76,9 +79,15 @@ export function useListCreate(listId?: string) {
       if (list?.items?.length) {
         await flushListPickImages(list.items, itemsSnapshot);
       }
-      return list;
+      // POST /lists returns the form shape; Home cards need the card shape.
+      let cardList: ListItemDAO | null = null;
+      if (!isEditing && status === 'Published' && list) {
+        const mine = await listService.fetchLists({ status: 'Published' });
+        cardList = mine.data?.data?.find((l) => l.id === list.id) ?? null;
+      }
+      return { cardList };
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ['profile-lists'] });
       if (listId) {
         void queryClient.invalidateQueries({ queryKey: ['list-detail', listId] });
@@ -103,6 +112,13 @@ export function useListCreate(listId?: string) {
         if (listId) {
           useListDetailModalStore.getState().open(listId);
         }
+      } else if (variables.status === 'Published') {
+        // Land on Home › Discover › Lists with the new list pinned on top.
+        useListCreatedStore.getState().requestListsFocus(data.cardList);
+        const sections = useSectionRouteStore.getState();
+        sections.requestSection('home');
+        sections.resetSectionTab('home');
+        router.navigate(HOME_HREF);
       } else {
         router.replace('/(app)/(stack)/profile');
       }

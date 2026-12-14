@@ -40,6 +40,7 @@ import {
 import { cn } from "@/utils/cn";
 import type { ViewOrigin } from "@/http/types";
 import { usePickModalStore } from "@/stores/usePickModalStore";
+import { useListCreatedStore } from "@/stores/useListCreatedStore";
 import { formatCity } from "@/utils/location";
 
 function listHasHeroImage(list: ListItemDAO): boolean {
@@ -198,7 +199,12 @@ type HomeLocationMode = "auto" | "city" | "all";
 
 export function HomeTab() {
   const { t, i18n } = useTranslation();
-  const [contentType, setContentType] = useState<HomeContentType>("picks");
+  const focus = useListCreatedStore((s) => s.focus);
+  const clearFocus = useListCreatedStore((s) => s.clearFocus);
+  const [handledToken, setHandledToken] = useState(focus?.token);
+  const [contentType, setContentType] = useState<HomeContentType>(
+    focus ? "lists" : "picks",
+  );
   const [activeFilters, setActiveFilters] = useState<HomeListFilter[]>([]);
   const [matchThreshold, setMatchThreshold] = useState<number | null>(null);
   const [matchPriorities, setMatchPriorities] = useState<MatchPriorities>({});
@@ -211,6 +217,12 @@ export function HomeTab() {
   const [scrollToDiscoverToken, setScrollToDiscoverToken] = useState(0);
   const discoverYRef = useRef<number | null>(null);
   const { scrollToY } = useSectionPullToRefresh();
+
+  // A manual switch ends the "show my new list" request.
+  const handleContentTypeChange = (type: HomeContentType) => {
+    clearFocus();
+    setContentType(type);
+  };
 
   const handleFilterChange = (filter: HomeListFilter) => {
     setActiveFilters((prev) =>
@@ -371,6 +383,13 @@ export function HomeTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- handle each created pick once
   }, [lastCreatedPick]);
 
+  // A list was just published: switch an already-mounted Home to Lists.
+  if (focus && focus.token !== handledToken) {
+    setHandledToken(focus.token);
+    setContentType("lists");
+    setScrollToDiscoverToken((token) => token + 1);
+  }
+
   // Wait for the feed to re-render (filters reset swaps the query) before measuring.
   useEffect(() => {
     if (scrollToDiscoverToken === 0) return;
@@ -460,8 +479,9 @@ export function HomeTab() {
 
   const handleRefresh = useCallback(() => {
     setPinnedPick(null);
+    clearFocus();
     void refetch();
-  }, [refetch]);
+  }, [refetch, clearFocus]);
 
   useRegisterSectionPullToRefresh("home", handleRefresh, isRefetching);
 
@@ -491,20 +511,20 @@ export function HomeTab() {
         ? manualLocation.city
         : detectedCityLabel || null;
 
-  const sortedForYouLists = useMemo(
-    () => sortListsWithImagesFirst(forYouLists),
-    [forYouLists],
-  );
-
   const sortedNearYouLists = useMemo(
     () => sortListsWithImagesFirst(nearYouLists),
     [nearYouLists],
   );
 
-  const sortedDiscoverLists = useMemo(
-    () => sortListsWithImagesFirst(discoverLists),
-    [discoverLists],
-  );
+  // The just-published list stays first until the next refresh.
+  const pinnedList = focus?.list ?? null;
+  const sortedDiscoverLists = useMemo(() => {
+    const rest = pinnedList
+      ? discoverLists.filter((list) => list.id !== pinnedList.id)
+      : discoverLists;
+    const sorted = sortListsWithImagesFirst(rest);
+    return pinnedList ? [pinnedList, ...sorted] : sorted;
+  }, [discoverLists, pinnedList]);
 
   const pinnedId = pinnedPick?.id ?? null;
   const withoutPinned = useCallback(
@@ -591,7 +611,7 @@ export function HomeTab() {
             onCategoriesChange={handleCategoriesChange}
             categoryMatchCount={categoryMatchCount}
             contentType={contentType}
-            onContentTypeChange={setContentType}
+            onContentTypeChange={handleContentTypeChange}
             histogramLocation={histogramLocation}
           />
 
@@ -619,7 +639,11 @@ export function HomeTab() {
               ) : null}
 
               {sortedDiscoverLists.length > 0 ? (
-                <HomeSection>
+                <HomeSection
+                  onLayout={(event) => {
+                    discoverYRef.current = event.nativeEvent.layout.y;
+                  }}
+                >
                   <WindowedList
                     items={sortedDiscoverLists}
                     getKey={getListKey}

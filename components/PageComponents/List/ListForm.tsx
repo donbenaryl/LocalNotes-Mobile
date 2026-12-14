@@ -39,11 +39,12 @@ import { useListFormStore, type ListFormMode } from "@/stores/useListFormStore";
 import { useToastStore } from "@/stores/useToastStore";
 import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
 import { VISIBILITY_OPTIONS } from "@/constants/visibility";
-import type { ListPickDraft } from "@/types/listForm";
-import type { ListFormCategory } from "@/types/listForm";
+import type { ListPickDraft, ListFormCategory } from "@/types/listForm";
 import type { searchUserDAO } from "@/http/account-api/types";
-import type { FormSubmitData } from "@/components/PageComponents/Profile/ListItemForm";
-import type { ListItemFormInitialData } from "@/components/PageComponents/Profile/ListItemForm";
+import type {
+  FormSubmitData,
+  ListItemFormInitialData,
+} from "@/components/PageComponents/Profile/ListItemForm";
 import { ListFormPickRow } from "./ListFormPickRow";
 import { ListPickFormModal } from "./ListPickFormModal";
 import { LinkExistingPicksSection } from "./LinkExistingPicksSection";
@@ -737,9 +738,11 @@ export function ListForm({ step, listId }: ListFormProps) {
               <LocalNotesButton
                 label={t("listForm.next")}
                 onPress={handleContinueToShare}
-                variant="brand"
+                variant="dark"
                 disabled={!isStep1Valid || isSaving}
                 rightIcon={<ChevronRight size={18} color="#FFFFFF" />}
+                className="!bg-brand !border-brand"
+                textClassName="text-white"
               />
             </View>
           </View>

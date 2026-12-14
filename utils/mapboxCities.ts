@@ -65,3 +65,25 @@ export async function searchMapboxCities(
     };
   });
 }
+
+/**
+ * Reverse geocodes coordinates to the nearest place/locality/region/country.
+ * Returns null when Mapbox has no match; throws on a missing token or HTTP error.
+ */
+export async function reverseGeocodeMapboxPlace(
+  latitude: number,
+  longitude: number,
+  signal?: AbortSignal,
+): Promise<GeoLocation | null> {
+  if (!mapboxToken) throw new Error("Mapbox token missing");
+
+  const url =
+    `https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json` +
+    `?access_token=${mapboxToken}&types=place,locality,region,country&limit=1`;
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error("Reverse geocoding failed");
+
+  const data = (await response.json()) as { features?: MapboxFeature[] };
+  const feature = data.features?.[0];
+  return feature ? extractMapboxLocation(feature) : null;
+}
