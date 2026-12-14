@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
-import { LinearGradient } from 'expo-linear-gradient';
 import { FileText, Heart, MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/ui/Avatar';
+import { ExpandableText } from '@/components/ui/ExpandableText';
 import { ImageFullScreen } from '@/components/ui/ImageFullScreen';
 import { BusinessHomeRow } from '@/components/PageComponents/Profile/BusinessHomeRow';
 import { FeaturedInCard } from '@/components/PageComponents/Profile/FeaturedInCard';
@@ -112,76 +112,16 @@ function CompactStatsRow({
 }
 
 function ExpandableBio({ bio }: { bio: string }) {
-  const { t } = useTranslation();
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
-  const [expanded, setExpanded] = useState(false);
-  const [canExpand, setCanExpand] = useState(false);
-  // Match MainProfile page background so the fade + "more" chip blend in.
-  const fadeColors = isDark
-    ? (['rgba(22, 20, 18, 0)', 'rgba(22, 20, 18, 1)'] as const)
-    : (['rgba(247, 243, 236, 0)', 'rgba(247, 243, 236, 1)'] as const);
-
-  useEffect(() => {
-    setExpanded(false);
-    setCanExpand(false);
-  }, [bio]);
-
   return (
     <View className="mt-3">
-      <Text
-        className="absolute left-0 right-0 font-geist text-sm leading-[1.45] opacity-0"
-        pointerEvents="none"
-        onTextLayout={(event) => {
-          const next = event.nativeEvent.lines.length > BIO_COLLAPSE_LINES;
-          setCanExpand((prev) => (prev === next ? prev : next));
-        }}
+      <ExpandableText
+        numberOfLines={BIO_COLLAPSE_LINES}
+        surface="page"
+        toggleBackgroundClassName="bg-page dark:bg-dk-page"
+        className="font-geist text-sm leading-[1.45] text-ink dark:text-dk-text"
       >
         {bio}
-      </Text>
-      <View className="relative">
-        <Text
-          className="font-geist text-sm leading-[1.45] text-ink dark:text-dk-text"
-          numberOfLines={expanded ? undefined : BIO_COLLAPSE_LINES}
-        >
-          {bio}
-        </Text>
-        {canExpand && !expanded ? (
-          <View
-            pointerEvents="box-none"
-            className="absolute bottom-0 right-0 flex-row items-end"
-          >
-            <LinearGradient
-              colors={[...fadeColors]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={{ width: 28, height: 18 }}
-            />
-            <Pressable
-              onPress={() => setExpanded(true)}
-              accessibilityRole="button"
-              hitSlop={6}
-              className="bg-page pl-0.5 active:opacity-70 dark:bg-dk-page"
-            >
-              <Text className="font-geist-bold text-sm text-ink dark:text-dk-text">
-                {t('profile.info.bioMore')}
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </View>
-      {canExpand && expanded ? (
-        <Pressable
-          onPress={() => setExpanded(false)}
-          accessibilityRole="button"
-          hitSlop={6}
-          className="mt-0.5 self-start active:opacity-70"
-        >
-          <Text className="font-geist-bold text-sm text-ink dark:text-dk-text">
-            {t('profile.info.bioLess')}
-          </Text>
-        </Pressable>
-      ) : null}
+      </ExpandableText>
     </View>
   );
 }

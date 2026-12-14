@@ -1,12 +1,21 @@
 import { useState } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import type { StyleProp, TextStyle } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useColorScheme } from "nativewind";
+import { LinearGradient } from "expo-linear-gradient";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { ClickableText } from "@/components/ui/ClickableText";
+import {
+  hexToRgba,
+  resolveExpandableFadeColor,
+  type ExpandableTextSurface,
+} from "@/utils/expandableText";
 import { cn } from "@/utils/cn";
 
 const TRANSITION = LinearTransition.duration(220);
+/** Horizontal fade width before the inline "more" control. */
+const FADE_WIDTH = 36;
 
 interface ExpandableTextProps {
   children: string;
@@ -15,23 +24,32 @@ interface ExpandableTextProps {
   /** Classes for the text itself. */
   className?: string;
   style?: StyleProp<TextStyle>;
-  /** Classes for the "More" / "Less" toggle. */
+  /** Classes for the "More" / "Less" toggle label. */
   toggleClassName?: string;
+  /**
+   * Background matching the parent surface so the collapsed "more" chip
+   * covers the truncated text under it.
+   */
+  toggleBackgroundClassName?: string;
+  /**
+   * Surface the last-line fade blends into. Defaults to `page`.
+   * Prefer this over a raw hex so light/dark stay in sync.
+   */
+  surface?: ExpandableTextSurface;
+  /** Optional hex override for the fade (skips `surface` resolution). */
+  fadeToColor?: string;
 }
 
 /**
- * Text clamped to `numberOfLines` with a tappable "More" / "Less" toggle.
- * The toggle only appears when the text is actually truncated, and it
- * captures its own press so a parent Pressable (e.g. a card) doesn't fire.
+ * Text clamped to `numberOfLines` with a last-line fade into an inline
+ * "more" (`ClickableText`). Expanded "less" sits on the following line.
+ * The toggle only appears when the text overflows, and captures its own
+ * press so a parent Pressable (e.g. a card) doesn't fire.
  *
- * Truncation is detected by comparing the clamped height with the height of
- * a hidden, unclamped copy (`onLayout` works on iOS, Android and Web, unlike
- * `onTextLayout`). The text itself is never clipped or hidden: toggling just
- * swaps the line clamp, and Reanimated layout transitions animate the
- * resulting position change (this wrapper, the toggle). Siblings below that
- * should slide instead of jump need `layout={LinearTransition...}` too (see
- * PeopleCard). Reanimated is used because `LayoutAnimation` doesn't animate
- * on Android with the New Architecture.
+ * Truncation is detected by comparing clamped vs full height via
+ * `onLayout`. Reanimated layout transitions animate height changes;
+ * siblings below that should slide need `layout={LinearTransition...}`
+ * too (see PeopleCard).
  */
 export function ExpandableText({
   children,
@@ -39,8 +57,13 @@ export function ExpandableText({
   className,
   style,
   toggleClassName,
+  toggleBackgroundClassName,
+  surface = "page",
+  fadeToColor,
 }: ExpandableTextProps) {
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
   const [expanded, setExpanded] = useState(false);
   const [clampedHeight, setClampedHeight] = useState(0);
   const [fullHeight, setFullHeight] = useState(0);
@@ -55,11 +78,14 @@ export function ExpandableText({
   }
 
   const truncatable = clampedHeight > 0 && fullHeight > clampedHeight + 1;
-
+  const moreLabel = t("common.showMore");
+  const lessLabel = t("common.showLess");
+  const fadeColor =
+    fadeToColor ?? resolveExpandableFadeColor(surface, isDark);
   const handleToggle = () => setExpanded((v) => !v);
 
   return (
-    <Animated.View layout={TRANSITION}>
+    <Animated.View layout={TRANSITION} className="relative">
       <Text
         className={className}
         style={style}
@@ -80,14 +106,38 @@ export function ExpandableText({
       >
         {children}
       </Text>
-      {truncatable ? (
+
+      {truncatable && !expanded ? (
+        <View
+          pointerEvents="box-none"
+          className="absolute bottom-0 right-0 flex-row items-stretch"
+        >
+          <LinearGradient
+            colors={[hexToRgba(fadeColor, 0), fadeColor]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ width: FADE_WIDTH }}
+            pointerEvents="none"
+          />
+          <ClickableText
+            onPress={handleToggle}
+            accessibilityState={{ expanded: false }}
+            className={cn("pl-0.5", toggleBackgroundClassName)}
+            textClassName={cn("text-[12px] font-geist-bold", toggleClassName)}
+          >
+            {moreLabel}
+          </ClickableText>
+        </View>
+      ) : null}
+
+      {truncatable && expanded ? (
         <ClickableText
           onPress={handleToggle}
+          accessibilityState={{ expanded: true }}
           className="mt-1"
-          textClassName={cn("text-[12px]", toggleClassName)}
-          accessibilityState={{ expanded }}
+          textClassName={cn("text-[12px] font-geist-bold", toggleClassName)}
         >
-          {expanded ? t("common.showLess") : t("common.showMore")}
+          {lessLabel}
         </ClickableText>
       ) : null}
     </Animated.View>

@@ -99,6 +99,8 @@ export function PeopleCard({ data, onPress }: PeopleCardProps) {
             {blurb ? (
               <ExpandableText
                 numberOfLines={2}
+                surface="card"
+                toggleBackgroundClassName="bg-card dark:bg-dk-card"
                 className="mt-1.5 font-fraunces text-[12px] italic leading-[16px] text-gray-600 dark:text-dk-body"
               >
                 {blurb}
