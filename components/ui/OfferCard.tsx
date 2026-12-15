@@ -208,6 +208,7 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
             title={offer.title ?? ""}
             subtitle={categoriesSubtitle}
             aspectClassName="aspect-[16/10.5]"
+            tintFromImage={false}
           />
         ) : null}
 

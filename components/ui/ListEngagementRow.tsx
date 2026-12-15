@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { RefObject } from "react";
+import { useEverTrue } from "@/hooks/useEverTrue";
 import { type ViewInstance, Pressable, Text, View } from "react-native";
 import { Bookmark, Heart, MessageCircle, Send } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
@@ -61,6 +62,8 @@ export function ListEngagementRow({
   const [isLiking, setIsLiking] = useState(false);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const mountComments = useEverTrue(isCommentsOpen);
+  const mountShare = useEverTrue(isShareOpen);
   const [commentsOriginRect, setCommentsOriginRect] = useState<ScreenRect | null>(
     null,
   );
@@ -293,6 +296,7 @@ export function ListEngagementRow({
         </Pressable>
       </View>
 
+      {mountComments ? (
       <ListCommentsSheet
         visible={isCommentsOpen}
         onClose={() => setIsCommentsOpen(false)}
@@ -307,7 +311,9 @@ export function ListEngagementRow({
         onCommentCountChange={handleCommentCountChange}
         originRect={commentsOriginRect}
       />
+      ) : null}
 
+      {mountShare ? (
       <ShareToUsersSheet
         visible={isShareOpen}
         onClose={() => setIsShareOpen(false)}
@@ -320,6 +326,7 @@ export function ListEngagementRow({
           imageUrl: getListShareImageUrl(list),
         }}
       />
+      ) : null}
     </>
   );
 }

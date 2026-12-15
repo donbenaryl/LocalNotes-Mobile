@@ -30,11 +30,11 @@ function mapPublicToItemShape(pick: ListItemPublic): Item {
       !pick.is_verified && pick.business_name
         ? { id: pick.id, name: pick.business_name }
         : null,
-    tags: pick.tags,
-    categories: pick.categories,
+    tags: pick.tags ?? [],
+    categories: pick.categories ?? [],
     others_name: pick.others_name,
     description: pick.description,
-    account: pick.owner.id,
+    account: pick.owner?.id ?? '',
     owner: pick.owner,
     images: pick.images,
     location: pick.location ?? undefined,

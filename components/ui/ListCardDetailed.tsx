@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type ViewInstance, Image, Pressable, Text, View } from "react-native";
+import { useEverTrue } from "@/hooks/useEverTrue";
+import { type ViewInstance, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
 import {
   ChevronDown,
   Edit,
@@ -137,8 +139,11 @@ function ListCardCollapsedBanner({
       {imageUrl ? (
         <Image
           source={{ uri: imageUrl }}
-          className="absolute inset-0 h-full w-full"
-          resizeMode="cover"
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          recyclingKey={imageUrl}
+          transition={0}
         />
       ) : (
         <View
@@ -235,6 +240,9 @@ export function ListCardDetailed({
   const [isPickDetailOpen, setIsPickDetailOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const mountDelete = useEverTrue(isDeleteModalOpen);
+  const mountReport = useEverTrue(reportOpen);
+  const mountDetail = useEverTrue(isDetailOpen);
   const cardRef = useRef<ViewInstance>(null);
 
   useEffect(() => {
@@ -440,6 +448,7 @@ export function ListCardDetailed({
                       list.others_name,
                     )}
                     aspectClassName="aspect-[16/10.5]"
+                    tintFromImage={false}
                   />
                 ) : null}
 
@@ -549,12 +558,14 @@ export function ListCardDetailed({
         )}
       </View>
 
-      <ConfirmDeleteModal
-        visible={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={() => void handleConfirmDelete()}
-        isLoading={isDeleting}
-      />
+      {mountDelete ? (
+        <ConfirmDeleteModal
+          visible={isDeleteModalOpen}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onConfirm={() => void handleConfirmDelete()}
+          isLoading={isDeleting}
+        />
+      ) : null}
 
       {selectedPick ? (
         <PickDetailModal
@@ -565,7 +576,7 @@ export function ListCardDetailed({
         />
       ) : null}
 
-      {!isOwnList ? (
+      {!isOwnList && mountReport ? (
         <ReportUserSheet
           visible={reportOpen}
           onClose={() => setReportOpen(false)}
@@ -581,13 +592,15 @@ export function ListCardDetailed({
         />
       ) : null}
 
-      <ListDetailModal
-        visible={isDetailOpen}
-        listId={list.id}
-        onClose={() => setIsDetailOpen(false)}
-        viewOrigin={viewOrigin}
-        initialList={list}
-      />
+      {mountDetail ? (
+        <ListDetailModal
+          visible={isDetailOpen}
+          listId={list.id}
+          onClose={() => setIsDetailOpen(false)}
+          viewOrigin={viewOrigin}
+          initialList={list}
+        />
+      ) : null}
     </>
   );
 }

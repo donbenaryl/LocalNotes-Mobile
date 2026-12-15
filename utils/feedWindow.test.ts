@@ -1,5 +1,7 @@
 import {
   chunk,
+  getInitialBlockState,
+  INITIAL_MOUNTED_BLOCKS,
   FEED_WINDOW_UNMOUNT_MARGIN_RATIO,
   isNearViewport,
   isNearWindow,
@@ -103,5 +105,26 @@ describe("shouldLoadMore", () => {
     expect(
       shouldLoadMore({ distanceFromBottom: 0, contentHeight: 5000, viewportHeight: 0 }),
     ).toBe(false);
+  });
+});
+
+describe("getInitialBlockState", () => {
+  it("mounts the first blocks and spaces the rest by item count", () => {
+    expect(getInitialBlockState(0, 2, 300)).toEqual({ initialNear: true, estimatedHeight: 600 });
+    expect(getInitialBlockState(INITIAL_MOUNTED_BLOCKS, 1, 300)).toEqual({
+      initialNear: false,
+      estimatedHeight: 300,
+    });
+  });
+});
+
+describe("isNearWindow horizontal check", () => {
+  const win = { ...base, y: 100, width: 400, windowWidth: 400 };
+  it("is near when horizontally on screen", () => {
+    expect(isNearWindow({ ...win, x: 0 })).toBe(true);
+  });
+  it("is not near on an off-screen pager page", () => {
+    expect(isNearWindow({ ...win, x: 400 })).toBe(false);
+    expect(isNearWindow({ ...win, x: -400 })).toBe(false);
   });
 });

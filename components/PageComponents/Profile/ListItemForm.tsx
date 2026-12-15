@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type ScrollViewInstance,
   ActivityIndicator,
+  Keyboard,
   Pressable,
   ScrollView,
   Text,
@@ -466,6 +467,8 @@ export function ListItemForm({
     }
     submittingRef.current = true;
     setIsSubmitting(true);
+    // Drop the keyboard before the modal closes / the screen navigates away (iOS teardown race).
+    Keyboard.dismiss();
     try {
       await Promise.resolve(
         onSubmit({

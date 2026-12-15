@@ -390,7 +390,7 @@ export function HomeTab() {
     /* eslint-disable react-hooks/set-state-in-effect -- consuming a one-shot store event */
     // The pinned pick renders outside the filtered feed, so filters and location
     // stay as they are: resetting them would cold-fetch a brand new feed and
-    // remount every card (very heavy on iOS, which does not window the feed).
+    // remount every card (very heavy).
     clearFocus();
     setContentType("picks");
     setPinnedPick(lastCreatedPick);

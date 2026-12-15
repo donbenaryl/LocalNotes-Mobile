@@ -1,3 +1,4 @@
+import { Keyboard } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +15,7 @@ import { flushListPickImages } from '@/utils/flushListPickImages';
 import type { ListPickDraft } from '@/types/listForm';
 
 const OTHERS_CATEGORY_NAME = 'Others';
+const RECENT_LISTS_LOOKUP_LIMIT = 5;
 
 function hasOthersCategory(
   categories: { name?: string }[] | undefined,
@@ -82,7 +84,9 @@ export function useListCreate(listId?: string) {
       // POST /lists returns the form shape; Home cards need the card shape.
       let cardList: ListItemDAO | null = null;
       if (!isEditing && status === 'Published' && list) {
-        const mine = await listService.fetchLists({ status: 'Published' });
+        // Newest first (backend orders by -created_at), so the list just published is in the
+        // first few rows; fetching them all would pull every list with its items and images.
+        const mine = await listService.fetchLists({ status: 'Published', limit: RECENT_LISTS_LOOKUP_LIMIT });
         cardList = mine.data?.data?.find((l) => l.id === list.id) ?? null;
       }
       return { cardList };
@@ -93,11 +97,7 @@ export function useListCreate(listId?: string) {
         void queryClient.invalidateQueries({ queryKey: ['list-detail', listId] });
         queryClient.removeQueries({ queryKey: ['list-edit', listId] });
       }
-      if (isEditing) {
-        resetEdit();
-      } else {
-        resetCreate();
-      }
+      Keyboard.dismiss();
       showToast({
         type: 'success',
         message:
@@ -107,6 +107,7 @@ export function useListCreate(listId?: string) {
               ? t('listForm.updateSuccess')
               : t('listForm.publishSuccess'),
       });
+      // Navigate first, then reset the draft, so ListForm isn't re-rendered empty mid-transition.
       if (isEditing) {
         router.replace('/(app)/(stack)/profile' as never);
         if (listId) {
@@ -121,6 +122,11 @@ export function useListCreate(listId?: string) {
         router.navigate(HOME_HREF);
       } else {
         router.replace('/(app)/(stack)/profile');
+      }
+      if (isEditing) {
+        resetEdit();
+      } else {
+        resetCreate();
       }
     },
     onError: (error, variables) => {

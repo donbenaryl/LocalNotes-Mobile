@@ -5,7 +5,7 @@ import type { BusinessItemDAO, searchBusinessDTO } from "@/http/business-api/typ
 import type { Location as GeoLocation } from "@/http/list-api/types";
 import type { HomeListFilter } from "@/components/PageComponents/Home/Home/HomeFilterHeader";
 import { useUserCoordinates } from "@/hooks/useUserCoordinates";
-import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
+import { FEED_GC_TIME_MS, FEED_STALE_TIME_MS } from "@/constants/queryCache";
 import { dedupeById } from "@/utils/dedupeById";
 
 const NEAR_YOU_RADIUS_KM = 5;
@@ -67,6 +67,7 @@ export function useHomeBusinesses(options: UseHomeBusinessesOptions) {
     getNextPageParam: (lastPage) => lastPage.next ?? undefined,
     enabled,
     staleTime: FEED_STALE_TIME_MS,
+    gcTime: FEED_GC_TIME_MS,
   });
 
   const businesses = useMemo(

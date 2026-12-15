@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, Text, View } from "react-native";
 import { ChevronUp } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { NoImage } from "@/components/ui/NoImage";
@@ -192,7 +193,9 @@ export function ListPickSection({
               <Image
                 source={{ uri: featuredPickImageUrl }}
                 className="h-9 w-9 shrink-0 rounded-xl"
-                resizeMode="cover"
+                contentFit="cover"
+                cachePolicy="disk"
+                recyclingKey={featuredPickImageUrl}
               />
             ) : (
               <NoImage

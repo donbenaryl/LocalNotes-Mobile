@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { twMerge } from "tailwind-merge";
@@ -88,10 +89,11 @@ function HeroImage({ uri, pointerEventsNone }: HeroImageProps) {
     >
       <Image
         source={{ uri }}
-        className="h-full w-full"
-        resizeMode="cover"
-        resizeMethod="resize"
-        fadeDuration={0}
+        style={{ width: "100%", height: "100%" }}
+        contentFit="cover"
+        cachePolicy="disk"
+        recyclingKey={uri}
+        transition={0}
       />
     </View>
   );

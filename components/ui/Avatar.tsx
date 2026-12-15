@@ -1,4 +1,5 @@
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { Image as ExpoImage } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import {
@@ -170,6 +171,9 @@ export function Avatar({
       ? { uri: resolveImageUrl(src) ?? undefined }
       : undefined;
 
+  // Remote avatars go through expo-image (memory-bounded cache); bundled `source` assets keep RN Image.
+  const remoteUri = !source && src ? (resolveImageUrl(src) ?? undefined) : undefined;
+
   if (imageSource) {
     const imageAvatar = (
       <View
@@ -177,13 +181,25 @@ export function Avatar({
         className={`${hasGradientRing ? "" : dimensionClass} shrink-0 items-center justify-center rounded-full bg-card dark:bg-dk-card`}
       >
         <View className="h-full w-full items-center justify-center overflow-hidden rounded-full">
-          <Image
-            source={imageSource}
-            accessibilityLabel={name}
-            className="h-[95%] w-[95%] rounded-full"
-            resizeMethod="resize"
-            fadeDuration={0}
-          />
+          {remoteUri ? (
+            <ExpoImage
+              source={{ uri: remoteUri }}
+              accessibilityLabel={name}
+              style={{ width: "95%", height: "95%", borderRadius: 9999 }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              recyclingKey={remoteUri}
+              transition={0}
+            />
+          ) : (
+            <Image
+              source={imageSource}
+              accessibilityLabel={name}
+              className="h-[95%] w-[95%] rounded-full"
+              resizeMethod="resize"
+              fadeDuration={0}
+            />
+          )}
         </View>
       </View>
     );

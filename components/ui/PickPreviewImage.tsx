@@ -1,6 +1,6 @@
-import { Image, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
 import { NoImage } from "@/components/ui/NoImage";
-import { useImageGradientColor } from "@/hooks/useImageGradientColor";
 import { cn } from "@/utils/cn";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 
@@ -26,7 +26,6 @@ export function PickPreviewImage({
   size = "sm",
 }: PickPreviewImageProps) {
   const resolvedUrl = resolveImageUrl(imageUrl);
-  useImageGradientColor(resolvedUrl);
 
   return (
     <View
@@ -38,10 +37,11 @@ export function PickPreviewImage({
       {resolvedUrl ? (
         <Image
           source={{ uri: resolvedUrl }}
-          className="absolute inset-0 h-full w-full"
-          resizeMode="cover"
-          resizeMethod="resize"
-          fadeDuration={0}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          cachePolicy="disk"
+          recyclingKey={resolvedUrl}
+          transition={0}
         />
       ) : (
         <NoImage

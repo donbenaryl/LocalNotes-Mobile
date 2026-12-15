@@ -21,7 +21,7 @@ import {
   FEED_MAX_POOL,
   FEED_PAGE_SIZE_LISTS,
 } from "@/constants/feedPagination";
-import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
+import { FEED_GC_TIME_MS, FEED_STALE_TIME_MS } from "@/constants/queryCache";
 import { dedupeById } from "@/utils/dedupeById";
 import {
   removeListFromArray,
@@ -196,6 +196,7 @@ export function useHomeLists(options: UseHomeListsOptions) {
     },
     enabled,
     staleTime: FEED_STALE_TIME_MS,
+    gcTime: FEED_GC_TIME_MS,
   });
 
   const nearYouSearchParams = useMemo((): serchDTO => {
@@ -216,6 +217,7 @@ export function useHomeLists(options: UseHomeListsOptions) {
     },
     enabled: enabled && effectiveCoordinates !== null,
     staleTime: FEED_STALE_TIME_MS,
+    gcTime: FEED_GC_TIME_MS,
   });
 
   const nearYouData = nearYouQuery.data;

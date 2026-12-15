@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getColors, type ImageColorsResult } from "react-native-image-colors";
+import { createTaskQueue } from "@/utils/taskQueue";
 
 /** Spotlight-style fallback when extraction fails or the native module is unavailable. */
 export const FALLBACK_GRADIENT_RGB = { r: 10, g: 7, b: 4 } as const;
@@ -11,6 +12,12 @@ export interface RgbColor {
 }
 
 const colorCache = new Map<string, RgbColor>();
+
+/**
+ * Extraction downloads and decodes each image natively. Running it for a whole feed at once
+ * spikes memory enough for iOS to kill the app, so run a couple at a time.
+ */
+const extractQueue = createTaskQueue(2);
 
 function parseHex(hex: string): RgbColor | null {
   const normalized = hex.replace("#", "");
@@ -91,11 +98,16 @@ export function useImageGradientColor(
 
     let cancelled = false;
 
-    getColors(imageUrl, {
-      fallback: "#0A0704",
-      cache: true,
-      key: imageUrl,
-    })
+    extractQueue(
+      () =>
+        cancelled
+          ? Promise.reject(new Error("cancelled"))
+          : getColors(imageUrl, {
+              fallback: "#0A0704",
+              cache: true,
+              key: imageUrl,
+            }),
+    )
       .then((result) => {
         if (cancelled) return;
         const hex = pickHexFromResult(result);

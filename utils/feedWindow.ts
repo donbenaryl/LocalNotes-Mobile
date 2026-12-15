@@ -34,6 +34,10 @@ export function isNearViewport({
 }
 
 interface NearWindowInput {
+  /** Block left in window coordinates. With `width`/`windowWidth`, off-screen pager pages are never near. */
+  x?: number;
+  width?: number;
+  windowWidth?: number;
   /** Block top in window coordinates (from measureInWindow). */
   y: number;
   height: number;
@@ -43,11 +47,17 @@ interface NearWindowInput {
 
 /** True when a block, at its live window position, is within the margin of the viewport. */
 export function isNearWindow({
+  x,
+  width,
+  windowWidth,
   y,
   height,
   viewportHeight,
   marginRatio = FEED_WINDOW_MARGIN_RATIO,
 }: NearWindowInput): boolean {
+  if (x !== undefined && width !== undefined && windowWidth !== undefined) {
+    if (x + width <= 0 || x >= windowWidth) return false;
+  }
   const margin = viewportHeight * marginRatio;
   return y + height > -margin && y < viewportHeight + margin;
 }
@@ -73,6 +83,21 @@ export function shouldLoadMore({
 }: LoadMoreInput): boolean {
   if (viewportHeight <= 0 || contentHeight < viewportHeight * 1.5) return false;
   return distanceFromBottom < LOAD_MORE_DISTANCE_PX;
+}
+
+/** Blocks mounted before measurement; later blocks start as spacers. */
+export const INITIAL_MOUNTED_BLOCKS = 3;
+
+/** Initial mount state and spacer height for the block at `index`. */
+export function getInitialBlockState(
+  index: number,
+  itemCount: number,
+  estimatedItemHeight: number,
+): { initialNear: boolean; estimatedHeight: number } {
+  return {
+    initialNear: index < INITIAL_MOUNTED_BLOCKS,
+    estimatedHeight: itemCount * estimatedItemHeight,
+  };
 }
 
 /** Splits `items` into consecutive chunks of at most `size` (size < 1 -> one chunk per item). */

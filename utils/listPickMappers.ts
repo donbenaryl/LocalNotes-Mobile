@@ -49,19 +49,23 @@ export function mapListItemPublicToPickTag(pick: ListItemPublic): ListPickDraft 
     linkedFromLibrary: true,
     businessDisplayName: pick.business_name ?? undefined,
     business: pick.business_id ?? undefined,
-    new_tags: pick.tags.map((t) => t.name),
+    new_tags: (pick.tags ?? []).map((t) => t.name),
     // No category catalog available here, and this pick already has a serverItemId
     // (so its categories aren't resubmitted) — id is just a display placeholder.
-    categories: pick.categories.map((name) => ({ id: '', name })),
+    categories: (pick.categories ?? []).map((name) => ({ id: '', name })),
     others_name: pick.others_name ?? undefined,
     description: pick.description,
     existingImages: pick.images ?? [],
-    ownerPersonalityColor: pick.owner.personality_color,
-    owner: {
-      id: pick.owner.id,
-      name: pick.owner.name,
-      profile_image: pick.owner.profile_image,
-    },
+    ...(pick.owner
+      ? {
+          ownerPersonalityColor: pick.owner.personality_color,
+          owner: {
+            id: pick.owner.id,
+            name: pick.owner.name,
+            profile_image: pick.owner.profile_image,
+          },
+        }
+      : {}),
     ...(pick.location ? { location: pick.location } : {}),
     ...(pick.branch ? { branch: pick.branch.id } : {}),
   };
@@ -161,7 +165,7 @@ export function mapApiItemToPickDraft(
     business: item.business?.id,
     businessDisplayName:
       item.business?.name ?? item.unverified_business?.name ?? undefined,
-    new_tags: item.tags.map((tag) => tag.name),
+    new_tags: (item.tags ?? []).map((tag) => tag.name),
     categories: matchCategoryNames(item.categories ?? [], categoryCatalog),
     others_name: item.others_name ?? undefined,
     description: item.description,

@@ -278,6 +278,7 @@ function IosSectionTabsScrollLayout({
       <View style={styles.pagerHost} collapsable={false}>
         <SectionPager
           scrollable
+          lazy
           sectionId={sectionId}
           pages={pages}
           activeId={activeTab}
@@ -473,6 +474,7 @@ function AndroidSectionTabsScrollLayout({
           />
           <View onLayout={handlePagerLayout}>
             <SectionPager
+              lazy
               sectionId={sectionId}
               pages={pages}
               activeId={activeTab}

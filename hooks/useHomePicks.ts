@@ -22,7 +22,7 @@ import {
   FEED_MAX_POOL,
   FEED_PAGE_SIZE_PICKS,
 } from "@/constants/feedPagination";
-import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
+import { FEED_GC_TIME_MS, FEED_STALE_TIME_MS } from "@/constants/queryCache";
 import { dedupeById } from "@/utils/dedupeById";
 
 const NEAR_YOU_RADIUS_KM = 5;
@@ -179,6 +179,7 @@ export function useHomePicks(options: UseHomePicksOptions) {
     },
     enabled,
     staleTime: FEED_STALE_TIME_MS,
+    gcTime: FEED_GC_TIME_MS,
   });
 
   const nearYouQuery = useQuery({
@@ -191,6 +192,7 @@ export function useHomePicks(options: UseHomePicksOptions) {
     },
     enabled: enabled && effectiveCoordinates !== null,
     staleTime: FEED_STALE_TIME_MS,
+    gcTime: FEED_GC_TIME_MS,
   });
 
   const nearYouData = nearYouQuery.data;

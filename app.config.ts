@@ -87,6 +87,7 @@ const plugins: ExpoConfig['plugins'] = [
   ],
   'expo-router',
   'expo-secure-store',
+  'expo-image',
   [
     // Voice dictation on multiline TextInputs (components/ui/VoiceInputButton).
     'expo-speech-recognition',

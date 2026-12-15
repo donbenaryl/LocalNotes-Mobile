@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,9 @@ import { useSectionRouteStore } from '@/stores/useSectionRouteStore';
  * were laying out at 0 height under the custom footer. Feed blanks are fixed
  * in SectionTabsScrollLayout (chrome inside ScrollView), not by swapping trees.
  */
+/** Lets the iOS modal finish dismissing before the navigator transition starts. */
+const MODAL_DISMISS_DELAY_MS = 150;
+
 export default function TabsLayout() {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
@@ -75,14 +78,19 @@ export default function TabsLayout() {
         onClose={close}
         onCreated={(pick) => {
           void queryClient.invalidateQueries({ queryKey: ['profile-picks'] });
-          if (pick) {
-            publishCreatedPick(pick);
-            // Land on Home › Discover; HomeTab switches to Picks and scrolls to the new pick.
-            requestSection('home');
-            resetSectionTab('home');
-            router.navigate(HOME_HREF);
-          }
+          Keyboard.dismiss();
+          // Dismiss the modal first and navigate once it is gone: on iOS, navigating while
+          // an RN Modal is still presented crashes the app.
           close();
+          if (pick) {
+            setTimeout(() => {
+              publishCreatedPick(pick);
+              // Land on Home › Discover; HomeTab switches to Picks and scrolls to the new pick.
+              requestSection('home');
+              resetSectionTab('home');
+              router.navigate(HOME_HREF);
+            }, MODAL_DISMISS_DELAY_MS);
+          }
         }}
       />
     </View>

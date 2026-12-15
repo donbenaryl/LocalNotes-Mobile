@@ -4,10 +4,17 @@ import { useTranslation } from "react-i18next";
 import { Bookmark, Package } from "lucide-react-native";
 import { useRegisterSectionPullToRefresh } from "@/components/ui/SectionPullToRefreshContext";
 import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
+import { WindowedList } from "@/components/ui/WindowedList";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import { useProfile, useProfilePicks } from "@/hooks/useProfileList";
 import { SavedSectionState } from "@/components/PageComponents/Saved/SavedSectionState";
 import { SavedListsPicksToggle, type SavedSubTab } from "./SavedListsPicksToggle";
+
+type SavedList = React.ComponentProps<typeof ListCardDetailed>["list"];
+
+// Stable references so WindowedList blocks can memoize.
+const getSavedListKey = (list: SavedList) => list.id;
+const renderSavedList = (list: SavedList) => <ListCardDetailed list={list} />;
 
 export function SavedTab() {
   const { t } = useTranslation();
@@ -72,11 +79,11 @@ export function SavedTab() {
           emptyTitle={t("saved.saved.emptyListsTitle")}
           emptyDescription={t("saved.saved.emptyListsDescription")}
         >
-          <View className="gap-4">
-            {savedLists.map((item) => (
-              <ListCardDetailed key={item.id} list={item} />
-            ))}
-          </View>
+          <WindowedList
+            items={savedLists}
+            getKey={getSavedListKey}
+            renderItem={renderSavedList}
+          />
         </SavedSectionState>
       ) : (
         <SavedSectionState
