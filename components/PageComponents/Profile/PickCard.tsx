@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
   BadgeCheck,
@@ -12,6 +12,8 @@ import {
 import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePickSave } from "@/hooks/usePickSave";
+import { patchPickCaches } from "@/utils/pickCachePatch";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { CardHero } from "@/components/ui/CardHero";
@@ -32,41 +34,6 @@ import { WhiteBox } from "@/components/ui/WhiteBox";
 import { cn } from "@/utils/cn";
 import { isOthersCategoryName } from "@/utils/listCategories";
 import type { ViewOrigin } from "@/http/types";
-
-function patchPickListCaches(
-  queryClient: ReturnType<typeof useQueryClient>,
-  pickId: string,
-  patch: Pick<ListItemPublic, "is_liked" | "likes">,
-) {
-  const patchList = (previous: ListItemPublic[] | undefined) => {
-    if (!previous) return previous;
-    return previous.map((item) =>
-      item.id === pickId
-        ? { ...item, is_liked: patch.is_liked, likes: patch.likes }
-        : item,
-    );
-  };
-
-  queryClient.setQueriesData<ListItemPublic[]>(
-    { queryKey: ["profile-picks"] },
-    patchList,
-  );
-  queryClient.setQueriesData<ListItemPublic[]>(
-    { queryKey: ["profile-business-picks"] },
-    patchList,
-  );
-  queryClient.setQueriesData<ListItemPublic[]>(
-    { queryKey: ["home-picks"] },
-    patchList,
-  );
-  queryClient.setQueryData<ListItemPublic | null>(
-    ["list-item", pickId],
-    (previous) =>
-      previous
-        ? { ...previous, is_liked: patch.is_liked, likes: patch.likes }
-        : previous,
-  );
-}
 
 function formatCategoryName(
   category: string,
@@ -115,7 +82,12 @@ interface PickCardOwnerRowProps {
   iconBrand: string;
   likeLabel: string;
   shareLabel: string;
+  isSaved: boolean;
+  saves: number;
+  isSaving: boolean;
+  saveLabel: string;
   onLike: () => void;
+  onSave: () => void;
   onShare: () => void;
 }
 
@@ -128,7 +100,12 @@ function PickCardOwnerRow({
   iconBrand,
   likeLabel,
   shareLabel,
+  isSaved,
+  saves,
+  isSaving,
+  saveLabel,
   onLike,
+  onSave,
   onShare,
 }: PickCardOwnerRowProps) {
   const ownerLabels = data.owner ? resolveUserLabels(data.owner) : null;
@@ -172,6 +149,34 @@ function PickCardOwnerRow({
             {likes}
           </Text>
         </Pressable>
+        <Pressable
+          onPress={(e) => {
+            e.stopPropagation?.();
+            onSave();
+          }}
+          disabled={isSaving}
+          accessibilityRole="button"
+          accessibilityLabel={saveLabel}
+          accessibilityState={{ disabled: isSaving, selected: isSaved }}
+          className="cursor-pointer flex-row items-center gap-1.5 ml-2"
+          hitSlop={4}
+        >
+          <Bookmark
+            size={16}
+            color={isSaved ? iconBrand : iconMuted}
+            fill={isSaved ? iconBrand : "transparent"}
+          />
+          <Text
+            className={cn(
+              "font-geist-semibold text-md",
+              isSaved
+                ? "text-brand dark:text-dk-text"
+                : "text-gray-500 dark:text-dk-muted",
+            )}
+          >
+            {saves}
+          </Text>
+        </Pressable>
       </View>
 
       <Pressable
@@ -202,7 +207,12 @@ interface PickCardBodyProps {
   iconBrand: string;
   likeLabel: string;
   shareLabel: string;
+  isSaved: boolean;
+  saves: number;
+  isSaving: boolean;
+  saveLabel: string;
   onLike: () => void;
+  onSave: () => void;
   onShare: () => void;
 }
 
@@ -218,7 +228,12 @@ function PickCardBody({
   iconBrand,
   likeLabel,
   shareLabel,
+  isSaved,
+  saves,
+  isSaving,
+  saveLabel,
   onLike,
+  onSave,
   onShare,
 }: PickCardBodyProps) {
   const { colorScheme } = useColorScheme();
@@ -300,7 +315,12 @@ function PickCardBody({
             iconBrand={iconBrand}
             likeLabel={likeLabel}
             shareLabel={shareLabel}
+            isSaved={isSaved}
+            saves={saves}
+            isSaving={isSaving}
+            saveLabel={saveLabel}
             onLike={onLike}
+            onSave={onSave}
             onShare={onShare}
           />
         </View>
@@ -334,19 +354,19 @@ function PickCardImpl({
   const iconBrand = brandColor(isDark);
 
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isFavorite, setIsFavorite] = useState(data.is_favorite ?? false);
   const [isLiked, setIsLiked] = useState(data.is_liked ?? false);
   const [likes, setLikes] = useState(data.likes ?? 0);
   const [isLiking, setIsLiking] = useState(false);
 
-  useEffect(() => {
-    setIsFavorite(data.is_favorite ?? false);
-  }, [data.id, data.is_favorite]);
+  const { isSaved, saves, isSaving, toggleSave } = usePickSave(data);
 
-  useEffect(() => {
+  const likeKey = `${data.id}:${data.is_liked ?? false}:${data.likes ?? 0}`;
+  const [prevLikeKey, setPrevLikeKey] = useState(likeKey);
+  if (prevLikeKey !== likeKey) {
+    setPrevLikeKey(likeKey);
     setIsLiked(data.is_liked ?? false);
     setLikes(data.likes ?? 0);
-  }, [data.id, data.is_liked, data.likes]);
+  }
 
   const openDetail = useCallback(
     () => overlays.openPickDetail({ data, viewOrigin }),
@@ -386,20 +406,9 @@ function PickCardImpl({
     onRefresh?.();
   }, [data.id, onRefresh, showToast, t]);
 
-  const handleToggleFavorite = useCallback(async () => {
-    const nextFavorite = !isFavorite;
-    setIsFavorite(nextFavorite);
-    const { error } = await listService.setListItemFavorite(data.id, nextFavorite);
-
-    if (error) {
-      setIsFavorite(!nextFavorite);
-      showToast({ type: "error", message: error.message ?? t("profile.picks.favoriteError") });
-    }
-  }, [data.id, isFavorite, showToast, t]);
-
   const applyLikePatch = useCallback(
     (nextLiked: boolean, nextLikes: number) => {
-      patchPickListCaches(queryClient, data.id, {
+      patchPickCaches(queryClient, data.id, {
         is_liked: nextLiked,
         likes: nextLikes,
       });
@@ -438,15 +447,6 @@ function PickCardImpl({
   }, [applyLikePatch, data.id, isLiked, isLiking, likes]);
 
   const menuItems = useMemo((): CardOptionsMenuItem[] => {
-    const favoriteItem: CardOptionsMenuItem = {
-      kind: "action",
-      key: "favorite",
-      label: isFavorite ? t("profile.picks.saved") : t("profile.picks.save"),
-      icon: Bookmark,
-      variant: isFavorite ? "brand" : "default",
-      onPress: () => void handleToggleFavorite(),
-    };
-
     if (canManage) {
       return [
         {
@@ -457,7 +457,6 @@ function PickCardImpl({
           onPress: () =>
             overlays.openPickEdit({ pick: data, onUpdated: onRefresh }),
         },
-        favoriteItem,
         {
           kind: "action",
           key: "delete",
@@ -474,7 +473,7 @@ function PickCardImpl({
       ];
     }
 
-    const items: CardOptionsMenuItem[] = [favoriteItem];
+    const items: CardOptionsMenuItem[] = [];
 
     if (!data.is_owner && data.owner) {
       items.push({
@@ -500,8 +499,6 @@ function PickCardImpl({
     canManage,
     data,
     handleDelete,
-    handleToggleFavorite,
-    isFavorite,
     onRefresh,
     t,
   ]);
@@ -527,6 +524,11 @@ function PickCardImpl({
             iconBrand={iconBrand}
             likeLabel={isLiked ? t("listDetail.liked") : t("listDetail.like")}
             shareLabel={t("listDetail.share")}
+            isSaved={isSaved}
+            saves={saves}
+            isSaving={isSaving}
+            saveLabel={isSaved ? t("profile.picks.saved") : t("profile.picks.save")}
+            onSave={() => void toggleSave()}
             onLike={() => void handleLike()}
             onShare={openShare}
           />
@@ -540,9 +542,11 @@ function PickCardImpl({
             </View>
           ) : null}
 
-          <View className="absolute right-2 top-2 z-10 rounded-full bg-white/90 dark:bg-dk-page/80">
-            <CardOptionsMenu items={menuItems} isDeleting={isDeleting} />
-          </View>
+          {menuItems.length > 0 ? (
+            <View className="absolute right-2 top-2 z-10 rounded-full bg-white/90 dark:bg-dk-page/80">
+              <CardOptionsMenu items={menuItems} isDeleting={isDeleting} />
+            </View>
+          ) : null}
         </WhiteBox>
       </Pressable>
 

@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import {
+  Bookmark,
   ChevronRight,
   MapPin,
   Navigation,
@@ -39,6 +40,8 @@ import { resolveViewOrigin } from "@/utils/viewTracking";
 import { formatFullAddress } from "@/utils/location";
 import { runAfterInteractions } from "@/utils/runAfterInteractions";
 import { openListFromPick } from "@/utils/openListFromPick";
+import { usePickSave } from "@/hooks/usePickSave";
+import { brandColor } from "@/constants/colors";
 import { useListDetailModalStore } from "@/stores/useListDetailModalStore";
 
 interface PickDetailModalProps {
@@ -150,6 +153,9 @@ export function PickDetailModal({
   const { height, width } = useWindowDimensions();
   const isDark = colorScheme === "dark";
   const directionsIconColor = isDark ? "#1A1714" : "#FFFFFF";
+  const saveMuted = isDark ? "#A79E92" : "#4b4f57";
+  const saveBrand = brandColor(isDark);
+  const { isSaved, saves, isSaving, toggleSave } = usePickSave(data);
   const [isImageFullScreenVisible, setIsImageFullScreenVisible] =
     useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -366,11 +372,12 @@ export function PickDetailModal({
         withCloseIcon={false}
         avoidKeyboard={false}
       >
+        <View className="relative">
         <ScrollView
           showsVerticalScrollIndicator={false}
           style={{ maxHeight: sheetMaxHeight, minHeight: 120 }}
           className="-mx-8"
-          contentContainerClassName="pb-6"
+          contentContainerClassName="pb-20"
           // RefreshControl blanks flex ScrollViews on Android.
           refreshControl={
             Platform.OS === "android" ? undefined : (
@@ -638,6 +645,32 @@ export function PickDetailModal({
             </View>
           ) : null}
         </ScrollView>
+
+        <Pressable
+          onPress={() => void toggleSave()}
+          disabled={isSaving}
+          accessibilityRole="button"
+          accessibilityLabel={isSaved ? t("profile.picks.saved") : t("profile.picks.save")}
+          accessibilityState={{ disabled: isSaving, selected: isSaved }}
+          className="absolute bottom-3 right-0 z-10 min-h-[44px] cursor-pointer flex-row items-center gap-1.5 rounded-full bg-white px-4 py-2.5 shadow-xs dark:border-dk-line dark:bg-dk-card"
+          hitSlop={8}
+        >
+          <Bookmark
+            size={20}
+            color={isSaved ? saveBrand : saveMuted}
+            fill={isSaved ? saveBrand : "transparent"}
+          />
+          <Text
+            className={
+              isSaved
+                ? "font-geist-semibold text-md text-brand dark:text-dk-text"
+                : "font-geist-semibold text-md text-gray-500 dark:text-dk-muted"
+            }
+          >
+            {saves}
+          </Text>
+        </Pressable>
+        </View>
       </Modal>
 
       <ImageFullScreen

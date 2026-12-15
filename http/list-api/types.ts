@@ -264,6 +264,7 @@ export interface ListItemPublic {
   is_favorite: boolean;
   is_liked?: boolean;
   likes?: number;
+  saves?: number;
   is_owner: boolean;
   owner: Account;
   description: string;
