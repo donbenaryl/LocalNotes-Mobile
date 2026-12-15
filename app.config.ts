@@ -80,6 +80,18 @@ const plugins: ExpoConfig['plugins'] = [
             'com.whatsapp',
             'com.facebook.orca',
             'com.instagram.android',
+            'com.google.android.apps.maps',
+            'com.waze',
+          ],
+          intent: [
+            {
+              action: 'android.intent.action.VIEW',
+              data: { scheme: 'google.navigation' },
+            },
+            {
+              action: 'android.intent.action.VIEW',
+              data: { scheme: 'waze' },
+            },
           ],
         },
       },
@@ -188,6 +200,8 @@ const iosInfoPlist: NonNullable<ExpoConfig['ios']>['infoPlist'] = {
     'whatsapp',
     'fb-messenger',
     'instagram',
+    'comgooglemaps',
+    'waze',
   ],
 };
 

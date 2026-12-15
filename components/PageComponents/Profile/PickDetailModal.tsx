@@ -20,13 +20,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
+import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
+import { MapAppPicker, useMapAppPicker } from "@/components/ui/MapAppPicker";
 import { Modal } from "@/components/ui/Modal";
 import { AppRefreshControl } from "@/components/ui/AppRefreshControl";
 import { ImageFullScreen } from "@/components/ui/ImageFullScreen";
 import { NoImage } from "@/components/ui/NoImage";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
 import { resolveImageUrl } from "@/utils/httpHelpers";
-import { openInMaps } from "@/utils/smartPick";
 import { isOthersCategoryName } from "@/utils/listCategories";
 import { getEmbeddedMatchPercent } from "@/utils/matchScore";
 import { resolveUserLabels } from "@/utils/userDisplayName";
@@ -318,10 +319,21 @@ export function PickDetailModal({
     [loadRelatedLists],
   );
 
+  const { destination, pickerVisible, openPicker, closePicker } = useMapAppPicker();
+  const [directionsHostVisible, setDirectionsHostVisible] = useState(visible);
+  if (visible !== directionsHostVisible) {
+    setDirectionsHostVisible(visible);
+    if (!visible) closePicker();
+  }
+
   const handleDirections = useCallback(() => {
     if (!hasCoords || !data.location) return;
-    openInMaps(data.location.latitude, data.location.longitude, title);
-  }, [hasCoords, data.location, title]);
+    openPicker({
+      latitude: data.location.latitude,
+      longitude: data.location.longitude,
+      label: title,
+    });
+  }, [hasCoords, data.location, openPicker, title]);
 
   const handleCarouselScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -336,7 +348,7 @@ export function PickDetailModal({
 
   const isImageViewerOpen =
     isImageFullScreenVisible && photos.length > 0;
-  const isPickSheetVisible = visible && !isImageViewerOpen;
+  const isPickSheetVisible = visible && !isImageViewerOpen && !pickerVisible;
 
   // Dismiss this sheet first, then present the list from the app-level host.
   // Presenting while this native modal is still dismissing freezes iOS.
@@ -581,17 +593,14 @@ export function PickDetailModal({
           ) : null}
 
           {hasCoords ? (
-            <View className="mt-3.5 flex-row justify-end gap-2.5 px-4">
-              <Pressable
+            <View className="mt-3.5 px-4">
+              <LocalNotesButton
+                label={t("profile.picks.directions")}
                 onPress={handleDirections}
-                accessibilityRole="button"
-                className="min-h-[46px] flex-1 cursor-pointer flex-row items-center justify-center gap-1.5 rounded-xl bg-ink dark:bg-dk-text"
-              >
-                <Navigation size={15} color={directionsIconColor} />
-                <Text className="font-geist-bold text-sm text-white dark:text-ink">
-                  {t("profile.picks.directions")}
-                </Text>
-              </Pressable>
+                variant="dark"
+                size="sm"
+                leftIcon={<Navigation size={15} color={directionsIconColor} />}
+              />
             </View>
           ) : null}
 
@@ -601,7 +610,7 @@ export function PickDetailModal({
               accessibilityRole="button"
               className="min-h-[46px] flex-1 justify-center mx-4 mt-3 cursor-pointer rounded-xl border border-brand/30 dark:border-gray-100 bg-brand-tint px-4 py-3 dark:bg-brand/15"
             >
-              <Text className="text-center font-geist-semibold text-[13px] text-brand dark:text-dk-text">
+              <Text className="text-center text-brand dark:text-dk-text">
                 {t("claimBusiness.entry.claimThisBusiness")}
               </Text>
             </Pressable>
@@ -672,6 +681,12 @@ export function PickDetailModal({
         </Pressable>
         </View>
       </Modal>
+
+      <MapAppPicker
+        visible={pickerVisible}
+        onClose={closePicker}
+        destination={destination}
+      />
 
       <ImageFullScreen
         uris={photos}

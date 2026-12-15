@@ -1,8 +1,6 @@
 import { mapSmartPickResultToListItemPublic, resolveMatchPercent } from '@/utils/smartPick';
 import type { ConversationResult } from '@/http/smart-pick-api/types';
 
-jest.mock('react-native', () => ({ Linking: { openURL: jest.fn() }, Platform: { select: jest.fn() } }));
-
 const base: ConversationResult = {
   id: 'r1',
   description: 'Great fit',

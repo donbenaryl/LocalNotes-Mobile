@@ -7,11 +7,12 @@ import { ShareToUsersSheet } from '@/components/ui/ShareToUsersSheet';
 import { useToastStore } from '@/stores/useToastStore';
 import { resolveImageUrl } from '@/utils/httpHelpers';
 import { getPersonalityGradientColors } from '@/utils/personalityRing';
-import { openInMaps, resolveMatchPercent } from '@/utils/smartPick';
+import { resolveMatchPercent } from '@/utils/smartPick';
 import { resolveUserLabels } from '@/utils/userDisplayName';
 import type { ConversationResult } from '@/http/smart-pick-api/types';
 import { SmartPickMatchPill } from './SmartPickMatchPill';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
+import { MapAppPicker, useMapAppPicker } from '@/components/ui/MapAppPicker';
 import { useColorScheme } from 'nativewind';
 import { useSmartPickResultActions } from '@/hooks/useSmartPickResultActions';
 
@@ -38,19 +39,27 @@ export function SmartPickHero({ result, isStretch, eyebrow, onPress }: SmartPick
   const accentTextClass = isStretch ? 'text-connector' : 'text-brand-dark dark:text-dk-text';
   const reasonBoxClass = isStretch ? 'bg-connector-tint dark:bg-connector-tint/5' : 'bg-cream dark:bg-dk-page';
   const { colorScheme } = useColorScheme();
+  const directionsIconColor = colorScheme === 'dark' ? '#1A1714' : '#FFFFFF';
   const matchPercent = resolveMatchPercent(result);
   const { handleSaveToList, handleShare, shareOpen, closeShare, shareTarget, shareInfo } =
     useSmartPickResultActions(result);
+
+  const { destination, pickerVisible, openPicker, closePicker } = useMapAppPicker();
 
   const handleTakeMeThere = () => {
     if (!pick?.location) {
       showToast({ type: 'info', message: t('smartPick.noDirections') });
       return;
     }
-    openInMaps(pick.location.latitude, pick.location.longitude, name);
+    openPicker({
+      latitude: pick.location.latitude,
+      longitude: pick.location.longitude,
+      label: name,
+    });
   };
 
   return (
+    <>
     <View className="overflow-hidden rounded-[20px] border border-gray-200 bg-card dark:border-dk-line dark:bg-dk-card">
       {photoUrl ? (
         <Pressable
@@ -132,11 +141,11 @@ export function SmartPickHero({ result, isStretch, eyebrow, onPress }: SmartPick
 
         <View className="flex-row gap-2 pt-1">
           <LocalNotesButton
-            label={t(isStretch ? 'smartPick.takeChance' : 'smartPick.takeMeThere')}
+            label={t('profile.picks.directions')}
             onPress={handleTakeMeThere}
             variant="brand"
             size="sm"
-            leftIcon={<Navigation size={12} color="#fff" />}
+            leftIcon={<Navigation size={15} color={directionsIconColor} />}
             className="flex-1"
             isWidthFull={false}
           />
@@ -176,5 +185,11 @@ export function SmartPickHero({ result, isStretch, eyebrow, onPress }: SmartPick
         shareInfo={shareInfo}
       />
     </View>
+    <MapAppPicker
+      visible={pickerVisible}
+      onClose={closePicker}
+      destination={destination}
+    />
+    </>
   );
 }

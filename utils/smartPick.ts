@@ -1,4 +1,3 @@
-import { Linking, Platform } from 'react-native';
 import { STRETCH_ENGINE_VALUE, type SmartPickEngineValue } from '@/constants/smartPick';
 import type { ConversationResult, DetailedConversation } from '@/http/smart-pick-api/types';
 import type { ListItemPublic } from '@/http/list-api/types';
@@ -20,18 +19,6 @@ export function resolveMatchPercent(result: ConversationResult): number | null {
 /** Only "Something different" gets the connector-purple, lower-score, "stretch" treatment. */
 export function isStretchEngine(personality: string | null | undefined): boolean {
   return personality === STRETCH_ENGINE_VALUE;
-}
-
-/** Opens the device's native maps app centered on a pick's coordinates. */
-export function openInMaps(latitude: number, longitude: number, label: string): void {
-  const query = encodeURIComponent(label);
-  const url = Platform.select({
-    ios: `maps:0,0?q=${query}@${latitude},${longitude}`,
-    android: `geo:${latitude},${longitude}?q=${latitude},${longitude}(${query})`,
-    default: `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`,
-  });
-
-  void Linking.openURL(url as string);
 }
 
 /**

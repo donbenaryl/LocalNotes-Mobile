@@ -7,7 +7,7 @@ import { useColorScheme } from 'nativewind';
 import type { BusinessBranchDAO, BusinessLocation } from '@/http/business-api/types';
 import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from '@/constants/colors';
 import { formatDistanceMiles, getDistanceInMiles } from '@/utils/geo';
-import { openInMaps } from '@/utils/smartPick';
+import { MapAppPicker, useMapAppPicker } from '@/components/ui/MapAppPicker';
 import { WhiteBox } from '@/components/ui/WhiteBox';
 import { formatFullAddress } from "@/utils/location";
 
@@ -122,14 +122,21 @@ export function BranchLocationCard({
     ? t('profile.about.directionsWithDistance', { distance: distanceLabel })
     : t('profile.picks.directions');
 
+  const { destination, pickerVisible, openPicker, closePicker } = useMapAppPicker();
+
   const handleDirections = () => {
     if (!hasCoords) return;
-    openInMaps(location.latitude, location.longitude, businessName);
+    openPicker({
+      latitude: location.latitude,
+      longitude: location.longitude,
+      label: businessName,
+    });
   };
 
   const Wrapper = embedded ? View : WhiteBox;
 
   return (
+    <>
     <Wrapper>
       {embedded ? null : (
         <Text className="font-geist-bold text-[10.5px] uppercase tracking-[0.14em] text-gray-400 dark:text-dk-faint">
@@ -197,5 +204,11 @@ export function BranchLocationCard({
         </Pressable>
       ) : null}
     </Wrapper>
+    <MapAppPicker
+      visible={pickerVisible}
+      onClose={closePicker}
+      destination={destination}
+    />
+    </>
   );
 }
