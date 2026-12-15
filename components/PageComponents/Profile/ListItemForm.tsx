@@ -33,12 +33,18 @@ import listService from "@/http/list-api/list.service";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { useToastStore } from "@/stores/useToastStore";
 import { useCategories } from "@/hooks/useProfileList";
+import {
+  getSuggestedVibes,
+  hasVibeTag,
+  toggleVibeTag,
+} from "@/utils/categoryVibes";
 import { useAiWritingQuota } from "@/hooks/useAiWritingQuota";
 import { useAiTextAssist } from "@/hooks/useAiTextAssist";
 import { useSuggestListDescription } from "@/hooks/useSuggestListDescription";
 import {
   hasOthersCategory,
   MAX_SELECTED_CATEGORIES,
+  sortOthersCategoryLast,
 } from "@/utils/listCategories";
 import type { BusinessItemDAO, BusinessLocation } from "@/http/business-api/types";
 import type { Location } from "@/http/list-api/types";
@@ -126,6 +132,10 @@ export function ListItemForm({
   const { t } = useTranslation();
   const showToast = useToastStore((s) => s.show);
   const { categories: categoryCatalog } = useCategories();
+  const orderedCategories = useMemo(
+    () => sortOthersCategoryLast(categoryCatalog),
+    [categoryCatalog],
+  );
 
   const [nameInput, setNameInput] = useState(initialData?.name ?? "");
   const [innerTagInput, setInnerTagInput] = useState("");
@@ -341,6 +351,7 @@ export function ListItemForm({
 
   const selectedCategories = categoryCatalog.filter((c) => selectedCategoryIds.includes(c.id));
   const isOthersSelected = hasOthersCategory(selectedCategories);
+  const suggestedVibes = getSuggestedVibes(selectedCategories);
 
   const suggestListDescription = useSuggestListDescription();
   const { data: aiQuota } = useAiWritingQuota();
@@ -581,7 +592,7 @@ export function ListItemForm({
             <FieldLabel label={t("profile.picks.categoryLabel")} required />
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View className="flex-row gap-2">
-                {categoryCatalog.map((category) => (
+                {orderedCategories.map((category) => (
                   <CategoryChip
                     key={category.id}
                     label={category.name}
@@ -679,6 +690,26 @@ export function ListItemForm({
               defaultValue={locationDisplayValue}
               onLocationSelected={setLocation}
             />
+          ) : null}
+
+          {suggestedVibes.length > 0 ? (
+            <View>
+              <FieldLabel label={t("profile.picks.suggestedVibes")} />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View className="flex-row gap-2">
+                  {suggestedVibes.map((vibe) => (
+                    <CategoryChip
+                      key={vibe}
+                      label={vibe}
+                      isSelected={hasVibeTag(innerTags, vibe)}
+                      onPress={() =>
+                        setInnerTags((prev) => toggleVibeTag(prev, vibe))
+                      }
+                    />
+                  ))}
+                </View>
+              </ScrollView>
+            </View>
           ) : null}
 
           <Tags

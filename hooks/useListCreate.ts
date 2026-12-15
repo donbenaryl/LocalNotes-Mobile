@@ -13,19 +13,9 @@ import { useToastStore } from '@/stores/useToastStore';
 import { itemsPayloadForApi } from '@/utils/listPickMappers';
 import { flushListPickImages } from '@/utils/flushListPickImages';
 import type { ListPickDraft } from '@/types/listForm';
+import { hasOthersCategory } from '@/utils/listCategories';
 
-const OTHERS_CATEGORY_NAME = 'Others';
 const RECENT_LISTS_LOOKUP_LIMIT = 5;
-
-function hasOthersCategory(
-  categories: { name?: string }[] | undefined,
-): boolean {
-  return Boolean(
-    categories?.some(
-      (c) => c.name?.trim().toLowerCase() === OTHERS_CATEGORY_NAME.toLowerCase(),
-    ),
-  );
-}
 
 function buildPayload(mode: ListFormMode, status: 'Draft' | 'Published'): CreateListDTO {
   const state = useListFormStore.getState().getDraft(mode);

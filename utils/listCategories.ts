@@ -1,17 +1,24 @@
 import type { ListFormCategory } from "@/types/listForm";
 
-export const OTHERS_CATEGORY_NAME = "Others";
+export const OTHERS_CATEGORY_NAME = "Other";
 export const MAX_SELECTED_CATEGORIES = 3;
 
-export function hasOthersCategory(categories: ListFormCategory[]): boolean {
-  return categories.some(
-    (c) => c.name.trim().toLowerCase() === OTHERS_CATEGORY_NAME.toLowerCase(),
-  );
+/** True when a category *name* is the catch-all category ("Other", formerly "Others"). */
+export function isOthersCategoryName(name: string): boolean {
+  const normalized = name.trim().toLowerCase();
+  return normalized === "other" || normalized === "others";
 }
 
-/** True when a category *name* (not object) is the "Others" category — used for display badges. */
-export function isOthersCategoryName(name: string): boolean {
-  return name.trim().toLowerCase() === OTHERS_CATEGORY_NAME.toLowerCase();
+export function hasOthersCategory(categories: ListFormCategory[]): boolean {
+  return categories.some((c) => isOthersCategoryName(c.name));
+}
+
+/** Returns a copy with the catch-all "Other" category moved to the end; other order is preserved. */
+export function sortOthersCategoryLast<T extends ListFormCategory>(categories: T[]): T[] {
+  return [
+    ...categories.filter((c) => !isOthersCategoryName(c.name)),
+    ...categories.filter((c) => isOthersCategoryName(c.name)),
+  ];
 }
 
 interface CategorizedItem {

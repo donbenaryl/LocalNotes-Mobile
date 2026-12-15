@@ -38,6 +38,8 @@ export type ActivitiesDAO = {
 export interface categoriesItemDAO{
   name:string;
   id:string;
+  /** Suggested vibe tags for this category (set by the backend). */
+  vibes?: string[];
 }
 export type CategoriesDAO ={
   data: categoriesItemDAO[];
