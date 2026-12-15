@@ -5,7 +5,9 @@ import { ListCommentsSheet } from "@/components/PageComponents/List/ListDetails/
 import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
 import { PickFormModal } from "@/components/PageComponents/Profile/PickFormModal";
 import { ReportUserSheet } from "@/components/PageComponents/Safety/ReportUserSheet";
+import { useListDetailModalStore } from "@/stores/useListDetailModalStore";
 import { useOverlayStore } from "@/stores/useOverlayStore";
+import { shouldRenderOverlayHost, type OverlayHostScope } from "@/utils/overlayHostScope";
 
 const noop = () => {};
 
@@ -123,9 +125,13 @@ function PickEditHost() {
 /**
  * One instance of every heavy card sheet for the whole app. Cards open them
  * through `overlays` instead of each mounting their own copy. Each sheet is
- * mounted on first use and then reused.
+ * mounted on first use and then reused. While the list-detail sheet is open a
+ * second host (scope="listDetail") renders inside it, because iOS can't present
+ * a native modal over one that is already presented from a sibling tree.
  */
-export function AppOverlayHost() {
+export function AppOverlayHost({ scope = "root" }: { scope?: OverlayHostScope }) {
+  const listModalOpen = useListDetailModalStore((s) => Boolean(s.listId));
+  if (!shouldRenderOverlayHost(scope, listModalOpen)) return null;
   return (
     <>
       <ShareHost />

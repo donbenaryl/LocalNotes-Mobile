@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { AppOverlayHost } from "@/components/ui/AppOverlayHost";
 import { Modal } from "@/components/ui/Modal";
 import { ListDetailsMain } from "@/components/PageComponents/List/ListDetails/ListDetailsMain";
 import { useLocalSearchParams, usePathname } from "expo-router";
@@ -50,6 +51,8 @@ export function ListDetailModal({
           />
         ) : null}
       </View>
+      {/* Overlays opened from inside the sheet must nest here for iOS. */}
+      {visible ? <AppOverlayHost scope="listDetail" /> : null}
     </Modal>
   );
 }
