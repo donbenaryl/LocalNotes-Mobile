@@ -17,7 +17,7 @@ import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { CardHero } from "@/components/ui/CardHero";
 import { ListAuthorRow } from "@/components/ui/ListAuthorRow";
-import { ShareToUsersSheet } from "@/components/ui/ShareToUsersSheet";
+import { overlays } from "@/stores/useOverlayStore";
 import { toast } from "@/components/ui/Toast";
 import { useBusinessFollow } from "@/hooks/useBusinessFollow";
 import notesService from "@/http/notes-api/notes.service";
@@ -191,11 +191,16 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
     }
   }, [isLiking, isLiked, likes, offer.id, applyLikePatch]);
 
-  const [shareOpen, setShareOpen] = useState(false);
-
   const handleShare = useCallback(() => {
-    setShareOpen(true);
-  }, []);
+    overlays.openShare({
+      target: { kind: "offer", noteId: offer.id },
+      shareInfo: {
+        title: offer.title ?? t("share.sheetTitle"),
+        subtitle: offer.content ?? undefined,
+        imageUrl: imageSrc,
+      },
+    });
+  }, [offer.id, offer.title, offer.content, imageSrc, t]);
 
   return (
     <>
@@ -360,16 +365,6 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
       </WhiteBox>
     </Pressable>
 
-    <ShareToUsersSheet
-      visible={shareOpen}
-      onClose={() => setShareOpen(false)}
-      target={{ kind: "offer", noteId: offer.id }}
-      shareInfo={{
-        title: offer.title ?? t("share.sheetTitle"),
-        subtitle: offer.content ?? undefined,
-        imageUrl: imageSrc,
-      }}
-    />
     </>
   );
 }

@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useEverTrue } from "@/hooks/useEverTrue";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type ViewInstance, Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import {
@@ -18,9 +17,7 @@ import { CardHero } from "@/components/ui/CardHero";
 import {
   type CardOptionsMenuItem,
 } from "@/components/ui/CardOptionsMenu";
-import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { ListAuthorRow } from "@/components/ui/ListAuthorRow";
-import { ListDetailModal } from "@/components/ui/ListDetailModal";
 import { ListEngagementRow } from "@/components/ui/ListEngagementRow";
 import {
   getPickImageUrl,
@@ -28,10 +25,10 @@ import {
   ListPickSection,
 } from "@/components/ui/ListPickSection";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
-import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
-import { ReportUserSheet } from "@/components/PageComponents/Safety/ReportUserSheet";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { useListDetailModalStore } from "@/stores/useListDetailModalStore";
 import { useListFormStore } from "@/stores/useListFormStore";
+import { overlays } from "@/stores/useOverlayStore";
 import { useThemeStore } from "@/stores/useThemeStore";
 import { getListMatchPercent } from "@/utils/matchScore";
 import { formatListLocation } from "@/utils/listUi";
@@ -199,7 +196,7 @@ function ListCardCollapsedBanner({
   );
 }
 
-export function ListCardDetailed({
+function ListCardDetailedImpl({
   list,
   variant = "default",
   onDeleted,
@@ -235,14 +232,6 @@ export function ListCardDetailed({
   const [isPinning, setIsPinning] = useState(false);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [selectedPick, setSelectedPick] = useState<ListItemPublic | null>(null);
-  const [isPickDetailOpen, setIsPickDetailOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const mountDelete = useEverTrue(isDeleteModalOpen);
-  const mountReport = useEverTrue(reportOpen);
-  const mountDetail = useEverTrue(isDetailOpen);
   const cardRef = useRef<ViewInstance>(null);
 
   useEffect(() => {
@@ -262,8 +251,6 @@ export function ListCardDetailed({
     setIsDeleting(true);
     try {
       await listService.deleteList(list.id);
-      setIsDeleteModalOpen(false);
-      setIsDetailOpen(false);
       onDeleted?.(list.id);
     } catch (error) {
       console.error("Failed to delete the list:", error);
@@ -318,11 +305,35 @@ export function ListCardDetailed({
 
   const handlePickPress = useCallback(
     (item: Item) => {
-      setSelectedPick(mapItemToListItemPublic(item, list, isOwnList));
-      setIsPickDetailOpen(true);
+      overlays.openPickDetail({
+        data: mapItemToListItemPublic(item, list, isOwnList),
+        viewOrigin,
+      });
     },
-    [list, isOwnList],
+    [list, isOwnList, viewOrigin],
   );
+
+  const handleOpenDetail = useCallback(() => {
+    useListDetailModalStore.getState().open(list.id, viewOrigin, list);
+  }, [list, viewOrigin]);
+
+  const handleReport = useCallback(() => {
+    overlays.openReport({
+      userId: list.account.id,
+      displayName: resolveUserLabels(list.account).primary,
+      contentType: "list",
+      contentId: list.id,
+      onReported: () => {
+        void queryClient.invalidateQueries({ queryKey: ["home"] });
+        void queryClient.invalidateQueries({ queryKey: ["home-lists"] });
+        void queryClient.invalidateQueries({ queryKey: ["search"] });
+      },
+    });
+  }, [list.account, list.id, queryClient]);
+
+  const handleDeletePress = useCallback(() => {
+    overlays.confirmDelete({ onConfirm: handleConfirmDelete });
+  }, [handleConfirmDelete]);
 
   const engagementMenuItems = useMemo((): CardOptionsMenuItem[] => {
     if (isOwnList) {
@@ -361,7 +372,7 @@ export function ListCardDetailed({
           label: t("profile.lists.delete"),
           icon: Trash2,
           variant: "destructive",
-          onPress: () => setIsDeleteModalOpen(true),
+          onPress: handleDeletePress,
         },
       ];
     }
@@ -393,7 +404,7 @@ export function ListCardDetailed({
         label: t("listDetail.report"),
         icon: Flag,
         variant: "destructive",
-        onPress: () => setReportOpen(true),
+        onPress: handleReport,
       },
     ];
   }, [
@@ -402,6 +413,8 @@ export function ListCardDetailed({
     isOwnList,
     handleEdit,
     handlePin,
+    handleDeletePress,
+    handleReport,
   ]);
 
   const isDark = theme === "dark";
@@ -435,7 +448,7 @@ export function ListCardDetailed({
           <>
             <WhiteBox className="overflow-hidden p-0">
               <Pressable
-                onPress={() => setIsDetailOpen(true)}
+                onPress={handleOpenDetail}
                 accessibilityRole="button"
                 accessibilityLabel={list.name}
               >
@@ -558,49 +571,8 @@ export function ListCardDetailed({
         )}
       </View>
 
-      {mountDelete ? (
-        <ConfirmDeleteModal
-          visible={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
-          onConfirm={() => void handleConfirmDelete()}
-          isLoading={isDeleting}
-        />
-      ) : null}
-
-      {selectedPick ? (
-        <PickDetailModal
-          visible={isPickDetailOpen}
-          onClose={() => setIsPickDetailOpen(false)}
-          data={selectedPick}
-          viewOrigin={viewOrigin}
-        />
-      ) : null}
-
-      {!isOwnList && mountReport ? (
-        <ReportUserSheet
-          visible={reportOpen}
-          onClose={() => setReportOpen(false)}
-          userId={list.account.id}
-          displayName={resolveUserLabels(list.account).primary}
-          contentType="list"
-          contentId={list.id}
-          onReported={() => {
-            void queryClient.invalidateQueries({ queryKey: ["home"] });
-            void queryClient.invalidateQueries({ queryKey: ["home-lists"] });
-            void queryClient.invalidateQueries({ queryKey: ["search"] });
-          }}
-        />
-      ) : null}
-
-      {mountDetail ? (
-        <ListDetailModal
-          visible={isDetailOpen}
-          listId={list.id}
-          onClose={() => setIsDetailOpen(false)}
-          viewOrigin={viewOrigin}
-          initialList={list}
-        />
-      ) : null}
     </>
   );
 }
+
+export const ListCardDetailed = memo(ListCardDetailedImpl);

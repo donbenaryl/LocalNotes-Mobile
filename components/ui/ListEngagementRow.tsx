@@ -1,18 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import type { RefObject } from "react";
-import { useEverTrue } from "@/hooks/useEverTrue";
 import { type ViewInstance, Pressable, Text, View } from "react-native";
 import { Bookmark, Heart, MessageCircle, Send } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { ListCommentsSheet } from "@/components/PageComponents/List/ListDetails/ListCommentsSheet";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
 import { getPickImageUrl } from "@/components/ui/ListPickSection";
-import { ShareToUsersSheet } from "@/components/ui/ShareToUsersSheet";
 import listService from "@/http/list-api/list.service";
 import type { ListItemDAO } from "@/http/list-api/types";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { overlays } from "@/stores/useOverlayStore";
 import type { ScreenRect } from "@/types/layout";
 import { brandColor } from "@/constants/colors";
 import { cn } from "@/utils/cn";
@@ -40,7 +38,7 @@ interface ListEngagementRowProps {
   commentsOriginRef?: RefObject<ViewInstance | null>;
 }
 
-export function ListEngagementRow({
+function ListEngagementRowImpl({
   list,
   locationLabel,
   matchPercent,
@@ -60,13 +58,6 @@ export function ListEngagementRow({
   const [commentsCount, setCommentsCount] = useState(list.comments ?? 0);
   const [isSaving, setIsSaving] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
-  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
-  const [isShareOpen, setIsShareOpen] = useState(false);
-  const mountComments = useEverTrue(isCommentsOpen);
-  const mountShare = useEverTrue(isShareOpen);
-  const [commentsOriginRect, setCommentsOriginRect] = useState<ScreenRect | null>(
-    null,
-  );
 
   useEffect(() => {
     setIsSaved(list.is_saved);
@@ -78,10 +69,6 @@ export function ListEngagementRow({
   useEffect(() => {
     setCommentsCount(list.comments ?? 0);
   }, [list.id, list.comments]);
-
-  useEffect(() => {
-    setIsCommentsOpen(false);
-  }, [list.id]);
 
   const patchListDetailCache = useCallback(
     (patch: Partial<ListItemDAO>) => {
@@ -160,22 +147,6 @@ export function ListEngagementRow({
     }
   }, [isLiking, isLiked, likes, list.id, patchListDetailCache]);
 
-  const handleOpenComments = useCallback(() => {
-    const node = commentsOriginRef?.current;
-    if (!node) {
-      setCommentsOriginRect(null);
-      setIsCommentsOpen(true);
-      return;
-    }
-
-    node.measureInWindow((x, y, width, height) => {
-      setCommentsOriginRect(
-        width > 0 && height > 0 ? { x, y, width, height } : null,
-      );
-      setIsCommentsOpen(true);
-    });
-  }, [commentsOriginRef]);
-
   const handleCommentCountChange = useCallback(
     (count: number) => {
       setCommentsCount(count);
@@ -183,6 +154,52 @@ export function ListEngagementRow({
     },
     [patchListDetailCache],
   );
+
+  const handleOpenComments = useCallback(() => {
+    const open = (originRect: ScreenRect | null) =>
+      overlays.openComments({
+        list: {
+          ...list,
+          comments: commentsCount,
+          is_saved: isSaved,
+          is_liked: isLiked,
+          saves,
+          likes,
+        },
+        originRect,
+        onCommentCountChange: handleCommentCountChange,
+      });
+    const node = commentsOriginRef?.current;
+    if (!node) {
+      open(null);
+      return;
+    }
+    node.measureInWindow((x, y, width, height) => {
+      open(width > 0 && height > 0 ? { x, y, width, height } : null);
+    });
+  }, [
+    commentsOriginRef,
+    list,
+    commentsCount,
+    isSaved,
+    isLiked,
+    saves,
+    likes,
+    handleCommentCountChange,
+  ]);
+
+  const handleOpenShare = useCallback(() => {
+    overlays.openShare({
+      target: { kind: "list", listId: list.id },
+      shareInfo: {
+        title: list.name,
+        subtitle: list.account
+          ? resolveUserLabels(list.account).primary
+          : undefined,
+        imageUrl: getListShareImageUrl(list),
+      },
+    });
+  }, [list]);
 
   const isDark = colorScheme === "dark";
   const iconMuted = isDark ? "#A79E92" : "#4b4f57";
@@ -286,7 +303,7 @@ export function ListEngagementRow({
         ) : null}
 
         <Pressable
-          onPress={() => setIsShareOpen(true)}
+          onPress={handleOpenShare}
           accessibilityRole="button"
           accessibilityLabel={t("share.sheetTitle")}
           className="cursor-pointer shrink-0"
@@ -296,37 +313,8 @@ export function ListEngagementRow({
         </Pressable>
       </View>
 
-      {mountComments ? (
-      <ListCommentsSheet
-        visible={isCommentsOpen}
-        onClose={() => setIsCommentsOpen(false)}
-        list={{
-          ...list,
-          comments: commentsCount,
-          is_saved: isSaved,
-          is_liked: isLiked,
-          saves,
-          likes,
-        }}
-        onCommentCountChange={handleCommentCountChange}
-        originRect={commentsOriginRect}
-      />
-      ) : null}
-
-      {mountShare ? (
-      <ShareToUsersSheet
-        visible={isShareOpen}
-        onClose={() => setIsShareOpen(false)}
-        target={{ kind: "list", listId: list.id }}
-        shareInfo={{
-          title: list.name,
-          subtitle: list.account
-            ? resolveUserLabels(list.account).primary
-            : undefined,
-          imageUrl: getListShareImageUrl(list),
-        }}
-      />
-      ) : null}
     </>
   );
 }
+
+export const ListEngagementRow = memo(ListEngagementRowImpl);

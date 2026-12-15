@@ -2,6 +2,7 @@ import { Redirect, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { OfferDetailsMain } from '@/components/PageComponents/Offers/OfferDetailsMain';
 import { ListDetailModal } from '@/components/ui/ListDetailModal';
+import { AppOverlayHost } from '@/components/ui/AppOverlayHost';
 import { SharedPickModal } from '@/components/ui/SharedPickModal';
 import { consumePendingShareLink } from '@/services/shareLinkNavigation';
 import { PageLoader } from '@/components/ui/PageLoader';
@@ -20,6 +21,7 @@ export default function AppLayout() {
   const [isHydrating, setIsHydrating] = useState(isAuthenticated && !user);
   const listModalId = useListDetailModalStore((s) => s.listId);
   const listModalViewOrigin = useListDetailModalStore((s) => s.viewOrigin);
+  const listModalInitial = useListDetailModalStore((s) => s.initialList);
   const closeListModal = useListDetailModalStore((s) => s.close);
   const offerModalId = useOfferDetailModalStore((s) => s.noteId);
   const offerModalViewOrigin = useOfferDetailModalStore((s) => s.viewOrigin);
@@ -83,7 +85,9 @@ export default function AppLayout() {
         listId={listModalId}
         onClose={closeListModal}
         viewOrigin={listModalViewOrigin ?? undefined}
+        initialList={listModalInitial}
       />
+      <AppOverlayHost />
       <SharedPickModal />
       <OfferDetailsMain
         visible={Boolean(offerModalId)}

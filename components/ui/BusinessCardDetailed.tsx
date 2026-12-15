@@ -7,7 +7,7 @@ import { CardHero } from "@/components/ui/CardHero";
 import { FollowButton } from "@/components/ui/FollowButton";
 import { ListAuthorRow } from "@/components/ui/ListAuthorRow";
 import { ScrollableContainer } from "@/components/ui/ScrollableContainer";
-import { ShareToUsersSheet } from "@/components/ui/ShareToUsersSheet";
+import { overlays } from "@/stores/useOverlayStore";
 import { useBusinessFollow } from "@/hooks/useBusinessFollow";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useThemeStore } from "@/stores/useThemeStore";
@@ -91,7 +91,6 @@ export function BusinessCardDetailed({
     onFollowChange,
   );
   const [branchesExpanded, setBranchesExpanded] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     setBranchesExpanded(false);
@@ -123,8 +122,15 @@ export function BusinessCardDetailed({
   };
 
   const handleShare = useCallback(() => {
-    setShareOpen(true);
-  }, []);
+    overlays.openShare({
+      target: { kind: "business", businessId: business.id },
+      shareInfo: {
+        title: business.name,
+        subtitle: business.bio ?? undefined,
+        imageUrl: logoUrl,
+      },
+    });
+  }, [business.id, business.name, business.bio, logoUrl]);
 
   return (
     <>
@@ -312,16 +318,6 @@ export function BusinessCardDetailed({
       </View>
     </WhiteBox>
 
-    <ShareToUsersSheet
-      visible={shareOpen}
-      onClose={() => setShareOpen(false)}
-      target={{ kind: "business", businessId: business.id }}
-      shareInfo={{
-        title: business.name,
-        subtitle: business.bio ?? undefined,
-        imageUrl: logoUrl,
-      }}
-    />
     </>
   );
 }

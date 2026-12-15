@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useCallback } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { ChevronRight } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { ListDetailModal } from "@/components/ui/ListDetailModal";
+import { useListDetailModalStore } from "@/stores/useListDetailModalStore";
 import { NoImage } from "@/components/ui/NoImage";
 import { WhiteBox } from "@/components/ui/WhiteBox";
 import { useSpotlightImageFallback } from "@/hooks/useSpotlightImageFallback";
@@ -91,7 +91,10 @@ function CollectionMemberRow({
 export function SpotlightCollectionCoverCard({ collection }: SpotlightCollectionCoverCardProps) {
   const { t } = useTranslation();
   const impressionRef = useSpotlightImpressionTracking(collection.spotlight_item_id);
-  const [selectedListId, setSelectedListId] = useState<string | null>(null);
+  const openList = useCallback(
+    (id: string) => useListDetailModalStore.getState().open(id),
+    [],
+  );
   const members = collection.lists ?? [];
   const coverUrl =
     resolveImageUrl(collection.cover_image) ??
@@ -158,7 +161,7 @@ export function SpotlightCollectionCoverCard({ collection }: SpotlightCollection
                 key={member.id}
                 member={member}
                 isLast={index === members.length - 1}
-                onPressList={setSelectedListId}
+                onPressList={openList}
               />
             ))}
           </View>
@@ -176,12 +179,6 @@ export function SpotlightCollectionCoverCard({ collection }: SpotlightCollection
           <ChevronRight size={14} color="#1A1714" />
         </Pressable> */}
       </WhiteBox>
-
-      <ListDetailModal
-        visible={selectedListId != null}
-        listId={selectedListId}
-        onClose={() => setSelectedListId(null)}
-      />
     </View>
   );
 }

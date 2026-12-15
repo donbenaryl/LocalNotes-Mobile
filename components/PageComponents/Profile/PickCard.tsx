@@ -19,17 +19,13 @@ import {
   CardOptionsMenu,
   type CardOptionsMenuItem,
 } from "@/components/ui/CardOptionsMenu";
-import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
-import { ShareToUsersSheet } from "@/components/ui/ShareToUsersSheet";
-import { ReportUserSheet } from "@/components/PageComponents/Safety/ReportUserSheet";
-import { PickDetailModal } from "./PickDetailModal";
-import { PickFormModal } from "./PickFormModal";
 import { brandColor } from "@/constants/colors";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { getEmbeddedMatchPercent } from "@/utils/matchScore";
 import { resolveUserLabels } from "@/utils/userDisplayName";
 import listService from "@/http/list-api/list.service";
+import { overlays } from "@/stores/useOverlayStore";
 import { useToastStore } from "@/stores/useToastStore";
 import type { ListItemImage, ListItemPublic } from "@/http/list-api/types";
 import { WhiteBox } from "@/components/ui/WhiteBox";
@@ -70,13 +66,6 @@ function patchPickListCaches(
         ? { ...previous, is_liked: patch.is_liked, likes: patch.likes }
         : previous,
   );
-}
-
-/** True once `open` has been true; keeps a modal mounted so it can animate out. */
-function useMountedOnceOpen(open: boolean): boolean {
-  const [latched, setLatched] = useState(open);
-  if (open && !latched) setLatched(true);
-  return latched || open;
 }
 
 function formatCategoryName(
@@ -344,16 +333,11 @@ function PickCardImpl({
   const iconMuted = isDark ? "#A79E92" : "#4b4f57";
   const iconBrand = brandColor(isDark);
 
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isFavorite, setIsFavorite] = useState(data.is_favorite ?? false);
   const [isLiked, setIsLiked] = useState(data.is_liked ?? false);
   const [likes, setLikes] = useState(data.likes ?? 0);
   const [isLiking, setIsLiking] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     setIsFavorite(data.is_favorite ?? false);
@@ -364,15 +348,24 @@ function PickCardImpl({
     setLikes(data.likes ?? 0);
   }, [data.id, data.is_liked, data.likes]);
 
-  const detailMounted = useMountedOnceOpen(isDetailOpen);
-  const shareMounted = useMountedOnceOpen(shareOpen);
-  const reportMounted = useMountedOnceOpen(reportOpen);
+  const openDetail = useCallback(
+    () => overlays.openPickDetail({ data, viewOrigin }),
+    [data, viewOrigin],
+  );
+  const openShare = useCallback(
+    () =>
+      overlays.openShare({
+        target: data.id ? { kind: "pick", itemId: data.id } : null,
+        shareInfo: {
+          title: shareTitle,
+          subtitle: data.description ?? undefined,
+          imageUrl: primaryImageUrl,
+        },
+      }),
+    [data.id, data.description, shareTitle, primaryImageUrl],
+  );
 
-  const openDetail = useCallback(() => setIsDetailOpen(true), []);
-  const closeDetail = useCallback(() => setIsDetailOpen(false), []);
-  const openShare = useCallback(() => setShareOpen(true), []);
-
-  const handleDelete = async () => {
+  const handleDelete = useCallback(async () => {
     setIsDeleting(true);
     const { error, data: response } = await listService.deleteListItem(data.id);
     setIsDeleting(false);
@@ -387,13 +380,11 @@ function PickCardImpl({
           ? t("profile.picks.deleteInUse", { lists: listNames })
           : (error.message ?? t("profile.picks.deleteError")),
       });
-      setIsDeleteOpen(false);
       return;
     }
 
-    setIsDeleteOpen(false);
     onRefresh?.();
-  };
+  }, [data.id, onRefresh, showToast, t]);
 
   const handleToggleFavorite = useCallback(async () => {
     const nextFavorite = !isFavorite;
@@ -463,7 +454,8 @@ function PickCardImpl({
           key: "edit",
           label: t("profile.lists.edit"),
           icon: Edit,
-          onPress: () => setIsEditOpen(true),
+          onPress: () =>
+            overlays.openPickEdit({ pick: data, onUpdated: onRefresh }),
         },
         favoriteItem,
         {
@@ -472,7 +464,12 @@ function PickCardImpl({
           label: t("profile.lists.delete"),
           icon: Trash2,
           variant: "destructive",
-          onPress: () => setIsDeleteOpen(true),
+          onPress: () =>
+            overlays.confirmDelete({
+              title: t("profile.picks.deletePickTitle"),
+              message: t("profile.picks.deletePickMessage"),
+              onConfirm: handleDelete,
+            }),
         },
       ];
     }
@@ -486,12 +483,28 @@ function PickCardImpl({
         label: t("listDetail.report"),
         icon: Flag,
         variant: "destructive",
-        onPress: () => setReportOpen(true),
+        onPress: () => {
+          if (!data.owner) return;
+          overlays.openReport({
+            userId: data.owner.id,
+            displayName: resolveUserLabels(data.owner).primary,
+            contentType: "pick",
+            contentId: data.id,
+          });
+        },
       });
     }
 
     return items;
-  }, [canManage, data.is_owner, data.owner, handleToggleFavorite, isFavorite, t]);
+  }, [
+    canManage,
+    data,
+    handleDelete,
+    handleToggleFavorite,
+    isFavorite,
+    onRefresh,
+    t,
+  ]);
 
   return (
     <>
@@ -533,62 +546,6 @@ function PickCardImpl({
         </WhiteBox>
       </Pressable>
 
-      {detailMounted ? (
-        <PickDetailModal
-          visible={isDetailOpen}
-          onClose={closeDetail}
-          data={data}
-          viewOrigin={viewOrigin}
-        />
-      ) : null}
-
-      {canManage ? (
-        <>
-          <PickFormModal
-            visible={isEditOpen}
-            onClose={() => setIsEditOpen(false)}
-            onCreated={() => {}}
-            editingItem={data}
-            onUpdated={() => {
-              setIsEditOpen(false);
-              onRefresh?.();
-            }}
-          />
-
-          <ConfirmDeleteModal
-            visible={isDeleteOpen}
-            onClose={() => setIsDeleteOpen(false)}
-            onConfirm={() => void handleDelete()}
-            isLoading={isDeleting}
-            title={t("profile.picks.deletePickTitle")}
-            message={t("profile.picks.deletePickMessage")}
-          />
-        </>
-      ) : null}
-
-      {!data.is_owner && data.owner && reportMounted ? (
-        <ReportUserSheet
-          visible={reportOpen}
-          onClose={() => setReportOpen(false)}
-          userId={data.owner.id}
-          displayName={resolveUserLabels(data.owner).primary}
-          contentType="pick"
-          contentId={data.id}
-        />
-      ) : null}
-
-      {shareMounted ? (
-        <ShareToUsersSheet
-          visible={shareOpen}
-          onClose={() => setShareOpen(false)}
-          target={data.id ? { kind: "pick", itemId: data.id } : null}
-          shareInfo={{
-            title: shareTitle,
-            subtitle: data.description ?? undefined,
-            imageUrl: primaryImageUrl,
-          }}
-        />
-      ) : null}
     </>
   );
 }

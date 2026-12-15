@@ -3,14 +3,14 @@ import { Image, Pressable, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
 import { mapItemToListItemPublic } from "@/components/ui/ListCardDetailed";
-import { ListDetailModal } from "@/components/ui/ListDetailModal";
+import { useListDetailModalStore } from "@/stores/useListDetailModalStore";
+import { overlays } from "@/stores/useOverlayStore";
 import { ListPickSection } from "@/components/ui/ListPickSection";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
 import type { ActivityListData } from "@/http/home-api/type";
 import listService from "@/http/list-api/list.service";
-import type { Item, ListItemDAO, ListItemPublic } from "@/http/list-api/types";
+import type { Item, ListItemDAO } from "@/http/list-api/types";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { clampPercent, getListMatchPercent } from "@/utils/matchScore";
@@ -97,14 +97,10 @@ export function FollowingListCard({ item }: FollowingListCardProps) {
 
 function FollowingListCardContent({ item, list }: FollowingListCardContentProps) {
   const { t } = useTranslation();
-  const [isModalVisible, setIsModalVisible] = useState(false);
   const currentUserId = useAuthStore((state) => state.user?.id);
 
   const isOwnList = currentUserId === list.account?.id;
   const { isSaved, isSaving, toggle } = useListBookmark(list.id, list.is_saved);
-
-  const [selectedPick, setSelectedPick] = useState<ListItemPublic | null>(null);
-  const [isPickDetailOpen, setIsPickDetailOpen] = useState(false);
 
   const firstPick = list.items[0];
   const heroImageUrl =
@@ -116,8 +112,9 @@ function FollowingListCardContent({ item, list }: FollowingListCardContentProps)
 
   const handlePickPress = useCallback(
     (pick: Item) => {
-      setSelectedPick(mapItemToListItemPublic(pick, list, isOwnList));
-      setIsPickDetailOpen(true);
+      overlays.openPickDetail({
+        data: mapItemToListItemPublic(pick, list, isOwnList),
+      });
     },
     [list, isOwnList],
   );
@@ -144,7 +141,7 @@ function FollowingListCardContent({ item, list }: FollowingListCardContentProps)
 
       <View className="overflow-hidden rounded-2xl border border-gray-200 bg-soft dark:border-dk-border dark:bg-dk-card/60">
         <Pressable
-          onPress={() => setIsModalVisible(true)}
+          onPress={() => useListDetailModalStore.getState().open(list.id)}
           accessibilityRole="button"
           accessibilityLabel={list.name}
           className="cursor-pointer"
@@ -210,20 +207,6 @@ function FollowingListCardContent({ item, list }: FollowingListCardContentProps)
           ) : null}
         </View>
       </View>
-
-      <ListDetailModal
-        visible={isModalVisible}
-        listId={list.id}
-        onClose={() => setIsModalVisible(false)}
-      />
-
-      {selectedPick ? (
-        <PickDetailModal
-          visible={isPickDetailOpen}
-          onClose={() => setIsPickDetailOpen(false)}
-          data={selectedPick}
-        />
-      ) : null}
     </View>
   );
 }

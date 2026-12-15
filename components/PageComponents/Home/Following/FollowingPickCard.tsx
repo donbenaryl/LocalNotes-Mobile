@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
+import { overlays } from "@/stores/useOverlayStore";
 import { NoImage } from "@/components/ui/NoImage";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
 import type { ActivityPickData } from "@/http/home-api/type";
@@ -89,7 +89,6 @@ export function FollowingPickCard({ item }: FollowingPickCardProps) {
 
 function FollowingPickCardContent({ item, pick }: FollowingPickCardContentProps) {
   const { t } = useTranslation();
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const { isFavorite, isToggling, toggle } = usePickFavorite(pick.id, pick.is_favorite);
 
@@ -121,7 +120,7 @@ function FollowingPickCardContent({ item, pick }: FollowingPickCardContentProps)
       />
 
       <Pressable
-        onPress={() => setIsDetailOpen(true)}
+        onPress={() => overlays.openPickDetail({ data: pick })}
         accessibilityRole="button"
         accessibilityLabel={placeName}
         className="cursor-pointer flex-row items-center gap-3 rounded-2xl border border-gray-200 bg-soft dark:border-dk-border dark:bg-dk-card/60 p-3"
@@ -160,14 +159,6 @@ function FollowingPickCardContent({ item, pick }: FollowingPickCardContentProps)
           <PersonalityMatchPill percent={matchPercent} size="md" />
         ) : null}
       </Pressable>
-
-      {isDetailOpen ? (
-        <PickDetailModal
-          visible={isDetailOpen}
-          onClose={() => setIsDetailOpen(false)}
-          data={pick}
-        />
-      ) : null}
     </View>
   );
 }

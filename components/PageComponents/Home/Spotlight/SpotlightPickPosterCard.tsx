@@ -5,7 +5,7 @@ import { Bookmark } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/components/ui/Avatar";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
-import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
+import { overlays } from "@/stores/useOverlayStore";
 import { useSpotlightImageFallback } from "@/hooks/useSpotlightImageFallback";
 import { useSpotlightImpressionTracking } from "@/hooks/useSpotlightImpressionTracking";
 import listService from "@/http/list-api/list.service";
@@ -66,8 +66,6 @@ export function SpotlightPickPosterCard({ pick }: SpotlightPickPosterCardProps) 
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [detailData, setDetailData] = useState<ListItemPublic | null>(null);
 
   const handleSave = async () => {
     if (isSaving) return;
@@ -102,12 +100,12 @@ export function SpotlightPickPosterCard({ pick }: SpotlightPickPosterCardProps) 
       if (response.error || !response.data?.data) {
         throw new Error(response.error?.message ?? "Pick not found");
       }
-      setDetailData(response.data.data);
-      setIsDetailOpen(true);
+      overlays.openPickDetail({ data: response.data.data });
     } catch (error) {
       console.error("Failed to load Spotlight pick details:", error);
-      setDetailData(mapSpotlightPickToListItemPublic(pick, isSaved));
-      setIsDetailOpen(true);
+      overlays.openPickDetail({
+        data: mapSpotlightPickToListItemPublic(pick, isSaved),
+      });
     } finally {
       setIsOpening(false);
     }
@@ -200,14 +198,6 @@ export function SpotlightPickPosterCard({ pick }: SpotlightPickPosterCardProps) 
           </View>
         ) : null}
       </Pressable>
-
-      {detailData ? (
-        <PickDetailModal
-          visible={isDetailOpen}
-          onClose={() => setIsDetailOpen(false)}
-          data={detailData}
-        />
-      ) : null}
     </>
   );
 }
