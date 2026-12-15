@@ -5,7 +5,7 @@ import { ListCommentsSheet } from "@/components/PageComponents/List/ListDetails/
 import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
 import { PickFormModal } from "@/components/PageComponents/Profile/PickFormModal";
 import { ReportUserSheet } from "@/components/PageComponents/Safety/ReportUserSheet";
-import { useListDetailModalStore } from "@/stores/useListDetailModalStore";
+import { useListDetailOpenStore } from "@/stores/useListDetailOpenStore";
 import { useOverlayStore } from "@/stores/useOverlayStore";
 import { shouldRenderOverlayHost, type OverlayHostScope } from "@/utils/overlayHostScope";
 
@@ -130,7 +130,7 @@ function PickEditHost() {
  * a native modal over one that is already presented from a sibling tree.
  */
 export function AppOverlayHost({ scope = "root" }: { scope?: OverlayHostScope }) {
-  const listModalOpen = useListDetailModalStore((s) => Boolean(s.listId));
+  const listModalOpen = useListDetailOpenStore((s) => s.count > 0);
   if (!shouldRenderOverlayHost(scope, listModalOpen)) return null;
   return (
     <>

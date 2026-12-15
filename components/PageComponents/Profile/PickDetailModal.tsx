@@ -14,7 +14,6 @@ import {
   ChevronRight,
   MapPin,
   Navigation,
-  X,
 } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
@@ -22,7 +21,6 @@ import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/ui/Modal";
 import { AppRefreshControl } from "@/components/ui/AppRefreshControl";
-import { ListDetailModal } from "@/components/ui/ListDetailModal";
 import { ImageFullScreen } from "@/components/ui/ImageFullScreen";
 import { NoImage } from "@/components/ui/NoImage";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
@@ -40,6 +38,8 @@ import type { ViewOrigin } from "@/http/types";
 import { resolveViewOrigin } from "@/utils/viewTracking";
 import { formatFullAddress } from "@/utils/location";
 import { runAfterInteractions } from "@/utils/runAfterInteractions";
+import { openListFromPick } from "@/utils/openListFromPick";
+import { useListDetailModalStore } from "@/stores/useListDetailModalStore";
 
 interface PickDetailModalProps {
   visible: boolean;
@@ -159,19 +159,25 @@ export function PickDetailModal({
   const [isRelatedListsLoading, setIsRelatedListsLoading] = useState(false);
   const [isRelatedListsError, setIsRelatedListsError] = useState(false);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
-  const [isListDetailOpen, setIsListDetailOpen] = useState(false);
-  const [selectedListId, setSelectedListId] = useState<string | null>(null);
+  const cancelOpenListRef = useRef<(() => void) | null>(null);
 
-  useEffect(() => {
+  // Reset derived state during render (not in an effect) when the inputs change.
+  const [prevPickId, setPrevPickId] = useState(data.id);
+  if (prevPickId !== data.id) {
+    setPrevPickId(data.id);
     setPhotoIndex(0);
-  }, [data.id]);
-
-  useEffect(() => {
+  }
+  const [prevVisible, setPrevVisible] = useState(visible);
+  if (prevVisible !== visible) {
+    setPrevVisible(visible);
     if (!visible) {
-      setIsListDetailOpen(false);
-      setSelectedListId(null);
+      setRelatedLists([]);
+      setIsRelatedListsLoading(false);
+      setIsRelatedListsError(false);
+      setIsPullRefreshing(false);
     }
-  }, [visible]);
+  }
+
 
   const viewedPickIdRef = useRef<string | null>(null);
 
@@ -267,20 +273,12 @@ export function PickDetailModal({
   );
 
   useEffect(() => {
-    if (!visible) {
-      setRelatedLists([]);
-      setIsRelatedListsLoading(false);
-      setIsRelatedListsError(false);
-      setIsPullRefreshing(false);
-      return;
-    }
+    if (!visible) return;
 
     const pickId = data.id;
     let cancelled = false;
 
-    setIsRelatedListsLoading(true);
-    setIsRelatedListsError(false);
-
+    // loadRelatedLists sets the loading/error flags once it starts.
     const interactionHandle = runAfterInteractions(() => {
       void loadRelatedLists({ pickId })
         .then((lists) => {
@@ -332,8 +330,23 @@ export function PickDetailModal({
 
   const isImageViewerOpen =
     isImageFullScreenVisible && photos.length > 0;
-  const isPickSheetVisible =
-    visible && !isImageViewerOpen && !isListDetailOpen;
+  const isPickSheetVisible = visible && !isImageViewerOpen;
+
+  // Dismiss this sheet first, then present the list from the app-level host.
+  // Presenting while this native modal is still dismissing freezes iOS.
+  const handleOpenList = useCallback(
+    (list: ListItemDAO) => {
+      cancelOpenListRef.current?.();
+      cancelOpenListRef.current = openListFromPick({
+        close: onClose,
+        open: () =>
+          useListDetailModalStore
+            .getState()
+            .open(list.id, resolvedViewOrigin, list),
+      });
+    },
+    [onClose, resolvedViewOrigin],
+  );
 
   const sheetMaxHeight = Math.max(height, 1) * 0.7;
   const appearsInCount =
@@ -600,10 +613,7 @@ export function PickDetailModal({
                   <AppearsInListCard
                     key={list.id}
                     list={list}
-                    onPress={() => {
-                      setSelectedListId(list.id);
-                      setIsListDetailOpen(true);
-                    }}
+                    onPress={() => handleOpenList(list)}
                   />
                 ))}
 
@@ -629,16 +639,6 @@ export function PickDetailModal({
           ) : null}
         </ScrollView>
       </Modal>
-
-      <ListDetailModal
-        visible={isListDetailOpen}
-        listId={selectedListId}
-        viewOrigin={resolvedViewOrigin}
-        onClose={() => {
-          setIsListDetailOpen(false);
-          setSelectedListId(null);
-        }}
-      />
 
       <ImageFullScreen
         uris={photos}

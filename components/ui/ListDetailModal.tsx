@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { View } from "react-native";
 import { AppOverlayHost } from "@/components/ui/AppOverlayHost";
 import { Modal } from "@/components/ui/Modal";
@@ -5,6 +6,7 @@ import { ListDetailsMain } from "@/components/PageComponents/List/ListDetails/Li
 import { useLocalSearchParams, usePathname } from "expo-router";
 import type { ListItemDAO } from "@/http/list-api/types";
 import type { ViewOrigin } from "@/http/types";
+import { useListDetailOpenStore } from "@/stores/useListDetailOpenStore";
 import { resolveViewOrigin } from "@/utils/viewTracking";
 
 interface ListDetailModalProps {
@@ -30,6 +32,16 @@ export function ListDetailModal({
     pathname,
     queryOrigin: origin,
   });
+
+  const pushListDetailOpen = useListDetailOpenStore((s) => s.push);
+  const popListDetailOpen = useListDetailOpenStore((s) => s.pop);
+
+  // Tells the root overlay host to stand down so sheets nest inside this modal.
+  useEffect(() => {
+    if (!visible) return;
+    pushListDetailOpen();
+    return () => popListDetailOpen();
+  }, [visible, pushListDetailOpen, popListDetailOpen]);
 
   return (
     <Modal
