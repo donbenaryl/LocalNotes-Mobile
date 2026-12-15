@@ -1,33 +1,31 @@
-import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Bookmark, Navigation, Send } from 'lucide-react-native';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { ShareToUsersSheet } from '@/components/ui/ShareToUsersSheet';
-import { useListFormStore } from '@/stores/useListFormStore';
 import { useToastStore } from '@/stores/useToastStore';
-import { mapSmartPickResultToPickDraft } from '@/utils/listPickMappers';
 import { resolveImageUrl } from '@/utils/httpHelpers';
 import { getPersonalityGradientColors } from '@/utils/personalityRing';
-import { openInMaps } from '@/utils/smartPick';
+import { openInMaps, resolveMatchPercent } from '@/utils/smartPick';
 import { resolveUserLabels } from '@/utils/userDisplayName';
 import type { ConversationResult } from '@/http/smart-pick-api/types';
 import { SmartPickMatchPill } from './SmartPickMatchPill';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
 import { useColorScheme } from 'nativewind';
+import { useSmartPickResultActions } from '@/hooks/useSmartPickResultActions';
 
 interface SmartPickHeroProps {
   result: ConversationResult;
   isStretch: boolean;
   /** Defaults to "Your pick" for the top result; pass a custom label for an expanded backup. */
   eyebrow?: string;
+  /** Opens the pick detail sheet; the photo and title block become pressable. */
+  onPress?: () => void;
 }
 
-export function SmartPickHero({ result, isStretch, eyebrow }: SmartPickHeroProps) {
+export function SmartPickHero({ result, isStretch, eyebrow, onPress }: SmartPickHeroProps) {
   const { t } = useTranslation();
-  const router = useRouter();
   const showToast = useToastStore((s) => s.show);
   const pick = result.pick;
 
@@ -39,8 +37,10 @@ export function SmartPickHero({ result, isStretch, eyebrow }: SmartPickHeroProps
   const reasonEyebrow = t(isStretch ? 'smartPick.whyThisStretches' : 'smartPick.whyThisMatch');
   const accentTextClass = isStretch ? 'text-connector' : 'text-brand-dark dark:text-dk-text';
   const reasonBoxClass = isStretch ? 'bg-connector-tint dark:bg-connector-tint/5' : 'bg-cream dark:bg-dk-page';
-  const ctaColorClass = isStretch ? 'bg-connector' : 'bg-brand';
   const { colorScheme } = useColorScheme();
+  const matchPercent = resolveMatchPercent(result);
+  const { handleSaveToList, handleShare, shareOpen, closeShare, shareTarget, shareInfo } =
+    useSmartPickResultActions(result);
 
   const handleTakeMeThere = () => {
     if (!pick?.location) {
@@ -50,31 +50,21 @@ export function SmartPickHero({ result, isStretch, eyebrow }: SmartPickHeroProps
     openInMaps(pick.location.latitude, pick.location.longitude, name);
   };
 
-  const handleSaveToList = () => {
-    const { resetCreate, setItems } = useListFormStore.getState();
-    resetCreate();
-    setItems('create', [mapSmartPickResultToPickDraft(result)]);
-    router.push('/(app)/(stack)/lists/new' as never);
-  };
-
-  const [shareOpen, setShareOpen] = useState(false);
-
-  const pickId = pick?.id;
-  const businessId = pick?.business?.id;
-
-  const handleShare = () => {
-    setShareOpen(true);
-  };
-
   return (
     <View className="overflow-hidden rounded-[20px] border border-gray-200 bg-card dark:border-dk-line dark:bg-dk-card">
       {photoUrl ? (
-        <View className="relative h-[180px] w-full bg-soft dark:bg-dk-card">
+        <Pressable
+          onPress={onPress}
+          disabled={!onPress}
+          accessibilityRole="button"
+          accessibilityLabel={name}
+          className="relative h-[180px] w-full cursor-pointer bg-soft dark:bg-dk-card"
+        >
           <Image source={{ uri: photoUrl }} className="h-full w-full" resizeMode="cover" />
           <View className="absolute right-3 top-3">
-            <SmartPickMatchPill percent={result.match_percentage} />
+            <SmartPickMatchPill percent={matchPercent} onImage />
           </View>
-        </View>
+        </Pressable>
       ) : null}
 
       <View className="gap-3 px-4 pb-4 pt-4">
@@ -83,18 +73,23 @@ export function SmartPickHero({ result, isStretch, eyebrow }: SmartPickHeroProps
             {eyebrow ?? t('smartPick.yourPick')}
           </Text>
           {!photoUrl ? (
-            <SmartPickMatchPill percent={result.match_percentage} />
+            <SmartPickMatchPill percent={matchPercent} />
           ) : null}
         </View>
 
-        <View className="gap-1">
+        <Pressable
+          onPress={onPress}
+          disabled={!onPress}
+          accessibilityRole="button"
+          className="cursor-pointer gap-1"
+        >
           <Text className="font-geist-semibold text-2xl text-ink dark:text-dk-text">{name}</Text>
           {category || city ? (
             <Text className="font-geist text-[12.5px] text-gray-400 dark:text-dk-faint">
               {[category, city].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
-        </View>
+        </Pressable>
 
         {reasonText ? (
           <View className={`rounded-xl px-3.5 py-3 ${reasonBoxClass}`}>
@@ -116,16 +111,18 @@ export function SmartPickHero({ result, isStretch, eyebrow }: SmartPickHeroProps
         ) : null}
 
         {pick?.user ? (
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row items-center gap-3 py-1">
             <Avatar
               name={resolveUserLabels(pick.user).primary}
               src={pick.user.profile_image_url ?? undefined}
-              size="xs"
+              size="md"
+              userId={pick.user.id}
+              viewOrigin="smart_pick"
               gradientColors={getPersonalityGradientColors(
                 pick.user.personality_color as Record<string, number> | null,
               )}
             />
-            <Text className="font-geist text-[11.5px] text-gray-500 dark:text-dk-muted">
+            <Text className="font-geist text-[13px] text-gray-500 dark:text-dk-muted">
               {t('smartPick.curatedBy', {
                 name: resolveUserLabels(pick.user).primary,
               })}
@@ -174,19 +171,9 @@ export function SmartPickHero({ result, isStretch, eyebrow }: SmartPickHeroProps
 
       <ShareToUsersSheet
         visible={shareOpen}
-        onClose={() => setShareOpen(false)}
-        target={
-          pickId
-            ? { kind: 'pick', itemId: pickId }
-            : businessId
-              ? { kind: 'business', businessId }
-              : null
-        }
-        shareInfo={{
-          title: name,
-          subtitle: reasonText ?? undefined,
-          imageUrl: photoUrl,
-        }}
+        onClose={closeShare}
+        target={shareTarget}
+        shareInfo={shareInfo}
       />
     </View>
   );

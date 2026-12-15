@@ -1486,6 +1486,8 @@ const en = {
     takeMeThere: 'Take me there',
     takeChance: 'Take a chance',
     noDirections: "We don't have directions for this pick yet.",
+    saveToList: 'Save to a list',
+    sharePick: 'Share this pick',
     noResultsTitle: 'No recommendations found',
     noResultsDetail: 'Try a different occasion, time, or matching engine.',
     tryAgain: 'Try Again',

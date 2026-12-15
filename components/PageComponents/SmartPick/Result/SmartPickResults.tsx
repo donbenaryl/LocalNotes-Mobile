@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { MapPin } from 'lucide-react-native';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { SelectableCoordinates } from '@/hooks/useSelectableLocation';
 import { useSmartPickWebResults } from '@/hooks/useSmartPickWebResults';
-import { dedupeSmartPickResults, isStretchConversation } from '@/utils/smartPick';
-import type { DetailedConversation } from '@/http/smart-pick-api/types';
+import {
+  dedupeSmartPickResults,
+  isStretchConversation,
+  mapSmartPickResultToListItemPublic,
+} from '@/utils/smartPick';
+import { overlays } from '@/stores/useOverlayStore';
+import type { ConversationResult, DetailedConversation } from '@/http/smart-pick-api/types';
 import { SmartPickSummaryBar } from './SmartPickSummaryBar';
 import { SmartPickHero } from './SmartPickHero';
 import { SmartPickBackupCard } from './SmartPickBackupCard';
@@ -21,12 +26,16 @@ interface SmartPickResultsProps {
 
 export function SmartPickResults({ conversation, onBack, coordinates }: SmartPickResultsProps) {
   const { t } = useTranslation();
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const { trigger, webResults, isLoading: isWebLoading } = useSmartPickWebResults(conversation.id);
 
   const isStretch = isStretchConversation(conversation);
   const sorted = dedupeSmartPickResults(conversation.results);
   const [primary, ...rest] = sorted;
+
+  const openPick = (result: ConversationResult) => {
+    const data = mapSmartPickResultToListItemPublic(result);
+    if (data) overlays.openPickDetail({ data, viewOrigin: 'smart_pick' });
+  };
 
   // Kick off the "around the web" search once we know where the user is —
   // mirrors the web app firing this right after a successful create.
@@ -60,7 +69,11 @@ export function SmartPickResults({ conversation, onBack, coordinates }: SmartPic
               </Text>
             </View>
 
-            <SmartPickHero result={primary} isStretch={isStretch} />
+            <SmartPickHero
+              result={primary}
+              isStretch={isStretch}
+              onPress={() => openPick(primary)}
+            />
 
             {rest.length > 0 ? (
               <View className="gap-2.5">
@@ -68,23 +81,11 @@ export function SmartPickResults({ conversation, onBack, coordinates }: SmartPic
                   {t(isStretch ? 'smartPick.orTheseStretch' : 'smartPick.orTheseStandard')}
                 </Text>
                 {rest.map((result) => (
-                  <View key={result.id} className="gap-2.5">
-                    <SmartPickBackupCard
-                      result={result}
-                      isStretch={isStretch}
-                      isExpanded={expandedId === result.id}
-                      onPress={() =>
-                        setExpandedId((current) => (current === result.id ? null : result.id))
-                      }
-                    />
-                    {expandedId === result.id ? (
-                      <SmartPickHero
-                        result={result}
-                        isStretch={isStretch}
-                        eyebrow={t('smartPick.differentVibe')}
-                      />
-                    ) : null}
-                  </View>
+                  <SmartPickBackupCard
+                    key={result.id}
+                    result={result}
+                    onPress={() => openPick(result)}
+                  />
                 ))}
               </View>
             ) : null}

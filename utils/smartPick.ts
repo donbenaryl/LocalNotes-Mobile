@@ -1,6 +1,7 @@
 import { Linking, Platform } from 'react-native';
 import { STRETCH_ENGINE_VALUE, type SmartPickEngineValue } from '@/constants/smartPick';
 import type { ConversationResult, DetailedConversation } from '@/http/smart-pick-api/types';
+import type { ListItemPublic } from '@/http/list-api/types';
 
 /** Ported from the web app's AIRecommendationResult.tsx match-percent tiers. */
 export function getMatchLabel(percent: number | null | undefined): string {
@@ -9,6 +10,11 @@ export function getMatchLabel(percent: number | null | undefined): string {
   if (percent >= 75) return 'Good match';
   if (percent >= 60) return 'Decent match';
   return 'Possible match';
+}
+
+/** Prefer the stored percentage; fall back to the breakdown's final score. */
+export function resolveMatchPercent(result: ConversationResult): number | null {
+  return result.match_percentage ?? result.match_summary?.final_percentage ?? null;
 }
 
 /** Only "Something different" gets the connector-purple, lower-score, "stretch" treatment. */
@@ -61,6 +67,44 @@ export function dedupeSmartPickResults(results: ConversationResult[]): Conversat
   }
 
   return Array.from(bestByKey.values()).sort((a, b) => a.ranking - b.ranking);
+}
+
+/**
+ * Adapts a Smart Pick result's slim `pick` into the `ListItemPublic` shape that
+ * PickDetailModal expects. Returns null when the result has no pick.
+ */
+export function mapSmartPickResultToListItemPublic(
+  result: ConversationResult,
+): ListItemPublic | null {
+  const pick = result.pick;
+  if (!pick) return null;
+
+  const businessType = pick.business?.business_type;
+
+  return {
+    id: pick.id,
+    business_name: pick.business?.name ?? pick.unverified_business?.name ?? null,
+    business_id: pick.business?.id ?? null,
+    is_verified: false,
+    is_favorite: false,
+    is_liked: false,
+    likes: 0,
+    is_owner: false,
+    owner: {
+      id: pick.user?.id ?? '',
+      name: pick.user?.name ?? '',
+      username: pick.user?.username ?? null,
+      profile_image: pick.user?.profile_image_url ?? null,
+      personality_color: (pick.user?.personality_color as Record<string, number> | null) ?? null,
+      personality_name: pick.user?.personality_name ?? null,
+    },
+    description: pick.description ?? result.description ?? '',
+    tags: pick.tags,
+    categories: businessType ? [businessType] : [],
+    images: pick.images,
+    list_usage_count: 0,
+    location: pick.location,
+  };
 }
 
 export type { SmartPickEngineValue };
