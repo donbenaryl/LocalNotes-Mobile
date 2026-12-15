@@ -52,6 +52,29 @@ export function isNearWindow({
   return y + height > -margin && y < viewportHeight + margin;
 }
 
+/** Distance from the bottom (px) at which the next feed page starts loading. */
+export const LOAD_MORE_DISTANCE_PX = 240;
+
+interface LoadMoreInput {
+  distanceFromBottom: number;
+  contentHeight: number;
+  viewportHeight: number;
+}
+
+/**
+ * True when scrolling should request the next page. Content shorter than 1.5
+ * viewports (a skeleton, or a feed that is still laying out) is always "near
+ * the bottom", so it must not chain page loads on its own.
+ */
+export function shouldLoadMore({
+  distanceFromBottom,
+  contentHeight,
+  viewportHeight,
+}: LoadMoreInput): boolean {
+  if (viewportHeight <= 0 || contentHeight < viewportHeight * 1.5) return false;
+  return distanceFromBottom < LOAD_MORE_DISTANCE_PX;
+}
+
 /** Splits `items` into consecutive chunks of at most `size` (size < 1 -> one chunk per item). */
 export function chunk<T>(items: readonly T[], size: number): T[][] {
   const step = Math.max(1, Math.floor(size));

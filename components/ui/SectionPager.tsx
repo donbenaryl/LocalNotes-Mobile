@@ -47,6 +47,12 @@ import {
 } from "@/components/ui/FillPagerView";
 import { useSectionPullToRefresh } from "@/components/ui/SectionPullToRefreshContext";
 import { useContentBottomInset } from "@/hooks/useContentBottomInset";
+import { useFeedViewportPublisher } from "@/hooks/useFeedViewportPublisher";
+import {
+  createFeedViewportStore,
+  FeedViewportContext,
+} from "@/stores/useFeedViewportStore";
+import { FEED_SCROLL_STEP_PX, shouldLoadMore } from "@/utils/feedWindow";
 import type { ScrollToTopTarget } from "@/hooks/useScrollToTopControl";
 
 export interface SectionPagerPage {
@@ -150,6 +156,14 @@ function SectionScrollablePage({
 }) {
   const scrollRef = useRef<Animated.ScrollView>(null);
   const contentBottomInset = useContentBottomInset();
+  // Each page scrolls independently, so it windows against its own viewport.
+  const [viewportStore] = useState(createFeedViewportStore);
+  const {
+    publishScrollY,
+    onContentSizeChange: handleContentSizeChange,
+    onLayout: handleScrollViewLayout,
+  } = useFeedViewportPublisher(viewportStore);
+  const lastWindowedYRef = useRef(0);
   const { handler, infiniteScrollHandler } = useSectionPullToRefresh();
   const infiniteScrollHandlerRef = useRef(infiniteScrollHandler);
   infiniteScrollHandlerRef.current = infiniteScrollHandler;
@@ -168,15 +182,22 @@ function SectionScrollablePage({
       if (!isActiveRef.current) return;
       onScrollYRef.current?.(rawY + insetTop);
 
+      if (Math.abs(rawY - lastWindowedYRef.current) >= FEED_SCROLL_STEP_PX) {
+        lastWindowedYRef.current = rawY;
+        publishScrollY(rawY);
+      }
+
       const infiniteScroll = infiniteScrollHandlerRef.current;
       if (infiniteScroll?.hasNextPage && !infiniteScroll.isFetchingNextPage) {
         const distanceFromBottom = contentHeight - viewportHeight - rawY;
-        if (distanceFromBottom < 240) {
+        if (
+          shouldLoadMore({ distanceFromBottom, contentHeight, viewportHeight })
+        ) {
           infiniteScroll.onLoadMore();
         }
       }
     },
-    [insetTop],
+    [insetTop, publishScrollY],
   );
 
   const scrollHandler = useAnimatedScrollHandler(
@@ -220,6 +241,8 @@ function SectionScrollablePage({
         contentOffset={insetTop > 0 ? { x: 0, y: -insetTop } : undefined}
         nestedScrollEnabled
         onScroll={scrollHandler}
+        onContentSizeChange={handleContentSizeChange}
+        onLayout={handleScrollViewLayout}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -229,7 +252,9 @@ function SectionScrollablePage({
           />
         }
       >
-        {children}
+        <FeedViewportContext.Provider value={viewportStore}>
+          {children}
+        </FeedViewportContext.Provider>
       </Animated.ScrollView>
     </View>
   );

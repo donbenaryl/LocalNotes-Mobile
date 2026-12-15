@@ -222,6 +222,7 @@ export function HomeTab() {
   // A manual switch ends the "show my new list" request.
   const handleContentTypeChange = (type: HomeContentType) => {
     clearFocus();
+    setPinnedPick(null);
     setContentType(type);
   };
 
@@ -390,6 +391,7 @@ export function HomeTab() {
     // The pinned pick renders outside the filtered feed, so filters and location
     // stay as they are: resetting them would cold-fetch a brand new feed and
     // remount every card (very heavy on iOS, which does not window the feed).
+    clearFocus();
     setContentType("picks");
     setPinnedPick(lastCreatedPick);
     setScrollToDiscoverToken((token) => token + 1);
@@ -401,6 +403,7 @@ export function HomeTab() {
   // A list was just published: switch an already-mounted Home to Lists.
   if (focus && focus.token !== handledToken) {
     setHandledToken(focus.token);
+    setPinnedPick(null);
     setContentType("lists");
     setScrollToDiscoverToken((token) => token + 1);
   }

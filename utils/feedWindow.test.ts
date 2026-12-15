@@ -3,6 +3,7 @@ import {
   FEED_WINDOW_UNMOUNT_MARGIN_RATIO,
   isNearViewport,
   isNearWindow,
+  shouldLoadMore,
 } from "./feedWindow";
 
 const base = { height: 500, viewportHeight: 1000 };
@@ -76,5 +77,31 @@ describe("chunk", () => {
 
   it("treats a size below 1 as one item per chunk", () => {
     expect(chunk([1, 2], 0)).toEqual([[1], [2]]);
+  });
+});
+
+describe("shouldLoadMore", () => {
+  it("loads when scrolled near the bottom of a long feed", () => {
+    expect(
+      shouldLoadMore({ distanceFromBottom: 100, contentHeight: 5000, viewportHeight: 800 }),
+    ).toBe(true);
+  });
+
+  it("does not load while far from the bottom", () => {
+    expect(
+      shouldLoadMore({ distanceFromBottom: 1200, contentHeight: 5000, viewportHeight: 800 }),
+    ).toBe(false);
+  });
+
+  it("does not load on short content such as a skeleton", () => {
+    expect(
+      shouldLoadMore({ distanceFromBottom: 0, contentHeight: 900, viewportHeight: 800 }),
+    ).toBe(false);
+  });
+
+  it("does not load before the viewport is measured", () => {
+    expect(
+      shouldLoadMore({ distanceFromBottom: 0, contentHeight: 5000, viewportHeight: 0 }),
+    ).toBe(false);
   });
 });

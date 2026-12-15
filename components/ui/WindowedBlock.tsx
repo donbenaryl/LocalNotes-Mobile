@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { type ViewInstance, Platform, View, useWindowDimensions } from "react-native";
+import { type ViewInstance, View, useWindowDimensions } from "react-native";
 import { useFeedViewport } from "@/stores/useFeedViewportStore";
 import {
   FEED_WINDOW_MARGIN_RATIO,
@@ -17,7 +17,7 @@ interface WindowedBlockProps {
   children: ReactNode;
 }
 
-function AndroidWindowedBlock({ children }: WindowedBlockProps) {
+function MeasuredWindowedBlock({ children }: WindowedBlockProps) {
   const ref = useRef<ViewInstance>(null);
   /** Last height measured while real children were mounted. */
   const contentHeightRef = useRef(0);
@@ -71,9 +71,9 @@ function AndroidWindowedBlock({ children }: WindowedBlockProps) {
 /**
  * Keeps `children` mounted only while near the viewport; otherwise swaps them
  * for a same-height spacer so a long non-virtualized feed stays cheap to draw
- * and releases offscreen image bitmaps. Android only (iOS renders children).
+ * and releases offscreen image bitmaps. Used on iOS and Android: an unwindowed
+ * 200-card feed exhausts memory on iOS.
  */
 export function WindowedBlock({ children }: WindowedBlockProps) {
-  if (Platform.OS !== "android") return <>{children}</>;
-  return <AndroidWindowedBlock>{children}</AndroidWindowedBlock>;
+  return <MeasuredWindowedBlock>{children}</MeasuredWindowedBlock>;
 }
