@@ -1,4 +1,5 @@
 import {
+  excludeById,
   getHomeSkeletonVariant,
   sortPicksWithImagesFirst,
 } from "@/utils/homePicks";
@@ -35,5 +36,23 @@ describe("getHomeSkeletonVariant", () => {
   it("uses the list skeleton for lists and businesses", () => {
     expect(getHomeSkeletonVariant("lists")).toBe("lists");
     expect(getHomeSkeletonVariant("businesses")).toBe("lists");
+  });
+});
+
+describe("excludeById", () => {
+  const picks = [makePick("a", false), makePick("b", false)];
+
+  it("drops the item with the given id", () => {
+    expect(excludeById(picks, "a").map((p) => p.id)).toEqual(["b"]);
+  });
+
+  it("returns the same array when there is nothing to exclude", () => {
+    expect(excludeById(picks, null)).toBe(picks);
+    expect(excludeById(picks, undefined)).toBe(picks);
+  });
+
+  it("keeps remaining items in the same order and identity", () => {
+    expect(excludeById(picks, "zzz")).toEqual(picks);
+    expect(excludeById(picks, "a")[0]).toBe(picks[1]);
   });
 });

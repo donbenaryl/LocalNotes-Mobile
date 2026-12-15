@@ -31,7 +31,11 @@ import type { BusinessItemDAO } from "@/http/business-api/types";
 import { resolveDefaultLocationMode } from "@/utils/defaultLocationMode";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import { useUserCoordinates } from "@/hooks/useUserCoordinates";
-import { getHomeSkeletonVariant, sortPicksWithImagesFirst } from "@/utils/homePicks";
+import {
+  excludeById,
+  getHomeSkeletonVariant,
+  sortPicksWithImagesFirst,
+} from "@/utils/homePicks";
 import {
   getEditorialTimePhrase,
   getTimeOfDayLabel,
@@ -359,7 +363,6 @@ export function HomeTab() {
     isRefetching: isPicksRefetching,
     error: picksError,
     refetch: refetchPicks,
-    prependPick,
     showNearYouSection: showNearYouPicksSection,
     matchingCount: picksMatchingCount,
     vibeMatchCount: picksVibeMatchCount,
@@ -384,17 +387,11 @@ export function HomeTab() {
   useEffect(() => {
     if (!lastCreatedPick) return;
     /* eslint-disable react-hooks/set-state-in-effect -- consuming a one-shot store event */
-    // Show the new pick regardless of what the user had filtered before.
+    // The pinned pick renders outside the filtered feed, so filters and location
+    // stay as they are: resetting them would cold-fetch a brand new feed and
+    // remount every card (very heavy on iOS, which does not window the feed).
     setContentType("picks");
-    setActiveFilters([]);
-    setMatchThreshold(null);
-    setMatchPriorities({});
-    setSelectedVibes([]);
-    setSelectedCategories([]);
-    setUserLocationMode("all");
-    setManualLocation(null);
     setPinnedPick(lastCreatedPick);
-    prependPick(lastCreatedPick);
     setScrollToDiscoverToken((token) => token + 1);
     clearCreatedPick();
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -536,18 +533,21 @@ export function HomeTab() {
 
   // The just-published list stays first until the next refresh.
   const pinnedList = focus?.list ?? null;
-  const sortedDiscoverLists = useMemo(() => {
-    const rest = pinnedList
-      ? discoverLists.filter((list) => list.id !== pinnedList.id)
-      : discoverLists;
-    const sorted = sortListsWithImagesFirst(rest);
-    return pinnedList ? [pinnedList, ...sorted] : sorted;
-  }, [discoverLists, pinnedList]);
+  // Kept out of the windowed list: prepending would shift every block boundary
+  // and remount the whole feed.
+  const sortedDiscoverLists = useMemo(
+    () =>
+      sortListsWithImagesFirst(
+        pinnedList
+          ? discoverLists.filter((list) => list.id !== pinnedList.id)
+          : discoverLists,
+      ),
+    [discoverLists, pinnedList],
+  );
 
   const pinnedId = pinnedPick?.id ?? null;
   const withoutPinned = useCallback(
-    (picks: ListItemPublic[]) =>
-      pinnedId ? picks.filter((pick) => pick.id !== pinnedId) : picks,
+    (picks: ListItemPublic[]) => excludeById(picks, pinnedId),
     [pinnedId],
   );
 
@@ -562,12 +562,8 @@ export function HomeTab() {
   );
 
   const sortedDiscoverPicks = useMemo(
-    () =>
-      sortPicksWithImagesFirst(
-        pinnedPick ? [pinnedPick, ...withoutPinned(discoverPicks)] : discoverPicks,
-        pinnedId,
-      ),
-    [discoverPicks, pinnedPick, pinnedId, withoutPinned],
+    () => sortPicksWithImagesFirst(withoutPinned(discoverPicks)),
+    [discoverPicks, withoutPinned],
   );
 
   const sortedBusinesses = useMemo(
@@ -594,11 +590,13 @@ export function HomeTab() {
     lists:
       forYouLists.length === 0 &&
       !showNearYouSection &&
-      discoverLists.length === 0,
+      discoverLists.length === 0 &&
+      !pinnedList,
     picks:
       forYouPicks.length === 0 &&
       !showNearYouSection &&
-      discoverPicks.length === 0,
+      discoverPicks.length === 0 &&
+      !pinnedPick,
     businesses: businesses.length === 0,
   });
 
@@ -656,12 +654,13 @@ export function HomeTab() {
                 </HomeSection>
               ) : null}
 
-              {sortedDiscoverLists.length > 0 ? (
+              {sortedDiscoverLists.length > 0 || pinnedList ? (
                 <HomeSection
                   onLayout={(event) => {
                     discoverYRef.current = event.nativeEvent.layout.y;
                   }}
                 >
+                  {pinnedList ? renderDiscoveryList(pinnedList) : null}
                   <WindowedList
                     items={sortedDiscoverLists}
                     getKey={getListKey}
@@ -717,13 +716,26 @@ export function HomeTab() {
                 </HomeSection>
               ) : null}
 
-              {sortedDiscoverPicks.length > 0 ? (
+              {sortedDiscoverPicks.length > 0 || pinnedPick ? (
                 <HomeSection
                   title={t("home.discover")}
                   onLayout={(event) => {
                     discoverYRef.current = event.nativeEvent.layout.y;
                   }}
                 >
+                  {pinnedPick ? (
+                    <View className="flex-row gap-3">
+                      <View className="flex-1">
+                        <PickCard
+                          data={pinnedPick}
+                          readOnly
+                          onRefresh={handleRefresh}
+                          viewOrigin="discovery"
+                        />
+                      </View>
+                      <View className="flex-1" />
+                    </View>
+                  ) : null}
                   <HomePicksGrid
                     picks={sortedDiscoverPicks}
                     onRefresh={handleRefresh}

@@ -286,3 +286,11 @@ export function getHomeSkeletonVariant(
 ): HomeSkeletonVariant {
   return contentType === "picks" ? "picks" : "lists";
 }
+
+/** `items` without the one with `id` (identity-preserving when nothing to drop). */
+export function excludeById<T extends { id: string }>(
+  items: T[],
+  id: string | null | undefined,
+): T[] {
+  return id ? items.filter((item) => item.id !== id) : items;
+}

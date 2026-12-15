@@ -3,7 +3,6 @@ import {
   useInfiniteQuery,
   useQuery,
   useQueryClient,
-  type InfiniteData,
 } from "@tanstack/react-query";
 import listService from "@/http/list-api/list.service";
 import type { ListItemPublic, Location as GeoLocation } from "@/http/list-api/types";
@@ -194,7 +193,8 @@ export function useHomePicks(options: UseHomePicksOptions) {
     staleTime: FEED_STALE_TIME_MS,
   });
 
-  const nearYouPicks = nearYouQuery.data ?? [];
+  const nearYouData = nearYouQuery.data;
+  const nearYouPicks = useMemo(() => nearYouData ?? [], [nearYouData]);
   const nearYouIds = useMemo(
     () => new Set(nearYouPicks.map((pick) => pick.id)),
     [nearYouPicks],
@@ -311,28 +311,6 @@ export function useHomePicks(options: UseHomePicksOptions) {
     ]);
   };
 
-  const prependPick = useCallback(
-    (pick: ListItemPublic) => {
-      queryClient.setQueryData<InfiniteData<ListItemPublic[], number>>(
-        discoverQueryKey,
-        (data) => {
-          if (!data) return data;
-          const [firstPage = [], ...restPages] = data.pages;
-          return {
-            ...data,
-            pages: [
-              [pick, ...firstPage.filter((existing) => existing.id !== pick.id)],
-              ...restPages.map((page) =>
-                page.filter((existing) => existing.id !== pick.id),
-              ),
-            ],
-          };
-        },
-      );
-    },
-    [queryClient, discoverQueryKey],
-  );
-
   const showNearYouSection =
     effectiveCoordinates !== null && nearYouPicksExclusive.length > 0;
 
@@ -347,7 +325,6 @@ export function useHomePicks(options: UseHomePicksOptions) {
       (effectiveCoordinates ? nearYouQuery.isRefetching : false),
     error,
     refetch,
-    prependPick,
     hasCoordinates: effectiveCoordinates !== null,
     showNearYouSection,
     matchingCount,
