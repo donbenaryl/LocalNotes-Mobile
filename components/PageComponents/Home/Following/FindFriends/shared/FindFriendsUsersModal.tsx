@@ -1,5 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Platform, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Text,
+  View,
+} from "react-native";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AppRefreshControl } from "@/components/ui/AppRefreshControl";
@@ -51,7 +56,6 @@ export function FindFriendsUsersModal<T extends UnifiedSearchPersonDAO>({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [isFollowingAll, setIsFollowingAll] = useState(false);
-
   const handleFollowAll = async () => {
     if (isFollowingAll || users.length === 0) return;
     setIsFollowingAll(true);
@@ -144,10 +148,12 @@ export function FindFriendsUsersModal<T extends UnifiedSearchPersonDAO>({
           ) : undefined
         }
         ListEmptyComponent={renderStatus}
-        // RefreshControl blanks flex FlatLists on Android.
         refreshControl={
-          onRefresh && Platform.OS !== "android" ? (
-            <AppRefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
+          onRefresh ? (
+            <AppRefreshControl
+              refreshing={isRefreshing}
+              onRefresh={onRefresh}
+            />
           ) : undefined
         }
         keyboardShouldPersistTaps="handled"

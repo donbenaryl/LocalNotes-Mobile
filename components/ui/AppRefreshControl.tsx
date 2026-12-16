@@ -1,21 +1,14 @@
+import { useColorScheme } from "nativewind";
 import { RefreshControl, type RefreshControlProps } from "react-native";
-import { BRAND } from "@/constants/colors";
+import { brandColor } from "@/constants/colors";
 
-interface AppRefreshControlProps
-  extends Pick<RefreshControlProps, "refreshing" | "onRefresh" | "enabled"> {}
-
-export function AppRefreshControl({
-  refreshing,
-  onRefresh,
-  enabled,
-}: AppRefreshControlProps) {
-  return (
-    <RefreshControl
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-      enabled={enabled}
-      tintColor={BRAND}
-      colors={[BRAND]}
-    />
-  );
+/**
+ * Themed RefreshControl. Must forward every prop: on Android, ScrollView/FlatList clone this
+ * element and inject `style` and the scroll view as `children`; dropping them renders a blank list.
+ * The spinner uses the light brand colour in dark mode so it stays visible on dark surfaces.
+ */
+export function AppRefreshControl(props: RefreshControlProps) {
+  const { colorScheme } = useColorScheme();
+  const color = brandColor(colorScheme === "dark");
+  return <RefreshControl tintColor={color} colors={[color]} {...props} />;
 }
