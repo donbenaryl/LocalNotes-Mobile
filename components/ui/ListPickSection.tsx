@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image } from "expo-image";
 import { Pressable, Text, View } from "react-native";
 import { ChevronUp } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -8,17 +7,14 @@ import { PickPreviewImage } from "@/components/ui/PickPreviewImage";
 import { ScrollableContainer } from "@/components/ui/ScrollableContainer";
 import { useThemeStore } from "@/stores/useThemeStore";
 import { cn } from "@/utils/cn";
-import { resolveImageUrl } from "@/utils/httpHelpers";
+import { pickCoverIsVideo, pickPreviewImageUrl } from "@/utils/pickVideoMedia";
 import { isOthersCategoryName } from "@/utils/listCategories";
 import type { Item } from "@/http/list-api/types";
 
 type PersonalityColor = Record<string, number> | null | undefined;
 
 export function getPickImageUrl(item: Item): string | null {
-  return (
-    resolveImageUrl(item.images?.[0]?.url) ??
-    resolveImageUrl(item.business?.logo)
-  );
+  return pickPreviewImageUrl(item);
 }
 
 export function getPickName(item: Item): string | null {
@@ -64,6 +60,7 @@ export function PickPreviewRow({
     >
       <PickPreviewImage
         imageUrl={imageUrl}
+        isVideo={pickCoverIsVideo(item)}
         index={index}
         personalityColor={personalityColor}
       />
@@ -190,12 +187,11 @@ export function ListPickSection({
             className="min-w-0 flex-1 cursor-pointer flex-row items-center gap-3"
           >
             {featuredPickImageUrl ? (
-              <Image
-                source={{ uri: featuredPickImageUrl }}
-                className="h-9 w-9 shrink-0 rounded-xl"
-                contentFit="cover"
-                cachePolicy="disk"
-                recyclingKey={featuredPickImageUrl}
+              <PickPreviewImage
+                imageUrl={featuredPickImageUrl}
+                index={0}
+                isVideo={pickCoverIsVideo(featuredPick)}
+                personalityColor={personalityColor}
               />
             ) : (
               <NoImage

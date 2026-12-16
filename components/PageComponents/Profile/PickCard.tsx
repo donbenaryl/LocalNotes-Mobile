@@ -6,6 +6,7 @@ import {
   Edit,
   Flag,
   Heart,
+  Play,
   Send,
   Trash2,
 } from "lucide-react-native";
@@ -24,12 +25,13 @@ import {
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
 import { brandColor } from "@/constants/colors";
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { pickCoverImageUrl, pickCoverIsVideo } from "@/utils/pickVideoMedia";
 import { getEmbeddedMatchPercent } from "@/utils/matchScore";
 import { resolveUserLabels } from "@/utils/userDisplayName";
 import listService from "@/http/list-api/list.service";
 import { overlays } from "@/stores/useOverlayStore";
 import { useToastStore } from "@/stores/useToastStore";
-import type { ListItemImage, ListItemPublic } from "@/http/list-api/types";
+import type { ListItemPublic } from "@/http/list-api/types";
 import { WhiteBox } from "@/components/ui/WhiteBox";
 import { cn } from "@/utils/cn";
 import { isOthersCategoryName } from "@/utils/listCategories";
@@ -197,7 +199,6 @@ function PickCardOwnerRow({
 
 interface PickCardBodyProps {
   data: ListItemPublic;
-  thumbnails: ListItemImage[];
   padForMatchOverlay?: boolean;
   onOpenDetail: () => void;
   isLiked: boolean;
@@ -218,7 +219,6 @@ interface PickCardBodyProps {
 
 function PickCardBody({
   data,
-  thumbnails,
   padForMatchOverlay = false,
   onOpenDetail,
   isLiked,
@@ -237,10 +237,9 @@ function PickCardBody({
   onShare,
 }: PickCardBodyProps) {
   const { colorScheme } = useColorScheme();
-  const primaryImage = thumbnails[0];
-  const heroImageUrl = primaryImage
-    ? (resolveImageUrl(primaryImage.url) ?? primaryImage.url)
-    : null;
+  // Feeds show a still only: the first photo, or the video thumbnail (never a player).
+  const heroImageUrl = pickCoverImageUrl(data);
+  const heroIsVideo = pickCoverIsVideo(data);
 
   const showTitleInBody = !heroImageUrl && Boolean(data.business_name);
   const showCategoriesInBody = !heroImageUrl && data.categories.length > 0;
@@ -260,6 +259,13 @@ function PickCardBody({
           title={data.business_name ?? ""}
           onPress={onOpenDetail}
           titleAccessory={verifiedBadge}
+          topLeft={
+            heroIsVideo ? (
+              <View className="h-8 w-8 items-center justify-center rounded-full bg-black/55">
+                <Play size={14} color="#FFF" fill="#FFF" />
+              </View>
+            ) : undefined
+          }
           subtitleNode={
             data.categories.length > 0 ? (
               <PickCardCategoriesScroll
@@ -340,15 +346,12 @@ function PickCardImpl({
   const queryClient = useQueryClient();
   const showToast = useToastStore((s) => s.show);
   const canManage = !readOnly && data.is_owner;
-  const thumbnails = data.images ?? [];
   // Hidden on your own picks; otherwise shown; a missing score renders nothing (pill returns null).
   const showMatch = !data.is_owner;
   const personalityMatch = getEmbeddedMatchPercent(data.owner);
   const shareTitle =
     data.business_name?.trim() || t("profile.picks.untitled");
-  const primaryImageUrl = thumbnails[0]
-    ? (resolveImageUrl(thumbnails[0].url) ?? thumbnails[0].url)
-    : null;
+  const primaryImageUrl = pickCoverImageUrl(data);
   const isDark = colorScheme === "dark";
   const iconMuted = isDark ? "#A79E92" : "#4b4f57";
   const iconBrand = brandColor(isDark);
@@ -514,7 +517,6 @@ function PickCardImpl({
         <WhiteBox className="p-0">
           <PickCardBody
             data={data}
-            thumbnails={thumbnails}
             padForMatchOverlay={showMatch}
             onOpenDetail={openDetail}
             isLiked={isLiked}

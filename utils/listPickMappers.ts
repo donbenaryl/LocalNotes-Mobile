@@ -56,6 +56,7 @@ export function mapListItemPublicToPickTag(pick: ListItemPublic): ListPickDraft 
     others_name: pick.others_name ?? undefined,
     description: pick.description,
     existingImages: pick.images ?? [],
+    existingVideo: pick.video ?? null,
     ...(pick.owner
       ? {
           ownerPersonalityColor: pick.owner.personality_color,
@@ -87,6 +88,7 @@ export function formSubmitToPickDraft(
     linkedFromLibrary: existing?.linkedFromLibrary,
     businessDisplayName: displayName,
     existingImages: existing?.existingImages,
+    existingVideo: existing?.existingVideo,
     business: data.businessId || undefined,
     unverified_business: data.unverifiedBusiness,
     new_tags: data.tags,
@@ -162,6 +164,7 @@ export function mapApiItemToPickDraft(
     // linked via the library picker set linkedFromLibrary: true.
     linkedFromLibrary: false,
     existingImages: item.images ?? [],
+    existingVideo: item.video ?? null,
     business: item.business?.id,
     businessDisplayName:
       item.business?.name ?? item.unverified_business?.name ?? undefined,
@@ -250,4 +253,59 @@ export function getPickSubtitle(pick: ListPickDraft): string {
   if (tags) return tags;
   if (desc) return `"${desc.slice(0, 60)}${desc.length > 60 ? '…' : ''}"`;
   return '';
+}
+
+/** Maps a pick shown on a list into the shape PickDetailModal expects (media included). */
+export function mapItemToListItemPublic(
+  item: Item,
+  list: ListItemDAO,
+  isOwner: boolean,
+): ListItemPublic {
+  return {
+    id: item.id,
+    business_name: item.business?.name ?? item.unverified_business?.name ?? null,
+    business_id: item.business?.id ?? null,
+    is_verified: Boolean(item.business),
+    is_favorite: item.is_favorite ?? false,
+    is_owner: isOwner,
+    owner: item.owner ?? list.account,
+    description: item.description ?? '',
+    tags: item.tags ?? [],
+    categories: item.categories ?? [],
+    others_name: item.others_name,
+    images: item.images ?? [],
+    video: item.video ?? null,
+    list_usage_count: 0,
+    location: item.location ?? list.location ?? null,
+  };
+}
+
+export function mapPublicToItemShape(pick: ListItemPublic): Item {
+  return {
+    id: pick.id,
+    business: pick.business_id
+      ? {
+          id: pick.business_id,
+          name: pick.business_name ?? '',
+          status: '',
+          business_type: '',
+          contact_email: '',
+        }
+      : null,
+    unverified_business:
+      !pick.is_verified && pick.business_name
+        ? { id: pick.id, name: pick.business_name }
+        : null,
+    tags: pick.tags ?? [],
+    categories: pick.categories ?? [],
+    others_name: pick.others_name,
+    description: pick.description,
+    account: pick.owner?.id ?? '',
+    owner: pick.owner,
+    images: pick.images,
+    video: pick.video ?? null,
+    location: pick.location ?? undefined,
+    branch: pick.branch ?? null,
+    is_favorite: pick.is_favorite,
+  };
 }

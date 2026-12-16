@@ -1,6 +1,26 @@
 import { AppHttpService } from "..";
 import type { RNFile, ViewTrackingDTO } from "../types";
-import type { AiWritingQuotaDAO, SuggestListDescriptionDAO, SuggestListDescriptionDTO, CreateListDTO, serchDTO, ListItemDAO, listDTO, Category, userListDTO, listedDTO, Comment, ListItemPublic, CreateListItemDTO, UpdateListItemDTO, Item, MatchHistogramDAO } from "./types";
+import type { AiWritingQuotaDAO, SuggestListDescriptionDAO, SuggestListDescriptionDTO, CreateListDTO, serchDTO, ListItemDAO, listDTO, Category, userListDTO, listedDTO, Comment, ListItemPublic, CreateListItemDTO, UpdateListItemDTO, Item, MatchHistogramDAO, PickVideo, PickVideoConfirmDTO, PickVideoPresignDAO, PickVideoPresignDTO, PresignedPostForm } from "./types";
+
+const LOCAL_VIDEO_UPLOAD_PATH = "/video/local-upload";
+
+/** Development disk upload. The host in the absolute URL is not used. */
+function isLocalDiskUpload(url: string): boolean {
+  try {
+    return new URL(url).pathname.endsWith(LOCAL_VIDEO_UPLOAD_PATH);
+  } catch {
+    return false;
+  }
+}
+
+function presignedFormBody(form: PresignedPostForm, file: RNFile): FormData {
+  const body = new FormData();
+  for (const [name, value] of Object.entries(form.fields)) {
+    body.append(name, value);
+  }
+  body.append("file", file as never);
+  return body;
+}
 
 class ListService extends AppHttpService{
     constructor() {
@@ -252,6 +272,88 @@ async fetchListComments(listId: string, params?: { page?: number; parent_comment
         },
         query: { item_id: itemId },
       });
+    }
+
+    async presignPickVideo(itemId: string, dto: PickVideoPresignDTO) {
+      return await this.SendRequest<PickVideoPresignDAO, PickVideoPresignDTO>({
+        method: "post",
+        path: `/items/${itemId}/video/presign`,
+        body: dto,
+      });
+    }
+
+    /**
+     * POSTs a file to a presigned form. Fields go first and the file last.
+     * Development forms (path ends with `/video/local-upload`) go through the app axios client,
+     * the same multipart path as pick photos. S3 forms use plain `fetch` so the Bearer token is
+     * never sent to S3. The host on a local form is ignored; the app's API base is used instead.
+     */
+    async uploadToPresignedPost(form: PresignedPostForm, file: RNFile) {
+      if (isLocalDiskUpload(form.url)) {
+        const { error } = await this.SendUploadRequest<null>({
+          path: LOCAL_VIDEO_UPLOAD_PATH,
+          buildBody: () => presignedFormBody(form, file),
+        });
+        if (error) {
+          return { error: { message: error.message, statusCode: error.statusCode } };
+        }
+        return { error: null };
+      }
+      try {
+        const response = await fetch(form.url, {
+          method: "POST",
+          body: presignedFormBody(form, file),
+        });
+        if (!response.ok) {
+          return { error: { message: "Video upload failed", statusCode: response.status } };
+        }
+        return { error: null };
+      } catch {
+        return { error: { message: "Video upload failed", statusCode: 0 } };
+      }
+    }
+
+    async confirmPickVideo(itemId: string, dto: PickVideoConfirmDTO) {
+      return await this.SendRequest<PickVideo, PickVideoConfirmDTO>({
+        method: "post",
+        path: `/items/${itemId}/video/confirm`,
+        body: dto,
+      });
+    }
+
+    async deletePickVideo(itemId: string) {
+      return await this.SendRequest<null>({
+        method: "delete",
+        path: `/items/${itemId}/video`,
+      });
+    }
+
+    /**
+     * Full upload: presign, S3 upload of thumbnail and video, then confirm. Stops at the first
+     * failure; confirm is never called unless both S3 uploads succeeded.
+     */
+    async uploadPickVideo(
+      itemId: string,
+      prepared: { videoFile: RNFile; thumbFile: RNFile; size: number; duration: number },
+    ): Promise<{ error: { message: string; statusCode?: number } | null }> {
+      const { data: presign, error: presignError } = await this.presignPickVideo(itemId, {
+        content_type: "video/mp4",
+        size_bytes: prepared.size,
+      });
+      const forms = presign?.data;
+      if (presignError || !forms) {
+        return { error: presignError ?? { message: "Video upload failed" } };
+      }
+
+      const thumbResult = await this.uploadToPresignedPost(forms.thumbnail, prepared.thumbFile);
+      if (thumbResult.error) return thumbResult;
+      const videoResult = await this.uploadToPresignedPost(forms.video, prepared.videoFile);
+      if (videoResult.error) return videoResult;
+
+      const { error: confirmError } = await this.confirmPickVideo(itemId, {
+        duration_seconds: prepared.duration,
+      });
+      return { error: confirmError };
     }
 
     async suggestListDescription(dto: SuggestListDescriptionDTO) {

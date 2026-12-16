@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Plus } from 'lucide-react-native';
+import { Play, Plus } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 import { NoImage } from '@/components/ui/NoImage';
@@ -16,7 +16,11 @@ import { TextInput } from '@/components/ui/TextInput';
 import listService from '@/http/list-api/list.service';
 import type { ListItemPublic } from '@/http/list-api/types';
 import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from '@/constants/colors';
-import { resolveImageUrl } from '@/utils/httpHelpers';
+import {
+  pickCoverImageUrl,
+  pickCoverIsVideo,
+  sortPicksByCover,
+} from '@/utils/pickVideoMedia';
 import { mapListItemPublicToPickTag } from '@/utils/listPickMappers';
 import { useListFormStore, type ListFormMode } from '@/stores/useListFormStore';
 import { ListPickCreatorRow } from '@/components/PageComponents/List/ListPickCreatorRow';
@@ -80,14 +84,9 @@ export function LinkExistingPicksSection({
 
   const availablePicks = useMemo(
     () =>
-      libraryPicks
-        .filter((pick) => !selectedServerIds.includes(pick.id))
-        .sort((a, b) => {
-          const aHasImage = (a.images?.length ?? 0) > 0;
-          const bHasImage = (b.images?.length ?? 0) > 0;
-          if (aHasImage === bHasImage) return 0;
-          return aHasImage ? -1 : 1;
-        }),
+      sortPicksByCover(
+        libraryPicks.filter((pick) => !selectedServerIds.includes(pick.id)),
+      ),
     [libraryPicks, selectedServerIds],
   );
 
@@ -128,20 +127,29 @@ export function LinkExistingPicksSection({
         >
           <View className="gap-2">
             {availablePicks.map((pick) => {
-              const thumbnail = pick.images?.[0];
+              const coverUrl = pickCoverImageUrl(pick);
+              const isVideoCover = pickCoverIsVideo(pick);
               return (
                 <Pressable
                   key={pick.id}
                   onPress={() => handleLink(pick)}
                   className="flex-row items-center gap-3 rounded-xl border border-gray-200 bg-card px-3 py-2.5 dark:border-dk-border dark:bg-dk-page cursor-pointer"
                 >
-                  {thumbnail ? (
-                    <Image
-                      source={{
-                        uri: resolveImageUrl(thumbnail.url) ?? thumbnail.url,
-                      }}
-                      className="h-12 w-12 shrink-0 rounded-lg"
-                    />
+                  {coverUrl ? (
+                    <View className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg">
+                      <Image
+                        source={{ uri: coverUrl }}
+                        className="h-full w-full"
+                      />
+                      {isVideoCover ? (
+                        <View
+                          className="absolute inset-0 items-center justify-center bg-black/25"
+                          pointerEvents="none"
+                        >
+                          <Play size={14} color="#FFF" fill="#FFF" />
+                        </View>
+                      ) : null}
+                    </View>
                   ) : (
                     <NoImage
                       personalityColor={pick.owner.personality_color}

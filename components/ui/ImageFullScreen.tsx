@@ -27,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Modal } from '@/components/ui/Modal';
 import { usePlayableVideoUri } from '@/hooks/usePlayableVideoUri';
+import { gallerySwipeDirection } from '@/utils/pickVideoMedia';
 
 export interface MediaItem {
   type: 'image' | 'video';
@@ -49,6 +50,11 @@ interface ImageFullScreenProps {
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
 const ZOOM_EPSILON = 0.01;
+const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 60 } as const;
+/** Native play/seek chrome sits along the bottom of the video page. */
+const VIDEO_CONTROL_BAR_HEIGHT = 96;
+/** Horizontal travel before a drag becomes a page swipe. */
+const SWIPE_SLOP = 24;
 const SPRING_CONFIG = {
   damping: 20,
   stiffness: 200,
@@ -86,29 +92,15 @@ function ZoomableImagePage({
   // Keep pan disabled at 1x so the gallery FlatList can own horizontal swipes.
   const [isPanEnabled, setIsPanEnabled] = useState(false);
 
-  const resetTransform = useCallback(() => {
-    scale.value = 1;
-    savedScale.value = 1;
-    translateX.value = 0;
-    translateY.value = 0;
-    savedTranslateX.value = 0;
-    savedTranslateY.value = 0;
-  }, [
-    scale,
-    savedScale,
-    translateX,
-    translateY,
-    savedTranslateX,
-    savedTranslateY,
-  ]);
+  const [trackedActive, setTrackedActive] = useState(isActive);
+  if (trackedActive !== isActive) {
+    setTrackedActive(isActive);
+    if (!isActive) setIsPanEnabled(false);
+  }
 
   useEffect(() => {
-    if (!isActive) {
-      resetTransform();
-      setIsPanEnabled(false);
-      onZoomChange(false);
-    }
-  }, [isActive, onZoomChange, resetTransform]);
+    if (!isActive) onZoomChange(false);
+  }, [isActive, onZoomChange]);
 
   const getMaxTranslate = (currentScale: number) => {
     'worklet';
@@ -222,6 +214,10 @@ interface VideoPageProps {
   width: number;
   height: number;
   isActive: boolean;
+  /** When false, swipes stay with the player (a single-item gallery). */
+  canPage: boolean;
+  /** Called with the finger's horizontal travel when a page swipe ends. */
+  onSwipe: (translationX: number) => void;
 }
 
 interface PlayableVideoViewProps {
@@ -247,7 +243,7 @@ function PlayableVideoView({
       player.play();
     } else {
       player.pause();
-      player.currentTime = 0;
+      player.seekBy(-player.currentTime);
     }
   }, [isActive, player]);
 
@@ -266,22 +262,69 @@ function PlayableVideoView({
   );
 }
 
-function VideoPage({ uri, width, height, isActive }: VideoPageProps) {
+function VideoPage({
+  uri,
+  width,
+  height,
+  isActive,
+  canPage,
+  onSwipe,
+}: VideoPageProps) {
   const { playableUri, isPreparing } = usePlayableVideoUri(uri);
+  const startX = useSharedValue(0);
+  const startY = useSharedValue(0);
+
+  // VideoView consumes touches, so the FlatList never sees a swipe that starts on the video.
+  // This pan pages the gallery itself, and gives the bottom control bar back to the player.
+  const pan = Gesture.Pan()
+    .enabled(canPage)
+    .manualActivation(true)
+    .onTouchesDown((event, state) => {
+      const touch = event.allTouches[0];
+      if (!touch) return;
+      startX.value = touch.x;
+      startY.value = touch.y;
+      if (touch.y > height - VIDEO_CONTROL_BAR_HEIGHT) {
+        state.fail();
+      }
+    })
+    .onTouchesMove((event, state) => {
+      const touch = event.allTouches[0];
+      if (!touch) return;
+      const dx = touch.x - startX.value;
+      const dy = touch.y - startY.value;
+      if (Math.abs(dy) > SWIPE_SLOP && Math.abs(dy) > Math.abs(dx)) {
+        state.fail();
+        return;
+      }
+      if (Math.abs(dx) > SWIPE_SLOP && Math.abs(dx) > Math.abs(dy)) {
+        state.activate();
+      }
+    })
+    .onEnd((event, success) => {
+      if (!success) return;
+      runOnJS(onSwipe)(event.translationX);
+    });
 
   return (
-    <View style={{ width, height }} className="items-center justify-center bg-black">
-      {playableUri ? (
-        <PlayableVideoView
-          uri={playableUri}
-          width={width}
-          height={height}
-          isActive={isActive}
-        />
-      ) : isPreparing ? (
-        <ActivityIndicator color="#FFFFFF" />
-      ) : null}
-    </View>
+    <GestureDetector gesture={pan}>
+      <View
+        collapsable={false}
+        style={{ width, height }}
+        className="items-center justify-center bg-black"
+      >
+        {playableUri ? (
+          <PlayableVideoView
+            uri={playableUri}
+            width={width}
+            height={height}
+            isActive={isActive}
+          />
+        ) : isPreparing ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : null}
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -314,40 +357,53 @@ export function ImageFullScreen({
 
   const [currentIndex, setCurrentIndex] = useState(clampedInitialIndex);
   const [isZoomed, setIsZoomed] = useState(false);
+  const [trackedVisible, setTrackedVisible] = useState(visible);
+  const [trackedInitialIndex, setTrackedInitialIndex] = useState(clampedInitialIndex);
+  if (trackedVisible !== visible || trackedInitialIndex !== clampedInitialIndex) {
+    setTrackedVisible(visible);
+    setTrackedInitialIndex(clampedInitialIndex);
+    setIsZoomed(false);
+    if (visible) setCurrentIndex(clampedInitialIndex);
+  }
 
   useEffect(() => {
-    if (!visible) {
-      setIsZoomed(false);
-      return;
-    }
-
-    setCurrentIndex(clampedInitialIndex);
-    setIsZoomed(false);
-
-    requestAnimationFrame(() => {
+    if (!visible) return;
+    const frame = requestAnimationFrame(() => {
       listRef.current?.scrollToIndex({
         index: clampedInitialIndex,
         animated: false,
       });
     });
+    return () => cancelAnimationFrame(frame);
   }, [visible, clampedInitialIndex]);
 
   const handleZoomChange = useCallback((zoomed: boolean) => {
     setIsZoomed(zoomed);
   }, []);
 
-  const onViewableItemsChanged = useRef(
+  const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
       const first = viewableItems[0];
       if (first?.index != null) {
         setCurrentIndex(first.index);
       }
     },
-  ).current;
+    [],
+  );
 
-  const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 60,
-  }).current;
+  const handleVideoSwipe = useCallback(
+    (translationX: number) => {
+      if (items.length < 2 || width <= 0) return;
+      const direction = gallerySwipeDirection(translationX);
+      if (direction === 0) return;
+      const next = Math.max(0, Math.min(currentIndex + direction, items.length - 1));
+      if (next === currentIndex) return;
+      listRef.current?.scrollToIndex({ index: next, animated: true });
+      setCurrentIndex(next);
+      setIsZoomed(false);
+    },
+    [currentIndex, items.length, width],
+  );
 
   const handleMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -367,9 +423,12 @@ export function ImageFullScreen({
           width={width}
           height={height}
           isActive={visible && index === currentIndex}
+          canPage={items.length > 1}
+          onSwipe={handleVideoSwipe}
         />
       ) : (
         <ZoomableImagePage
+          key={visible && index === currentIndex ? "active" : "idle"}
           uri={item.uri}
           width={width}
           height={height}
@@ -379,7 +438,7 @@ export function ImageFullScreen({
           }
         />
       ),
-    [width, height, visible, currentIndex, handleZoomChange],
+    [width, height, visible, currentIndex, handleZoomChange, items.length, handleVideoSwipe],
   );
 
   const keyExtractor = useCallback(
@@ -416,7 +475,7 @@ export function ImageFullScreen({
               scrollEnabled={canSwipe}
               onMomentumScrollEnd={handleMomentumScrollEnd}
               onViewableItemsChanged={onViewableItemsChanged}
-              viewabilityConfig={viewabilityConfig}
+              viewabilityConfig={VIEWABILITY_CONFIG}
               getItemLayout={getItemLayout}
               initialScrollIndex={clampedInitialIndex}
               windowSize={3}

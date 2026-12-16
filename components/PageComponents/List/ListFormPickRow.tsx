@@ -1,9 +1,10 @@
 import { Image, Pressable, Text, View } from 'react-native';
-import { Pencil, Trash2 } from 'lucide-react-native';
+import { Pencil, Play, Trash2 } from 'lucide-react-native';
 import { NoImage } from '@/components/ui/NoImage';
 import { Badge } from '@/components/ui/Badge';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { resolveImageUrl } from '@/utils/httpHelpers';
+import { pickVideoThumbnailUrl } from '@/utils/pickVideoMedia';
 import { getPickDisplayName, getPickSubtitle } from '@/utils/listPickMappers';
 import { isOthersCategoryName } from '@/utils/listCategories';
 import { ListPickCreatorRow } from '@/components/PageComponents/List/ListPickCreatorRow';
@@ -18,10 +19,14 @@ interface ListFormPickRowProps {
 export function ListFormPickRow({ pick, onEdit, onDelete }: ListFormPickRowProps) {
   const user = useAuthStore((s) => s.user);
   const userPersonalityColor = user?.personalityColor;
-  const thumbnailUri =
+  const photoUri =
     pick.existingImages?.[0]?.url
       ? resolveImageUrl(pick.existingImages[0].url) ?? pick.existingImages[0].url
       : pick.newFiles?.[0]?.uri;
+  const videoThumbUri = photoUri
+    ? null
+    : pickVideoThumbnailUrl({ video: pick.existingVideo });
+  const thumbnailUri = photoUri ?? videoThumbUri;
 
   const canEdit =
     !pick.owner || (user != null && pick.owner.id === user.id);
@@ -41,10 +46,17 @@ export function ListFormPickRow({ pick, onEdit, onDelete }: ListFormPickRowProps
   return (
     <View className="flex-row items-start gap-3 rounded-2xl border border-gray-200 bg-card p-3 dark:border-dk-border dark:bg-dk-card">
       {thumbnailUri ? (
-        <Image
-          source={{ uri: thumbnailUri }}
-          className="h-12 w-12 shrink-0 rounded-lg"
-        />
+        <View className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg">
+          <Image source={{ uri: thumbnailUri }} className="h-full w-full" />
+          {videoThumbUri ? (
+            <View
+              className="absolute inset-0 items-center justify-center bg-black/25"
+              pointerEvents="none"
+            >
+              <Play size={14} color="#FFF" fill="#FFF" />
+            </View>
+          ) : null}
+        </View>
       ) : (
         <NoImage
           personalityColor={pick.ownerPersonalityColor ?? userPersonalityColor}

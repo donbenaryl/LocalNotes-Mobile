@@ -12,6 +12,7 @@ import { type ScrollViewInstance,
 } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Reanimated, { useAnimatedStyle } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckCircle } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { TextInput } from "@/components/ui/TextInput";
@@ -23,6 +24,8 @@ import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { CategoryChip } from "@/components/ui/CategoryChip";
 import { FieldLabel } from "@/components/ui/FieldLabel";
 import { Tags } from "./Tags";
+import { PickVideoField } from "./PickVideoField";
+import type { PreparedPickVideo } from "@/utils/pickVideo";
 import {
   DEFAULT_MAX_IMAGE_FILES,
   ImageUploadField,
@@ -47,7 +50,7 @@ import {
   sortOthersCategoryLast,
 } from "@/utils/listCategories";
 import type { BusinessItemDAO, BusinessLocation } from "@/http/business-api/types";
-import type { Location } from "@/http/list-api/types";
+import type { Location, PickVideo } from "@/http/list-api/types";
 import type { RNFile } from "@/http/types";
 import type { ListFormCategory } from "@/types/listForm";
 
@@ -67,6 +70,10 @@ export interface FormSubmitData {
   othersName?: string;
   description: string;
   newFiles: RNFile[];
+  /** Clip prepared on the phone (<= 5 MB); upload after the pick is saved. Only with `allowVideo`. */
+  newVideo?: PreparedPickVideo | null;
+  /** The user removed the pick's existing video. Only with `allowVideo`. */
+  removeVideo?: boolean;
   location?: Location;
   /** Selected BusinessBranch id when the pick is tied to a verified business. */
   branchId?: string;
@@ -80,6 +87,7 @@ export interface ListItemFormInitialData {
   categories?: string[];
   othersName?: string;
   images?: { id: string; url: string }[];
+  video?: PickVideo | null;
   location?: Location | null;
   /** Verified business id — used to restore the business + branch picker on edit. */
   businessId?: string | null;
@@ -96,6 +104,8 @@ interface ListItemFormProps {
   /** Stable id for the pick being edited — triggers re-hydrate when switching picks. */
   editTargetId?: string | number;
   loading?: boolean;
+  /** Shows the optional one-video-per-pick control (Pick create/edit only). */
+  allowVideo?: boolean;
 }
 
 function formatLocationText(location: BusinessLocation | Location): string {
@@ -128,8 +138,11 @@ export function ListItemForm({
   isEditing = false,
   editTargetId,
   loading = false,
+  allowVideo = false,
 }: ListItemFormProps) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const contentBottomInset = FOOTER_BOTTOM_OFFSET + insets.bottom;
   const showToast = useToastStore((s) => s.show);
   const { categories: categoryCatalog } = useCategories();
   const orderedCategories = useMemo(
@@ -151,6 +164,8 @@ export function ListItemForm({
   const [selectedBusiness, setSelectedBusiness] = useState<BusinessItemDAO | null>(null);
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
   const [newItemPhotos, setNewItemPhotos] = useState<UploadedImageFile[]>([]);
+  const [newVideo, setNewVideo] = useState<PreparedPickVideo | null>(null);
+  const [videoRemoved, setVideoRemoved] = useState(false);
   const [location, setLocation] = useState<Location | null>(initialData?.location ?? null);
   const [localExistingImages, setLocalExistingImages] = useState<{ id: string; url: string }[]>(
     () =>
@@ -203,6 +218,8 @@ export function ListItemForm({
     setSelectedBusiness(null);
     setSelectedBranchId(data?.branchId ?? null);
     setNewItemPhotos([]);
+    setNewVideo(null);
+    setVideoRemoved(false);
     setLocation(data?.location ?? null);
     setLocalExistingImages(
       data?.images?.map((im) => ({
@@ -492,6 +509,7 @@ export function ListItemForm({
           othersName: isOthersSelected ? othersName.trim() : undefined,
           description: notesInput.trim(),
           newFiles: newItemPhotos.map((p) => p.file),
+          ...(allowVideo ? { newVideo, removeVideo: videoRemoved } : {}),
           location: resolvedBusinessLocation ?? location ?? undefined,
           branchId: selectedBranchId ?? undefined,
         }),
@@ -538,8 +556,8 @@ export function ListItemForm({
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
           onScroll={handleScroll}
-          bottomOffset={FOOTER_BOTTOM_OFFSET}
-          contentContainerStyle={{ paddingBottom: 88 }}
+          bottomOffset={contentBottomInset}
+          contentContainerStyle={{ paddingBottom: contentBottomInset }}
         >
           <View className="gap-4 pb-6">
           <View className="relative">
@@ -740,6 +758,26 @@ export function ListItemForm({
               setNewItemPhotos((prev) => prev.filter((_, i) => i !== index))
             }
           />
+
+          {allowVideo ? (
+            <PickVideoField
+              existingVideo={videoRemoved ? null : initialData?.video}
+              newVideo={newVideo}
+              onPrepared={(video) => {
+                setNewVideo(video);
+                // Replacing: the saved video is swapped out on save.
+                setVideoRemoved(false);
+              }}
+              onRemove={() => {
+                if (newVideo) {
+                  setNewVideo(null);
+                } else {
+                  setVideoRemoved(true);
+                }
+              }}
+              disabled={isSubmitting || loading}
+            />
+          ) : null}
 
           {selectedBusiness && (
             <View className="flex-row items-center gap-2 rounded-md bg-blue-50 dark:bg-blue-950/30 px-3 py-2">

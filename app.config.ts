@@ -99,6 +99,8 @@ const plugins: ExpoConfig['plugins'] = [
   ],
   'expo-router',
   'expo-secure-store',
+  // Pick video: on-device H.264 compression (no config needed; native rebuild required).
+  'react-native-compressor',
   'expo-image',
   [
     // Voice dictation on multiline TextInputs (components/ui/VoiceInputButton).

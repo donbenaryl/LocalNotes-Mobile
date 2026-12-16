@@ -63,6 +63,36 @@ export interface ListItemImage {
   url: string;
 }
 
+/** Ready Pick video (additive; null/absent when the pick has none). Feeds show `thumbnail_url` only. */
+export interface PickVideo {
+  thumbnail_url: string;
+  video_url: string;
+  duration_seconds: number;
+  size_bytes: number;
+}
+
+export interface PresignedPostForm {
+  url: string;
+  fields: Record<string, string>;
+  key: string;
+}
+
+export interface PickVideoPresignDAO {
+  video: PresignedPostForm;
+  thumbnail: PresignedPostForm;
+  max_video_bytes: number;
+  expires_in: number;
+}
+
+export interface PickVideoPresignDTO {
+  content_type: string;
+  size_bytes: number;
+}
+
+export interface PickVideoConfirmDTO {
+  duration_seconds: number;
+}
+
 export interface Item {
   id: string;
   business: BusinessDAO | null;
@@ -74,6 +104,7 @@ export interface Item {
   owner?: Account;
   unverified_business: UnverifiedBusiness | null;
   images?: ListItemImage[];
+  video?: PickVideo | null;
   location?: Location | null;
   branch?: BusinessBranchDAO | null;
   is_favorite?: boolean;
@@ -272,6 +303,7 @@ export interface ListItemPublic {
   categories: string[];
   others_name?: string | null;
   images: ListItemImage[];
+  video?: PickVideo | null;
   list_usage_count: number;
   location?: Location | null;
   branch?: BusinessBranchDAO | null;

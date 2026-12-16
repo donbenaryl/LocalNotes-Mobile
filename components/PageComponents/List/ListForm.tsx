@@ -366,6 +366,7 @@ export function ListForm({ step, listId }: ListFormProps) {
         categories: editingPick.categories?.map((c) => c.name) ?? [],
         othersName: editingPick.others_name,
         images: editingPick.existingImages,
+        video: editingPick.existingVideo,
         location: editingPick.location ?? null,
         businessId: editingPick.business,
         branchId: editingPick.branch ?? null,

@@ -21,7 +21,6 @@ import { ListAuthorRow } from "@/components/ui/ListAuthorRow";
 import { ListEngagementRow } from "@/components/ui/ListEngagementRow";
 import {
   getPickImageUrl,
-  getPickName,
   ListPickSection,
 } from "@/components/ui/ListPickSection";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
@@ -35,16 +34,18 @@ import { formatListLocation } from "@/utils/listUi";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { getDominantPersonalityColor } from "@/utils/personalityRing";
 import { resolveUserLabels } from "@/utils/userDisplayName";
+import { mapItemToListItemPublic } from "@/utils/listPickMappers";
 import { isOthersCategoryName } from "@/utils/listCategories";
 import {
   formatRelativeTimeUpper,
   isCreatedWithinHours,
 } from "@/utils/time";
-import type { Item, ListItemDAO, ListItemPublic } from "@/http/list-api/types";
+import type { Item, ListItemDAO } from "@/http/list-api/types";
 import type { ViewOrigin } from "@/http/types";
 import { WhiteBox } from "./WhiteBox";
 
 export { PickPreviewRow } from "@/components/ui/ListPickSection";
+export { mapItemToListItemPublic } from "@/utils/listPickMappers";
 
 interface ListCardDetailedProps {
   list: ListItemDAO;
@@ -84,29 +85,6 @@ function formatListCategoriesSubtitle(
       isOthersCategoryName(category) ? (othersName ?? category) : category,
     )
     .join(" · ");
-}
-
-export function mapItemToListItemPublic(
-  item: Item,
-  list: ListItemDAO,
-  isOwner: boolean,
-): ListItemPublic {
-  return {
-    id: item.id,
-    business_name: getPickName(item),
-    business_id: item.business?.id ?? null,
-    is_verified: Boolean(item.business),
-    is_favorite: item.is_favorite ?? false,
-    is_owner: isOwner,
-    owner: item.owner ?? list.account,
-    description: item.description ?? "",
-    tags: item.tags ?? [],
-    categories: item.categories ?? [],
-    others_name: item.others_name,
-    images: item.images ?? [],
-    list_usage_count: 0,
-    location: item.location ?? list.location ?? null,
-  };
 }
 
 interface ListCardCollapsedBannerProps {

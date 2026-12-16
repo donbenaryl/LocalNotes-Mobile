@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
+import { Play } from "lucide-react-native";
 import { NoImage } from "@/components/ui/NoImage";
 import { cn } from "@/utils/cn";
 import { resolveImageUrl } from "@/utils/httpHelpers";
@@ -12,6 +13,8 @@ interface PickPreviewImageProps {
   personalityColor?: Record<string, number> | null;
   /** `sm` = 36px (default); `md` ≈ 56px for search follow rows. */
   size?: PickPreviewImageSize;
+  /** Shows a small play badge when the image is a video thumbnail. */
+  isVideo?: boolean;
 }
 
 const SIZE_CLASS: Record<PickPreviewImageSize, string> = {
@@ -24,6 +27,7 @@ export function PickPreviewImage({
   index: _index,
   personalityColor,
   size = "sm",
+  isVideo = false,
 }: PickPreviewImageProps) {
   const resolvedUrl = resolveImageUrl(imageUrl);
 
@@ -52,6 +56,14 @@ export function PickPreviewImage({
           innerClassName="bg-card dark:bg-gray-100 rounded-0!"
         />
       )}
+      {resolvedUrl && isVideo ? (
+        <View
+          className="absolute inset-0 items-center justify-center bg-black/25"
+          pointerEvents="none"
+        >
+          <Play size={size === "md" ? 16 : 12} color="#FFF" fill="#FFF" />
+        </View>
+      ) : null}
     </View>
   );
 }

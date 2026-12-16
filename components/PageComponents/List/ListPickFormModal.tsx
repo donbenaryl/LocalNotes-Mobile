@@ -36,6 +36,7 @@ export function ListPickFormModal({
       isEditing={isEditing}
       editTargetId={editTargetId}
       loading={loading}
+      allowVideo
     />
   );
 }

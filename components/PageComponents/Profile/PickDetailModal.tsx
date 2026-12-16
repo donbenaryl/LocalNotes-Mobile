@@ -28,6 +28,8 @@ import { ImageFullScreen } from "@/components/ui/ImageFullScreen";
 import { NoImage } from "@/components/ui/NoImage";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { pickDetailGallery, pickVideoThumbnailUrl } from "@/utils/pickVideoMedia";
+import { PickVideoSlide } from "./PickVideoSlide";
 import { isOthersCategoryName } from "@/utils/listCategories";
 import { getEmbeddedMatchPercent } from "@/utils/matchScore";
 import { resolveUserLabels } from "@/utils/userDisplayName";
@@ -233,14 +235,16 @@ export function PickDetailModal({
     data.location?.latitude != null &&
     data.location?.longitude != null &&
     !(data.location.latitude === 0 && data.location.longitude === 0);
-  const photos = useMemo(
-    () =>
-      data.images
-        .map((img) => resolveImageUrl(img.url) ?? img.url)
-        .filter(Boolean),
-    [data.images],
+  const gallery = useMemo(() => pickDetailGallery(data), [data]);
+  const videoThumbnailUri = pickVideoThumbnailUrl(data);
+  const hasVideo = gallery[0]?.type === "video";
+  const photoSlides = useMemo(
+    () => gallery.filter((item) => item.type === "image"),
+    [gallery],
   );
-  const hasPhotos = photos.length > 0;
+  // The video is the first slide (thumbnail until tapped); photos follow it.
+  const slideCount = gallery.length;
+  const hasPhotos = slideCount > 0;
   const tagLabels = useMemo(
     () => data.tags.map((tag) => tag.name).filter(Boolean),
     [data.tags],
@@ -341,13 +345,17 @@ export function PickDetailModal({
       const next = Math.round(
         event.nativeEvent.contentOffset.x / carouselWidth,
       );
-      setPhotoIndex(Math.max(0, Math.min(next, photos.length - 1)));
+      setPhotoIndex(Math.max(0, Math.min(next, slideCount - 1)));
     },
-    [carouselWidth, photos.length],
+    [carouselWidth, slideCount],
   );
 
-  const isImageViewerOpen =
-    isImageFullScreenVisible && photos.length > 0;
+  const openGalleryAt = useCallback((index: number) => {
+    setSelectedImageIndex(index);
+    setIsImageFullScreenVisible(true);
+  }, []);
+
+  const isImageViewerOpen = isImageFullScreenVisible && gallery.length > 0;
   const isPickSheetVisible = visible && !isImageViewerOpen && !pickerVisible;
 
   // Dismiss this sheet first, then present the list from the app-level host.
@@ -418,17 +426,27 @@ export function PickDetailModal({
                   scrollEventThrottle={16}
                   onMomentumScrollEnd={handleCarouselScroll}
                 >
-                  {photos.map((uri, index) => (
-                    <Pressable
-                      key={`${uri}-${index}`}
-                      onPress={() => {
-                        setSelectedImageIndex(index);
-                        setIsImageFullScreenVisible(true);
+                  {hasVideo && videoThumbnailUri ? (
+                    <View
+                      style={{
+                        width: carouselWidth || width - 64,
+                        aspectRatio: 16 / 9,
                       }}
+                    >
+                      <PickVideoSlide
+                        thumbnailUri={videoThumbnailUri}
+                        onPress={() => openGalleryAt(0)}
+                      />
+                    </View>
+                  ) : null}
+                  {photoSlides.map((item, index) => (
+                    <Pressable
+                      key={`${item.uri}-${index}`}
+                      onPress={() => openGalleryAt(hasVideo ? index + 1 : index)}
                       accessibilityRole="imagebutton"
                       accessibilityLabel={t("profile.picks.viewPhoto", {
                         current: index + 1,
-                        total: photos.length,
+                        total: photoSlides.length,
                       })}
                       className="cursor-pointer"
                       style={{
@@ -437,7 +455,7 @@ export function PickDetailModal({
                       }}
                     >
                       <Image
-                        source={{ uri }}
+                        source={{ uri: item.uri }}
                         className="h-full w-full"
                         resizeMode="cover"
                       />
@@ -475,12 +493,12 @@ export function PickDetailModal({
                   ) : null}
                 </View>
 
-                {photos.length > 1 ? (
+                {slideCount > 1 ? (
                   <View className="absolute bottom-2.5 right-2.5 z-[3] rounded-full bg-black/60 px-2.5 py-1">
                     <Text className="font-geist-bold text-[11px] text-white">
                       {t("profile.picks.photoCount", {
                         current: photoIndex + 1,
-                        total: photos.length,
+                        total: slideCount,
                       })}
                     </Text>
                   </View>
@@ -689,7 +707,7 @@ export function PickDetailModal({
       />
 
       <ImageFullScreen
-        uris={photos}
+        media={gallery}
         initialIndex={selectedImageIndex}
         visible={isImageViewerOpen}
         onClose={() => {

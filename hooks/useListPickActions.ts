@@ -3,51 +3,24 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { FormSubmitData } from '@/components/PageComponents/Profile/ListItemForm';
 import listService from '@/http/list-api/list.service';
-import type { Item, ListItemPublic } from '@/http/list-api/types';
 import { useCategories } from '@/hooks/useProfileList';
 import { useListFormStore, type ListFormMode } from '@/stores/useListFormStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { useUploadPickPhotos } from '@/hooks/useUploadPickPhotos';
+import { useSyncPickVideo } from '@/hooks/useSyncPickVideo';
 import {
   formSubmitToPickDraft,
   mapApiItemToPickDraft,
+  mapPublicToItemShape,
 } from '@/utils/listPickMappers';
 import type { ListPickDraft } from '@/types/listForm';
-
-function mapPublicToItemShape(pick: ListItemPublic): Item {
-  return {
-    id: pick.id,
-    business: pick.business_id
-      ? {
-          id: pick.business_id,
-          name: pick.business_name ?? '',
-          status: '',
-          business_type: '',
-          contact_email: '',
-        }
-      : null,
-    unverified_business:
-      !pick.is_verified && pick.business_name
-        ? { id: pick.id, name: pick.business_name }
-        : null,
-    tags: pick.tags ?? [],
-    categories: pick.categories ?? [],
-    others_name: pick.others_name,
-    description: pick.description,
-    account: pick.owner?.id ?? '',
-    owner: pick.owner,
-    images: pick.images,
-    location: pick.location ?? undefined,
-    branch: pick.branch ?? null,
-    is_favorite: pick.is_favorite,
-  };
-}
 
 export function useListPickActions(mode: ListFormMode) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const showToast = useToastStore((s) => s.show);
   const uploadPickPhotos = useUploadPickPhotos();
+  const syncPickVideo = useSyncPickVideo();
   const { categories: categoryCatalog } = useCategories();
   const [isSubmittingPick, setIsSubmittingPick] = useState(false);
 
@@ -94,8 +67,18 @@ export function useListPickActions(mode: ListFormMode) {
           }
 
           await uploadPickPhotos(data.newFiles, editingPick.serverItemId);
+          const videoChanged = Boolean(data.removeVideo) || Boolean(data.newVideo);
+          await syncPickVideo(editingPick.serverItemId, {
+            hadExisting: Boolean(editingPick.existingVideo),
+            removed: Boolean(data.removeVideo),
+            newVideo: data.newVideo ?? null,
+          });
 
-          const updated = response?.data;
+          let updated = response?.data;
+          if (videoChanged) {
+            const refreshed = await listService.fetchListItem(editingPick.serverItemId);
+            updated = refreshed.data?.data ?? updated;
+          }
           const draft = updated
             ? {
                 ...mapApiItemToPickDraft(
@@ -148,9 +131,14 @@ export function useListPickActions(mode: ListFormMode) {
         }
 
         await uploadPickPhotos(data.newFiles, created.id);
+        await syncPickVideo(created.id, {
+          hadExisting: false,
+          removed: false,
+          newVideo: data.newVideo ?? null,
+        });
 
         let itemForDraft = created;
-        if (data.newFiles.length) {
+        if (data.newFiles.length || data.newVideo) {
           const refreshed = await listService.fetchListItem(created.id);
           if (refreshed.data?.data) {
             itemForDraft = mapPublicToItemShape(refreshed.data.data);
@@ -178,7 +166,7 @@ export function useListPickActions(mode: ListFormMode) {
         setIsSubmittingPick(false);
       }
     },
-    [categoryCatalog, invalidatePickQueries, mode, showToast, t, uploadPickPhotos],
+    [categoryCatalog, invalidatePickQueries, mode, showToast, syncPickVideo, t, uploadPickPhotos],
   );
 
   return {

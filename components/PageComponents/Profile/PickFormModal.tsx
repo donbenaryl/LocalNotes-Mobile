@@ -5,6 +5,7 @@ import type { ListItemPublic } from "@/http/list-api/types";
 import { useToastStore } from "@/stores/useToastStore";
 import { useTranslation } from "react-i18next";
 import { useUploadPickPhotos } from "@/hooks/useUploadPickPhotos";
+import { useSyncPickVideo } from "@/hooks/useSyncPickVideo";
 
 interface PickFormModalProps {
   visible: boolean;
@@ -26,6 +27,7 @@ export function PickFormModal({
   const { t } = useTranslation();
   const showToast = useToastStore((s) => s.show);
   const uploadPickPhotos = useUploadPickPhotos();
+  const syncPickVideo = useSyncPickVideo();
   const isEditing = editingItem !== undefined;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -61,6 +63,11 @@ export function PickFormModal({
         }
 
         await uploadPickPhotos(data.newFiles, editingItem.id);
+        await syncPickVideo(editingItem.id, {
+          hadExisting: Boolean(editingItem.video),
+          removed: Boolean(data.removeVideo),
+          newVideo: data.newVideo ?? null,
+        });
 
         onUpdated?.();
         onClose();
@@ -86,6 +93,11 @@ export function PickFormModal({
       const itemId = response?.data?.id;
       if (itemId) {
         await uploadPickPhotos(data.newFiles, itemId);
+        await syncPickVideo(itemId, {
+          hadExisting: false,
+          removed: false,
+          newVideo: data.newVideo ?? null,
+        });
       }
 
       let createdPick: ListItemPublic | null = null;
@@ -116,12 +128,14 @@ export function PickFormModal({
               categories: editingItem.categories,
               othersName: editingItem.others_name ?? undefined,
               images: editingItem.images,
+              video: editingItem.video,
               location: editingItem.location,
               businessId: editingItem.business_id,
               branchId: editingItem.branch?.id ?? null,
             }
           : createInitialData
       }
+      allowVideo
       isEditing={isEditing}
       editTargetId={editingItem?.id}
       loading={isSubmitting}
