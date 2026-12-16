@@ -313,7 +313,7 @@ export function BusinessCardDetailed({
           className="cursor-pointer shrink-0"
           hitSlop={4}
         >
-          <Send size={16} color={iconColor} />
+          <Send size={18} color={iconColor} />
         </Pressable>
       </View>
     </WhiteBox>

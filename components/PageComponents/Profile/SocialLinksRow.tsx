@@ -35,7 +35,7 @@ export function SocialLinksRow({ links, className }: SocialLinksRowProps) {
           accessibilityRole="link"
           accessibilityLabel={t(getSocialNetworkConfig(network).labelKey)}
           hitSlop={4}
-          className="h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-gray-100 active:opacity-70 dark:bg-dk-elevated"
+          className="h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-gray-100 active:opacity-70 dark:bg-dk-elevated"
         >
           <SocialIcon network={network} size={18} color={iconColor} />
         </Pressable>

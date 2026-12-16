@@ -226,7 +226,7 @@ function ListEngagementRowImpl({
           hitSlop={4}
         >
           <Heart
-            size={16}
+            size={18}
             color={isLiked ? iconBrand : iconMuted}
             fill={isLiked ? iconBrand : "transparent"}
           />
@@ -251,7 +251,7 @@ function ListEngagementRowImpl({
           className="cursor-pointer flex-row items-center gap-1.5"
           hitSlop={4}
         >
-          <MessageCircle size={16} color={iconMuted} />
+          <MessageCircle size={18} color={iconMuted} />
           <Text className="font-geist-semibold text-md text-gray-500 dark:text-dk-muted">
             {t("home.commentsCountShort", { count: commentsCount })}
           </Text>
@@ -272,7 +272,7 @@ function ListEngagementRowImpl({
           hitSlop={4}
         >
           <Bookmark
-            size={16}
+            size={18}
             color={isSaved ? iconBrand : iconMuted}
             fill={isSaved ? iconBrand : "transparent"}
           />
@@ -309,7 +309,7 @@ function ListEngagementRowImpl({
           className="cursor-pointer shrink-0"
           hitSlop={4}
         >
-          <Send size={16} color={iconMuted} />
+          <Send size={18} color={iconMuted} />
         </Pressable>
       </View>
 

@@ -134,7 +134,7 @@ function PickCardOwnerRow({
           hitSlop={4}
         >
           <Heart
-            size={16}
+            size={18}
             color={isLiked ? iconBrand : iconMuted}
             fill={isLiked ? iconBrand : "transparent"}
           />
@@ -162,7 +162,7 @@ function PickCardOwnerRow({
           hitSlop={4}
         >
           <Bookmark
-            size={16}
+            size={18}
             color={isSaved ? iconBrand : iconMuted}
             fill={isSaved ? iconBrand : "transparent"}
           />
@@ -189,7 +189,7 @@ function PickCardOwnerRow({
         className="cursor-pointer shrink-0"
         hitSlop={4}
       >
-        <Send size={16} color={iconMuted} />
+        <Send size={18} color={iconMuted} />
       </Pressable>
     </View>
   );

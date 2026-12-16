@@ -18,7 +18,6 @@ import { useTranslation } from "react-i18next";
 import { CardHero } from "@/components/ui/CardHero";
 import { ListAuthorRow } from "@/components/ui/ListAuthorRow";
 import { overlays } from "@/stores/useOverlayStore";
-import { toast } from "@/components/ui/Toast";
 import { useBusinessFollow } from "@/hooks/useBusinessFollow";
 import notesService from "@/http/notes-api/notes.service";
 import type { NoteDAO } from "@/http/notes-api/types";
@@ -303,7 +302,7 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
             hitSlop={4}
           >
             <Heart
-              size={16}
+              size={18}
               color={isLiked ? iconBrand : iconMuted}
               fill={isLiked ? iconBrand : "transparent"}
             />
@@ -320,7 +319,7 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
           </Pressable>
           
           <View className="flex-row items-center gap-1.5">
-            <Eye size={16} color={iconMuted} />
+            <Eye size={18} color={iconMuted} />
             <Text className="font-geist-semibold text-md text-gray-500 dark:text-dk-muted">
               {offer.views}
             </Text>
@@ -336,7 +335,7 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
             className="cursor-pointer flex-row items-center gap-1.5"
             hitSlop={4}
           >
-            <Send size={16} color={iconMuted} />
+            <Send size={18} color={iconMuted} />
             {/* <Text className="font-geist-semibold text-md text-gray-500 dark:text-dk-muted">
               {offer.shares}
             </Text> */}
@@ -346,9 +345,9 @@ export function OfferCard({ offer, badge, onPress }: OfferCardProps) {
 
           <View className="max-w-[45%] flex-row items-center gap-1.5">
             {isLessThanADay ? (
-              <Clock size={16} color="#de4f2d" />
+              <Clock size={18} color="#de4f2d" />
             ) : (
-              <Calendar size={16} color={iconMuted} />
+              <Calendar size={18} color={iconMuted} />
             )}
             <Text
               className={`font-geist-semibold text-md ${
