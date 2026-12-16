@@ -16,6 +16,8 @@ Alias `@/` → project root. Compose classes with `cn()` (`utils/cn.ts` = `twMer
 
 **Tests are required.** Every code change must add or update a Jest test and `npm test` must pass before the work is considered done (exemptions and details: `localnotes-mobile` skill → "Testing"). A git pre-commit hook (`.githooks/pre-commit`, wired by `npm install` via the `prepare` script) runs `npm test` and blocks the commit if it fails; never bypass it with `--no-verify`.
 
+**Lint must be clean.** Code you write or touch must pass `npm run lint` with no errors or warnings. Never use `eslint-disable` (any form), `@ts-ignore`, or edit `eslint.config.js` to relax rules — fix the code instead (fix patterns: `localnotes-mobile` skill → "Linting").
+
 **No payment processing in this app.** Mobile must never call a Stripe SDK, `/checkout`, or any other payment/charge endpoint directly — that would expose the app to Apple/Google in-app-purchase commission requirements. Paid features (offers, spotlight bids, Business Insights) must hand off to `LocalNotes-Frontend` via `Linking.openURL` (using `getWebAppUrl()` from `http/environment.config.ts`). See `hooks/useOpenCreateOfferOnWeb.ts`, `useOpenSpotlightBidOnWeb`, `useOpenBusinessInsightsOnWeb`.
 
 ---
