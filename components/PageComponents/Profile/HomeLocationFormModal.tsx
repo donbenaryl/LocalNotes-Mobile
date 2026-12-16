@@ -1,6 +1,10 @@
-import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { useState } from "react";
+import { View, useWindowDimensions } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useKeyboardState } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAwareScrollView } from "@/components/ui/KeyboardAwareScrollView";
+import { getFooterClearance } from "@/utils/footerClearance";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Modal } from "@/components/ui/Modal";
 import { LocationInput } from "@/components/ui/LocationInput";
@@ -8,6 +12,9 @@ import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { useToastStore } from "@/stores/useToastStore";
 import accountService from "@/http/account-api/account.services";
 import type { Location as GeoLocation } from "@/http/list-api/types";
+
+/** Cap for the content-sized sheet (Modal also clamps it to the space above the keyboard). */
+const SHEET_MAX_HEIGHT_RATIO = 0.92;
 
 interface HomeLocationFormModalProps {
   visible: boolean;
@@ -24,6 +31,10 @@ export function HomeLocationFormModal({
   onSaved,
 }: HomeLocationFormModalProps) {
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const keyboardVisible = useKeyboardState((s) => s.isVisible);
+  const footerClearance = getFooterClearance(insets.bottom);
   const showToast = useToastStore((s) => s.show);
 
   // Local draft, discarded on Cancel — LocationInput reports every change live,
@@ -32,9 +43,12 @@ export function HomeLocationFormModal({
     initialLocation,
   );
 
-  useEffect(() => {
+  // Re-seed the draft when the modal opens or the saved location changes.
+  const [seed, setSeed] = useState({ visible, initialLocation });
+  if (seed.visible !== visible || seed.initialLocation !== initialLocation) {
+    setSeed({ visible, initialLocation });
     if (visible) setPendingLocation(initialLocation);
-  }, [visible, initialLocation]);
+  }
 
   const { mutate: saveLocation, isPending: isSaving } = useMutation({
     mutationFn: async () => {
@@ -71,6 +85,8 @@ export function HomeLocationFormModal({
       visible={visible}
       onClose={onClose}
       title="Set your home address"
+      sheetMaxHeightRatio={SHEET_MAX_HEIGHT_RATIO}
+      avoidKeyboard={false}
       footer={
         <View className="flex-row items-center gap-3">
           <View className="flex-1">
@@ -93,17 +109,35 @@ export function HomeLocationFormModal({
         </View>
       }
     >
-      {/* Explicit style overrides GestureHandlerRootView's internal flex:1 default, which
-          collapses content when nested inside Modal's auto-height bottom sheet. */}
-      <GestureHandlerRootView style={{ width: "100%" }}>
-        <LocationInput
-          inModal
-          showAddressFields
-          initialLocation={pendingLocation}
-          placeholder="Search your home city"
-          onLocationSelected={setPendingLocation}
-          containerClassName="pb-24"
-        />
+      {/* The sheet stays content-sized (never toggle Modal between fixed and content
+          height: Reanimated keeps the stale `height`, leaving a gap when the keyboard
+          hides). While the keyboard is up the body gets a large minHeight instead, so
+          the sheet grows to the Modal's keyboard-clamped max and the body shrinks and
+          scrolls. The footer is absolutely positioned over the body, hence the padding. */}
+      <GestureHandlerRootView
+        style={{
+          width: "100%",
+          flexShrink: 1,
+          minHeight: keyboardVisible ? windowHeight * SHEET_MAX_HEIGHT_RATIO : 0,
+        }}
+      >
+        <KeyboardAwareScrollView
+          className="shrink"
+          // Modal already lifts the sheet above the keyboard and clamps its height, so
+          // the library's own scroll-into-view double-counts the keyboard and scrolls
+          // every field off the top. Plain scrolling is enough here.
+          enabled={false}
+          showScrollToTop={false}
+          contentContainerStyle={{ paddingBottom: footerClearance }}
+        >
+          <LocationInput
+            inModal
+            showAddressFields
+            initialLocation={pendingLocation}
+            placeholder="Search your home city"
+            onLocationSelected={setPendingLocation}
+          />
+        </KeyboardAwareScrollView>
       </GestureHandlerRootView>
     </Modal>
   );
