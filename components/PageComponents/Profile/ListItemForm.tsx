@@ -34,6 +34,7 @@ import {
 import businessService from "@/http/business-api/business.service";
 import listService from "@/http/list-api/list.service";
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { isPickSaveDisabled } from "@/utils/pickFormState";
 import { useToastStore } from "@/stores/useToastStore";
 import { useCategories } from "@/hooks/useProfileList";
 import {
@@ -166,6 +167,7 @@ export function ListItemForm({
   const [newItemPhotos, setNewItemPhotos] = useState<UploadedImageFile[]>([]);
   const [newVideo, setNewVideo] = useState<PreparedPickVideo | null>(null);
   const [videoRemoved, setVideoRemoved] = useState(false);
+  const [isVideoPreparing, setIsVideoPreparing] = useState(false);
   const [location, setLocation] = useState<Location | null>(initialData?.location ?? null);
   const [localExistingImages, setLocalExistingImages] = useState<{ id: string; url: string }[]>(
     () =>
@@ -476,7 +478,7 @@ export function ListItemForm({
   const branchSelectionMissing = requiresBranchSelection && !selectedBranchId;
 
   const handleSubmit = async () => {
-    if (submittingRef.current || loading) return;
+    if (submittingRef.current || loading || isVideoPreparing) return;
     if (!nameInput.trim()) {
       showToast({ type: "error", message: t("profile.picks.businessRequired") });
       return;
@@ -537,13 +539,14 @@ export function ListItemForm({
           label={isEditing ? t("common.save") : t("profile.picks.savePick")}
           onPress={() => void handleSubmit()}
           variant="dark"
-          disabled={
-            !nameInput.trim() ||
-            selectedCategoryIds.length === 0 ||
-            branchSelectionMissing ||
-            loading ||
-            isSubmitting
-          }
+          disabled={isPickSaveDisabled({
+            name: nameInput,
+            categoryCount: selectedCategoryIds.length,
+            branchSelectionMissing,
+            loading,
+            isSubmitting,
+            isVideoPreparing,
+          })}
           loading={loading || isSubmitting}
         />
       }
@@ -776,6 +779,7 @@ export function ListItemForm({
                 }
               }}
               disabled={isSubmitting || loading}
+              onPreparingChange={setIsVideoPreparing}
             />
           ) : null}
 

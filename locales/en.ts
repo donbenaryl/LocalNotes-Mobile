@@ -87,6 +87,7 @@ const en = {
     chooseFromLibrary: 'Choose from library',
     takePhoto: 'Take photo',
     count: '{{current}}/{{max}}',
+    previewPhoto: 'Preview photo',
   },
   validation: {
     emailRequired: 'Email is required',

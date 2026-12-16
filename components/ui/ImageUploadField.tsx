@@ -2,9 +2,12 @@ import { useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Camera, ImageIcon, X } from "lucide-react-native";
+import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/ui/Modal";
-import { resolveImageUrl } from "@/utils/httpHelpers";
+import { ImageFullScreen } from "@/components/ui/ImageFullScreen";
+import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
+import { buildImagePreviewUris } from "@/utils/imageUploadPreview";
 import { prepareImageForUpload } from "@/utils/prepareImageForUpload";
 import type { RNFile } from "@/http/types";
 
@@ -55,7 +58,10 @@ export function ImageUploadField({
   error,
 }: ImageUploadFieldProps) {
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
+  const sheetIconColor = colorScheme === "dark" ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
   const [showPicker, setShowPicker] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
   const totalCount = existingImages.length + newFiles.length;
   const remaining = maxFiles === undefined ? undefined : Math.max(maxFiles - totalCount, 0);
@@ -65,6 +71,15 @@ export function ImageUploadField({
     if (!label) return undefined;
     return buildLabel(label, required, t("common.optional"));
   }, [label, required, t]);
+
+  const previewUris = useMemo(
+    () =>
+      buildImagePreviewUris(
+        existingImages.map((img) => img.url),
+        newFiles.map((item) => item.uri),
+      ),
+    [existingImages, newFiles],
+  );
 
   async function pickImage(source: "library" | "camera") {
     setShowPicker(false);
@@ -119,12 +134,16 @@ export function ImageUploadField({
       ) : null}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="flex-row gap-2 mt-2">
-        {existingImages.map((img) => (
+        {existingImages.map((img, index) => (
           <View key={img.id} className="relative">
-            <Image
-              source={{ uri: resolveImageUrl(img.url) ?? img.url }}
-              className="w-20 h-20 rounded-xl"
-            />
+            <Pressable
+              onPress={() => setPreviewIndex(index)}
+              accessibilityRole="button"
+              accessibilityLabel={t("imageUpload.previewPhoto")}
+              className="cursor-pointer"
+            >
+              <Image source={{ uri: previewUris[index] }} className="w-20 h-20 rounded-xl" />
+            </Pressable>
             {onRemoveExisting ? (
               <Pressable
                 onPress={() => onRemoveExisting(img.id)}
@@ -137,7 +156,17 @@ export function ImageUploadField({
         ))}
         {newFiles.map((item, index) => (
           <View key={item.uri} className="relative">
-            <Image source={{ uri: item.uri }} className="w-20 h-20 rounded-xl" />
+            <Pressable
+              onPress={() => setPreviewIndex(existingImages.length + index)}
+              accessibilityRole="button"
+              accessibilityLabel={t("imageUpload.previewPhoto")}
+              className="cursor-pointer"
+            >
+              <Image
+                source={{ uri: previewUris[existingImages.length + index] }}
+                className="w-20 h-20 rounded-xl"
+              />
+            </Pressable>
             <Pressable
               onPress={() => onRemoveNewAt(index)}
               className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-ink items-center justify-center cursor-pointer"
@@ -174,7 +203,7 @@ export function ImageUploadField({
             onPress={() => void pickImage("library")}
             className="flex-row items-center gap-3 rounded-xl bg-gray-50 dark:bg-dk-card px-4 py-3 cursor-pointer"
           >
-            <ImageIcon size={20} color="#1A1714" />
+            <ImageIcon size={20} color={sheetIconColor} />
             <Text className="font-geist text-sm text-ink dark:text-dk-text">
               {t("imageUpload.chooseFromLibrary")}
             </Text>
@@ -183,13 +212,22 @@ export function ImageUploadField({
             onPress={() => void pickImage("camera")}
             className="flex-row items-center gap-3 rounded-xl bg-gray-50 dark:bg-dk-card px-4 py-3 cursor-pointer"
           >
-            <Camera size={20} color="#1A1714" />
+            <Camera size={20} color={sheetIconColor} />
             <Text className="font-geist text-sm text-ink dark:text-dk-text">
               {t("imageUpload.takePhoto")}
             </Text>
           </Pressable>
         </View>
       </Modal>
+
+      {previewUris.length > 0 ? (
+        <ImageFullScreen
+          uris={previewUris}
+          initialIndex={previewIndex ?? 0}
+          visible={previewIndex !== null}
+          onClose={() => setPreviewIndex(null)}
+        />
+      ) : null}
     </View>
   );
 }

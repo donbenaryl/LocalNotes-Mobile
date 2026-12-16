@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Play, Video as VideoIcon, X } from "lucide-react-native";
@@ -20,6 +20,8 @@ interface PickVideoFieldProps {
   /** Removes the new clip, or marks the existing one for deletion on save. */
   onRemove: () => void;
   disabled?: boolean;
+  /** Reports whether a picked clip is still being compressed / prepared. */
+  onPreparingChange?: (preparing: boolean) => void;
 }
 
 export function PickVideoField({
@@ -28,6 +30,7 @@ export function PickVideoField({
   onPrepared,
   onRemove,
   disabled = false,
+  onPreparingChange,
 }: PickVideoFieldProps) {
   const { t } = useTranslation();
   const [progress, setProgress] = useState<number | null>(null);
@@ -35,6 +38,14 @@ export function PickVideoField({
   const [reviewVisible, setReviewVisible] = useState(false);
 
   const isPreparing = progress !== null;
+
+  useEffect(() => {
+    onPreparingChange?.(isPreparing);
+  }, [isPreparing, onPreparingChange]);
+
+  useEffect(() => {
+    return () => onPreparingChange?.(false);
+  }, [onPreparingChange]);
   const thumbnailUri = newVideo
     ? newVideo.thumbFile.uri
     : existingVideo
