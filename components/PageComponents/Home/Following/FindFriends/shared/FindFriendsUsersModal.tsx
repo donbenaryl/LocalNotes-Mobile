@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Platform, Text, View } from "react-native";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { AppRefreshControl } from "@/components/ui/AppRefreshControl";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { Modal } from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
@@ -27,6 +28,9 @@ interface FindFriendsUsersModalProps<T extends UnifiedSearchPersonDAO> {
   renderSubtitle?: (user: T) => { text: string; icon?: ReactNode } | undefined;
   /** Extra query keys to refresh after "Follow All" (followers/following are always refreshed). */
   invalidateKeys?: QueryKey[];
+  /** Enables pull-to-refresh on the list when provided. */
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 export function FindFriendsUsersModal<T extends UnifiedSearchPersonDAO>({
@@ -41,6 +45,8 @@ export function FindFriendsUsersModal<T extends UnifiedSearchPersonDAO>({
   headerContent,
   renderSubtitle,
   invalidateKeys = [],
+  onRefresh,
+  isRefreshing = false,
 }: FindFriendsUsersModalProps<T>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -138,6 +144,12 @@ export function FindFriendsUsersModal<T extends UnifiedSearchPersonDAO>({
           ) : undefined
         }
         ListEmptyComponent={renderStatus}
+        // RefreshControl blanks flex FlatLists on Android.
+        refreshControl={
+          onRefresh && Platform.OS !== "android" ? (
+            <AppRefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
+          ) : undefined
+        }
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       />

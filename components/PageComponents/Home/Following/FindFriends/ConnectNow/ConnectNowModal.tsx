@@ -9,7 +9,8 @@ interface ConnectNowModalProps {
 
 export function ConnectNowModal({ visible, onClose }: ConnectNowModalProps) {
   const { t } = useTranslation();
-  const { users, isLoading, error, locationError } = useNearbyUsers();
+  const { users, isLoading, isRefetching, error, locationError, refetch } =
+    useNearbyUsers();
 
   const statusMessage = locationError
     ? t("home.following.findFriends.connectNowModal.locationError")
@@ -31,6 +32,10 @@ export function ConnectNowModal({ visible, onClose }: ConnectNowModalProps) {
       isLoading={isLoading}
       statusMessage={statusMessage}
       invalidateKeys={[["nearbyUsers"]]}
+      onRefresh={() => {
+        void refetch();
+      }}
+      isRefreshing={isRefetching}
     />
   );
 }

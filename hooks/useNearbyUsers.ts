@@ -47,6 +47,7 @@ export function useNearbyUsers() {
     isLoading: locationLoading || query.isLoading,
     error: query.error,
     locationError,
+    isRefetching: query.isRefetching,
     refetch: query.refetch,
   };
 }
