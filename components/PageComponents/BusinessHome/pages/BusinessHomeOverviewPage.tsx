@@ -15,7 +15,6 @@ import {
   FooterNoteSection,
   MonthlyReportSection,
 } from '../sections/MonthlyReportSection';
-import { useOpenCreateOfferOnWeb } from '@/hooks/useOpenCreateOfferOnWeb';
 import { useBusinessWeeklyBrief } from '@/hooks/useBusinessWeeklyBrief';
 import { useBusinessStore } from '@/stores/useBusinessStore';
 import type { BusinessHomeDiscovery } from '@/hooks/useBusinessHomeData';
@@ -66,7 +65,6 @@ export function BusinessHomeOverviewPage({
   leadingLocationName,
 }: BusinessHomeOverviewPageProps) {
   const { t } = useTranslation();
-  const openCreateOfferOnWeb = useOpenCreateOfferOnWeb();
   const businessId = useBusinessStore((s) => s.businessId);
   const briefQuery = useBusinessWeeklyBrief({
     businessId: businessId ?? '',
@@ -112,7 +110,12 @@ export function BusinessHomeOverviewPage({
     >
       {activeTab === 'overview' ? (
         <View className="pt-2">
-          <BusinessHomeTopline {...topline} />
+          <BusinessHomeTopline
+            {...topline}
+            businessId={businessId}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+          />
           <BusinessInsightsSections
             isPaidMember={isPaidMember}
             dateFrom={dateFrom}

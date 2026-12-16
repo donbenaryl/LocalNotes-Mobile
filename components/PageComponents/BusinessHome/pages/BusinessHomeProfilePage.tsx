@@ -26,6 +26,7 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { SectionHeading } from '../ui/SectionHeading';
 import { ThankYouContent } from '@/components/PageComponents/ThankYou/ThankYouContent';
 import { useOpenCreateOfferOnWeb } from '@/hooks/useOpenCreateOfferOnWeb';
+import { useBusinessStore } from '@/stores/useBusinessStore';
 import { useOpenBusinessInsightsOnWeb } from '@/hooks/useOpenBusinessInsightsOnWeb';
 import type { InsightsMembershipStatus } from '@/http/business-api/types';
 import { resolveImageUrl } from '@/utils/httpHelpers';
@@ -87,6 +88,7 @@ export function BusinessHomeProfilePage({
   onOpenCustomers,
 }: BusinessHomeProfilePageProps) {
   const { t } = useTranslation();
+  const businessId = useBusinessStore((s) => s.businessId);
   const { colorScheme } = useColorScheme();
   const openCreateOfferOnWeb = useOpenCreateOfferOnWeb();
   const openInsightsOnWeb = useOpenBusinessInsightsOnWeb();
@@ -252,7 +254,12 @@ export function BusinessHomeProfilePage({
                   />
                 </View>
               </View>
-              <BusinessHomeTopline {...topline} />
+              <BusinessHomeTopline
+                {...topline}
+                businessId={businessId}
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+              />
               <BusinessInsightsSections
                 isPaidMember={isPaidMember}
                 dateFrom={dateFrom}

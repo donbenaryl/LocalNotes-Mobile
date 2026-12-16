@@ -190,19 +190,6 @@ export type BusinessPersonalityColorStatItemDAO = {
   percentage: number;
 };
 
-export type BusinessListStatItemDAO = {
-  id: string;
-  name: string;
-  status: string;
-  privacy: string;
-  created_at: string;
-  followers_count: number;
-  profile_image_url: string | null;
-  first_name: string;
-  last_name: string;
-  user_name: string;
-};
-
 export type BusinessUniqueUsersReachedStatsDAO = {
   unique_users_reached: number;
 };
@@ -504,6 +491,10 @@ export type OwnedBusinessDAO = {
 export type StatsDateRangeParams = {
   date_from?: string;
   date_to?: string;
+};
+
+export type BusinessStatsPageParams = StatsDateRangeParams & {
+  page?: number;
 };
 
 export type ClaimStatus = "Pending" | "Approved" | "Rejected";

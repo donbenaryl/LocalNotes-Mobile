@@ -1,11 +1,10 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { type ViewInstance, Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import {
   ChevronDown,
   Edit,
   Flag,
-  Pin,
   Trash2,
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -57,6 +56,8 @@ interface ListCardDetailedProps {
   onExpand?: () => void;
   onCollapse?: () => void;
   viewOrigin?: ViewOrigin;
+  /** When set, replaces the default list-detail open (for example to dismiss a parent sheet first). */
+  onOpen?: () => void;
 }
 
 function stripHtml(html: string): string {
@@ -183,6 +184,7 @@ function ListCardDetailedImpl({
   onExpand,
   onCollapse,
   viewOrigin: viewOriginProp,
+  onOpen,
 }: ListCardDetailedProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -197,7 +199,6 @@ function ListCardDetailedImpl({
   const locationLabel = formatListLocation(list.location);
   const cityLabel = list.location?.city ?? locationLabel;
   const heroImageUrl = getHeroImageUrl(list);
-  const allItems = list.items ?? [];
   const showNewBadge = isCreatedWithinHours(list.created_at, 24);
   const accentColor = getDominantPersonalityColor(
     list.account.personality_color,
@@ -205,20 +206,17 @@ function ListCardDetailedImpl({
   // Server-computed; clients pick personality vs overall via MATCH_SCORE_MODE.
   const personalityMatch = getListMatchPercent(list);
 
-  const [isPinned, setIsPinned] = useState(list.is_pinned);
   const [isFollowed, setIsFollowed] = useState(list.account_is_followed);
-  const [isPinning, setIsPinning] = useState(false);
+  const [followedListId, setFollowedListId] = useState(list.id);
+  const [followedSource, setFollowedSource] = useState(list.account_is_followed);
+  if (list.id !== followedListId || list.account_is_followed !== followedSource) {
+    setFollowedListId(list.id);
+    setFollowedSource(list.account_is_followed);
+    setIsFollowed(list.account_is_followed);
+  }
   const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const cardRef = useRef<ViewInstance>(null);
-
-  useEffect(() => {
-    setIsPinned(list.is_pinned);
-  }, [list.id, list.is_pinned]);
-
-  useEffect(() => {
-    setIsFollowed(list.account_is_followed);
-  }, [list.id, list.account_is_followed]);
 
   const handleEdit = useCallback(() => {
     useListFormStore.getState().clearEditHydration();
@@ -236,28 +234,6 @@ function ListCardDetailedImpl({
       setIsDeleting(false);
     }
   }, [list.id, onDeleted]);
-
-  const handlePin = useCallback(async () => {
-    if (isPinning) return;
-    setIsPinning(true);
-    const previousPinned = isPinned;
-    const nextPinned = !previousPinned;
-
-    setIsPinned(nextPinned);
-
-    try {
-      if (previousPinned) {
-        await listService.unpinLists(list.id);
-      } else {
-        await listService.pinLists(list.id);
-      }
-    } catch (error) {
-      console.error("Failed to toggle pin:", error);
-      setIsPinned(previousPinned);
-    } finally {
-      setIsPinning(false);
-    }
-  }, [isPinning, isPinned, list.id]);
 
   const handleFollowToggle = useCallback(async () => {
     if (isFollowLoading || isOwnList) return;
@@ -292,8 +268,12 @@ function ListCardDetailedImpl({
   );
 
   const handleOpenDetail = useCallback(() => {
+    if (onOpen) {
+      onOpen();
+      return;
+    }
     useListDetailModalStore.getState().open(list.id, viewOrigin, list);
-  }, [list, viewOrigin]);
+  }, [list, onOpen, viewOrigin]);
 
   const handleReport = useCallback(() => {
     overlays.openReport({
@@ -323,14 +303,6 @@ function ListCardDetailedImpl({
           icon: Edit,
           onPress: handleEdit,
         },
-        // {
-        //   kind: "action",
-        //   key: "pin",
-        //   label: t("profile.lists.pin"),
-        //   icon: Pin,
-        //   variant: isPinned ? "brand" : "default",
-        //   onPress: handlePin,
-        // },
         // {
         //   kind: "action",
         //   key: "like",
@@ -385,15 +357,7 @@ function ListCardDetailedImpl({
         onPress: handleReport,
       },
     ];
-  }, [
-    t,
-    isPinned,
-    isOwnList,
-    handleEdit,
-    handlePin,
-    handleDeletePress,
-    handleReport,
-  ]);
+  }, [t, isOwnList, handleEdit, handleDeletePress, handleReport]);
 
   const isDark = theme === "dark";
   const iconDim = isDark ? "#8F877C" : "#9EA4AF";

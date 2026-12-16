@@ -1,9 +1,9 @@
 import { AppHttpService } from "..";
 import type { RNFile, ViewTrackingDTO } from "../types";
+import type { ListItemDAO } from "../list-api/types";
 import type {
     BusinessItemDAO,
     BusinessMediaDAO,
-    BusinessDAO,
     searchBusinessDTO,
     UpdateBusinessDTO,
     AddBranchDTO,
@@ -13,7 +13,6 @@ import type {
     BusinessMentionWeekdaysDAO,
     BusinessMentionWeekdaysParams,
     BusinessCategoryStatItemDAO,
-    BusinessListStatItemDAO,
     BusinessPersonalityColorStatItemDAO,
     BusinessUniqueUsersReachedStatsDAO,
     BusinessTotalListSavesStatsDAO,
@@ -32,6 +31,7 @@ import type {
     BusinessBriefActionDAO,
     BusinessBriefActionsListDAO,
     StatsDateRangeParams,
+    BusinessStatsPageParams,
     BusinessClaimDAO,
     ClaimableBusinessDAO,
     ClaimablePickDAO,
@@ -60,6 +60,7 @@ import type {
     RenameCopilotThreadDTO,
 } from "./types";
 import type { NoteDAO } from "../notes-api/types";
+import type { UnifiedSearchPersonDAO } from "../search-api/type";
 
 class BusinessService extends AppHttpService{
     constructor(){
@@ -288,10 +289,31 @@ class BusinessService extends AppHttpService{
             query: params,
         });
     }
-    async getListsStats(businessId: string, params?: StatsDateRangeParams) {
-        return await this.SendRequest<BusinessListStatItemDAO[], Record<string, unknown>, StatsDateRangeParams>({
+    async getListsStats(businessId: string, params?: BusinessStatsPageParams) {
+        return await this.SendRequest<ListItemDAO[], Record<string, unknown>, BusinessStatsPageParams>({
             method: "get",
             path: `/${businessId}/stats/lists`,
+            query: params,
+        });
+    }
+    async getViewersStats(businessId: string, params?: BusinessStatsPageParams) {
+        return await this.SendRequest<UnifiedSearchPersonDAO[], Record<string, unknown>, BusinessStatsPageParams>({
+            method: "get",
+            path: `/${businessId}/stats/viewers`,
+            query: params,
+        });
+    }
+    async getSaversStats(businessId: string, params?: BusinessStatsPageParams) {
+        return await this.SendRequest<UnifiedSearchPersonDAO[], Record<string, unknown>, BusinessStatsPageParams>({
+            method: "get",
+            path: `/${businessId}/stats/savers`,
+            query: params,
+        });
+    }
+    async getRedeemersStats(businessId: string, params?: BusinessStatsPageParams) {
+        return await this.SendRequest<UnifiedSearchPersonDAO[], Record<string, unknown>, BusinessStatsPageParams>({
+            method: "get",
+            path: `/${businessId}/stats/redeemers`,
             query: params,
         });
     }
