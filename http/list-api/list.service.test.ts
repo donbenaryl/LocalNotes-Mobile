@@ -1,6 +1,20 @@
 import listService from "./list.service";
 
 const mockSendRequest = jest.fn();
+const mockUpload = jest.fn();
+
+jest.mock("expo-file-system", () => ({
+  UploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },
+  File: class {
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+    upload(url: string, options: unknown) {
+      return mockUpload(url, options, this.uri);
+    }
+  },
+}));
 
 jest.mock("..", () => ({
   AppHttpService: class {
@@ -43,17 +57,15 @@ class FakeFormData {
   }
 }
 
-const fetchMock = jest.fn();
 const calls: string[] = [];
 
 beforeEach(() => {
   jest.resetAllMocks();
   calls.length = 0;
   (globalThis as { FormData: unknown }).FormData = FakeFormData;
-  (globalThis as { fetch: unknown }).fetch = fetchMock;
-  fetchMock.mockImplementation(async (url: string) => {
+  mockUpload.mockImplementation(async (url: string) => {
     calls.push(`s3:${url}`);
-    return { ok: true, status: 204 };
+    return { status: 204, body: "", headers: {} };
   });
   mockSendRequest.mockImplementation(async (params: { path: string }) => {
     calls.push(`api:${params.path}`);
@@ -86,14 +98,19 @@ describe("pick video service", () => {
   });
 
   it("does not call confirm when the S3 upload fails", async () => {
-    fetchMock.mockResolvedValue({ ok: false, status: 403 });
+    mockUpload.mockResolvedValue({
+      status: 403,
+      body: "<Error><Code>AccessDenied</Code></Error>",
+      headers: {},
+    });
     const { error } = await listService.uploadPickVideo(ITEM, prepared);
     expect(error?.statusCode).toBe(403);
+    expect(error?.message).toBe("Video upload failed (AccessDenied)");
     expect(calls.some((c) => c.endsWith("/confirm"))).toBe(false);
   });
 
   it("does not call confirm when the S3 request throws", async () => {
-    fetchMock.mockRejectedValue(new Error("network"));
+    mockUpload.mockRejectedValue(new Error("network"));
     const { error } = await listService.uploadPickVideo(ITEM, prepared);
     expect(error).not.toBeNull();
     expect(calls.some((c) => c.endsWith("/confirm"))).toBe(false);
@@ -106,7 +123,7 @@ describe("pick video service", () => {
     });
     const { error } = await listService.uploadPickVideo(ITEM, prepared);
     expect(error?.message).toBe("This pick already has a video");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockUpload).not.toHaveBeenCalled();
   });
 
   it("surfaces the server message when confirm fails", async () => {
@@ -127,7 +144,7 @@ describe("pick video service", () => {
     };
     const { error } = await listService.uploadToPresignedPost(form, prepared.videoFile);
     expect(error).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockUpload).not.toHaveBeenCalled();
     const params = mockSendRequest.mock.calls[0][0] as { path: string; body: FakeFormData };
     expect(params.path).toBe("/video/local-upload");
     expect(params.body.entries.map(([name]) => name)).toEqual([
@@ -163,7 +180,7 @@ describe("pick video service", () => {
     });
     const { error } = await listService.uploadPickVideo(ITEM, prepared);
     expect(error).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockUpload).not.toHaveBeenCalled();
     expect(calls).toEqual([
       `api:/items/${ITEM}/video/presign`,
       "api:/video/local-upload",
@@ -172,13 +189,23 @@ describe("pick video service", () => {
     ]);
   });
 
-  it("posts form fields first and the file last, without an Authorization header", async () => {
-    await listService.uploadToPresignedPost(presignResponse.data.data.video, prepared.videoFile);
-    const [, init] = fetchMock.mock.calls[0] as [string, { method: string; body: FakeFormData; headers?: unknown }];
-    expect(init.method).toBe("POST");
-    expect(init.headers).toBeUndefined();
-    const names = init.body.entries.map(([n]) => n);
-    expect(names).toEqual(["key", "Content-Type", "file"]);
+  it("uploads S3 forms as native multipart with the fields as parameters and no Authorization header", async () => {
+    const { error } = await listService.uploadToPresignedPost(
+      presignResponse.data.data.video,
+      prepared.videoFile,
+    );
+    expect(error).toBeNull();
+    expect(mockUpload).toHaveBeenCalledWith(
+      "https://s3/video",
+      {
+        httpMethod: "POST",
+        uploadType: 1,
+        fieldName: "file",
+        mimeType: "video/mp4",
+        parameters: { key: "k-v", "Content-Type": "video/mp4" },
+      },
+      "file:///v.mp4",
+    );
   });
 
   it("deletes via the video path", async () => {

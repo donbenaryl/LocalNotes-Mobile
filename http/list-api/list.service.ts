@@ -1,3 +1,4 @@
+import { File, UploadType } from "expo-file-system";
 import { AppHttpService } from "..";
 import type { RNFile, ViewTrackingDTO } from "../types";
 import type { AiWritingQuotaDAO, SuggestListDescriptionDAO, SuggestListDescriptionDTO, CreateListDTO, serchDTO, ListItemDAO, listDTO, Category, userListDTO, listedDTO, Comment, ListItemPublic, CreateListItemDTO, UpdateListItemDTO, Item, MatchHistogramDAO, PickVideo, PickVideoConfirmDTO, PickVideoPresignDAO, PickVideoPresignDTO, PresignedPostForm } from "./types";
@@ -285,8 +286,8 @@ async fetchListComments(listId: string, params?: { page?: number; parent_comment
     /**
      * POSTs a file to a presigned form. Fields go first and the file last.
      * Development forms (path ends with `/video/local-upload`) go through the app axios client,
-     * the same multipart path as pick photos. S3 forms use plain `fetch` so the Bearer token is
-     * never sent to S3. The host on a local form is ignored; the app's API base is used instead.
+     * the same multipart path as pick photos. S3 forms use a native multipart upload so the Bearer
+     * token is never sent to S3. The host on a local form is ignored; the app's API base is used instead.
      */
     async uploadToPresignedPost(form: PresignedPostForm, file: RNFile) {
       if (isLocalDiskUpload(form.url)) {
@@ -300,15 +301,28 @@ async fetchListComments(listId: string, params?: { page?: number; parent_comment
         return { error: null };
       }
       try {
-        const response = await fetch(form.url, {
-          method: "POST",
-          body: presignedFormBody(form, file),
+        // Native multipart upload (no Bearer token): presigned fields first, the file last, which
+        // is what the S3 POST policy requires.
+        const response = await new File(file.uri).upload(form.url, {
+          httpMethod: "POST",
+          uploadType: UploadType.MULTIPART,
+          fieldName: "file",
+          mimeType: file.type,
+          parameters: form.fields,
         });
-        if (!response.ok) {
-          return { error: { message: "Video upload failed", statusCode: response.status } };
+        if (response.status < 200 || response.status >= 300) {
+          const code = /<Code>([^<]+)<\/Code>/.exec(response.body)?.[1];
+          if (__DEV__) console.warn("Pick video S3 upload failed", response.status, response.body);
+          return {
+            error: {
+              message: code ? `Video upload failed (${code})` : "Video upload failed",
+              statusCode: response.status,
+            },
+          };
         }
         return { error: null };
-      } catch {
+      } catch (cause) {
+        if (__DEV__) console.warn("Pick video S3 upload threw", cause);
         return { error: { message: "Video upload failed", statusCode: 0 } };
       }
     }
