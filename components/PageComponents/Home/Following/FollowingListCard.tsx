@@ -1,10 +1,10 @@
 import { toast } from "@/components/ui/Toast";
 import { saveErrorMessage, unwrapResult } from "@/utils/saveToast";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { mapItemToListItemPublic } from "@/components/ui/ListCardDetailed";
 import { useListDetailModalStore } from "@/stores/useListDetailModalStore";
 import { overlays } from "@/stores/useOverlayStore";
@@ -15,6 +15,8 @@ import listService from "@/http/list-api/list.service";
 import type { Item, ListItemDAO } from "@/http/list-api/types";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { invalidateCollectionCaches } from "@/utils/collectionQueryKeys";
+import { showSavedToast } from "@/utils/savedToast";
 import { clampPercent, getListMatchPercent } from "@/utils/matchScore";
 import {
   formatCityRegion,
@@ -40,12 +42,16 @@ const HERO_GRADIENT_FILL = { position: "absolute", top: 0, left: 0, right: 0, bo
 
 function useListBookmark(listId: string, initialSaved: boolean) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [isSaved, setIsSaved] = useState(initialSaved);
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
+  const serverKey = `${listId}:${initialSaved}`;
+  const [prevServerKey, setPrevServerKey] = useState(serverKey);
+  if (prevServerKey !== serverKey) {
+    setPrevServerKey(serverKey);
     setIsSaved(initialSaved);
-  }, [listId, initialSaved]);
+  }
 
   const toggle = useCallback(async () => {
     if (isSaving) return;
@@ -54,14 +60,16 @@ function useListBookmark(listId: string, initialSaved: boolean) {
     setIsSaving(true);
     try {
       unwrapResult(await listService.saveUnsaveList(listId), t("saveToasts.listSaveError"));
-      toast.success(t(previous ? "saveToasts.listUnsaved" : "saveToasts.listSaved"));
+      if (previous) void invalidateCollectionCaches(queryClient);
+      if (previous) toast.success(t("saveToasts.listUnsaved"));
+      else showSavedToast({ type: "list", id: listId }, t);
     } catch (error) {
       setIsSaved(previous);
       toast.error(saveErrorMessage(error as Error, t("saveToasts.listSaveError")));
     } finally {
       setIsSaving(false);
     }
-  }, [isSaved, isSaving, listId, t]);
+  }, [isSaved, isSaving, listId, queryClient, t]);
 
   return { isSaved, isSaving, toggle };
 }

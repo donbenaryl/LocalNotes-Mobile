@@ -1,0 +1,93 @@
+import { useState } from "react";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Modal } from "@/components/ui/Modal";
+import { useCollectionMembership } from "@/hooks/useCollectionMembership";
+import { useCollectionMutations } from "@/hooks/useCollectionMutations";
+import { toast } from "@/components/ui/Toast";
+import type { PendingCollectionItem } from "@/stores/useSaveToCollectionStore";
+import type { CollectionMembershipDAO } from "@/http/collection-api/types";
+import { CollectionRow } from "./CollectionRow";
+import { CreateCollectionRow } from "./CreateCollectionRow";
+
+interface SaveToCollectionSheetProps {
+  /** The saved item to file; the sheet is visible while this is set. */
+  item: PendingCollectionItem | null;
+  onClose: () => void;
+  /** Opens the create-collection screen (wired in Phase 4). */
+  onCreateNew: () => void;
+  /** Fires after an item is added, so the caller can show "Saved to <name>". */
+  onAdded?: (collection: CollectionMembershipDAO) => void;
+}
+
+export function SaveToCollectionSheet({
+  item,
+  onClose,
+  onCreateNew,
+  onAdded,
+}: SaveToCollectionSheetProps) {
+  const { t } = useTranslation();
+  const [addingId, setAddingId] = useState<string | null>(null);
+  const { collections, isPending, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useCollectionMembership(item?.type, item?.id, Boolean(item));
+  const { addItem } = useCollectionMutations();
+
+  const handleAdd = async (collection: CollectionMembershipDAO) => {
+    if (!item || addingId) return;
+    setAddingId(collection.id);
+    try {
+      await addItem.mutateAsync({
+        collectionId: collection.id,
+        item_type: item.type,
+        item_id: item.id,
+      });
+      onAdded?.(collection);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("collections.errors.addItem"));
+    } finally {
+      setAddingId(null);
+    }
+  };
+
+  return (
+    <Modal
+      visible={Boolean(item)}
+      onClose={onClose}
+      position="bottom"
+      title={t("collections.sheet.title")}
+      sheetMaxHeightRatio={0.8}
+    >
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        onMomentumScrollEnd={() => {
+          if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+        }}
+      >
+        {isPending ? (
+          <View className="items-center py-6">
+            <ActivityIndicator />
+          </View>
+        ) : isError ? (
+          <Text className="py-4 text-center font-geist text-sm text-gray-500 dark:text-dk-muted">
+            {t("collections.errors.load")}
+          </Text>
+        ) : (
+          collections.map((collection) => (
+            <CollectionRow
+              key={collection.id}
+              collection={collection}
+              adding={addingId === collection.id}
+              onAdd={handleAdd}
+            />
+          ))
+        )}
+        {!isPending && !isError && collections.length === 0 ? (
+          <Text className="pb-2 font-geist text-sm text-gray-500 dark:text-dk-muted">
+            {t("collections.sheet.empty")}
+          </Text>
+        ) : null}
+        <CreateCollectionRow onPress={onCreateNew} />
+      </ScrollView>
+    </Modal>
+  );
+}

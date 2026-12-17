@@ -1,15 +1,17 @@
 import { toast } from "@/components/ui/Toast";
 import { saveErrorMessage } from "@/utils/saveToast";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { overlays } from "@/stores/useOverlayStore";
 import { NoImage } from "@/components/ui/NoImage";
 import { PersonalityMatchPill } from "@/components/ui/PersonalityMatchPill";
 import type { ActivityPickData } from "@/http/home-api/type";
 import listService from "@/http/list-api/list.service";
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { invalidateCollectionCaches } from "@/utils/collectionQueryKeys";
+import { showSavedToast } from "@/utils/savedToast";
 import { getEmbeddedMatchPercent } from "@/utils/matchScore";
 import { getDominantPersonalityColor } from "@/utils/personalityRing";
 import {
@@ -33,12 +35,16 @@ interface FollowingPickCardContentProps {
 
 function usePickFavorite(pickId: string, initialFavorite: boolean) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [isFavorite, setIsFavorite] = useState(initialFavorite);
   const [isToggling, setIsToggling] = useState(false);
 
-  useEffect(() => {
+  const serverKey = `${pickId}:${initialFavorite}`;
+  const [prevServerKey, setPrevServerKey] = useState(serverKey);
+  if (prevServerKey !== serverKey) {
+    setPrevServerKey(serverKey);
     setIsFavorite(initialFavorite);
-  }, [pickId, initialFavorite]);
+  }
 
   const toggle = useCallback(async () => {
     if (isToggling) return;
@@ -52,8 +58,10 @@ function usePickFavorite(pickId: string, initialFavorite: boolean) {
       toast.error(saveErrorMessage(error, t("profile.picks.favoriteError")));
       return;
     }
-    toast.success(t(next ? "saveToasts.pickFavorited" : "saveToasts.pickUnfavorited"));
-  }, [isFavorite, isToggling, pickId, t]);
+    if (!next) void invalidateCollectionCaches(queryClient);
+    if (next) showSavedToast({ type: "pick", id: pickId }, t);
+    else toast.success(t("saveToasts.pickUnfavorited"));
+  }, [isFavorite, isToggling, pickId, queryClient, t]);
 
   return { isFavorite, isToggling, toggle };
 }

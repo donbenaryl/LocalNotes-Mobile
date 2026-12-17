@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Info,
+  ChevronRight,
   X,
   XCircle,
 } from 'lucide-react-native';
@@ -22,6 +23,7 @@ import { getToastBottomOffset } from '../../utils/toastPosition';
 import {
   useToastStore,
   type ShowToastInput,
+  type ToastAction,
   type ToastData,
   type ToastType,
 } from '../../stores/useToastStore';
@@ -29,6 +31,7 @@ import {
 interface ToastOptions {
   title?: string;
   duration?: number;
+  action?: ToastAction;
 }
 
 interface VariantStyle {
@@ -69,10 +72,10 @@ interface ToastItemProps {
 }
 
 function ToastItem({ toast, onDismiss }: ToastItemProps) {
-  const translateY = useRef(new Animated.Value(HIDDEN_OFFSET)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
-  const panY = useRef(new Animated.Value(0)).current;
-  const panX = useRef(new Animated.Value(0)).current;
+  const [translateY] = useState(() => new Animated.Value(HIDDEN_OFFSET));
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [panY] = useState(() => new Animated.Value(0));
+  const [panX] = useState(() => new Animated.Value(0));
   const isDismissing = useRef(false);
   const reduceMotion = useRef(false);
 
@@ -115,6 +118,12 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const handleDismiss = useCallback(() => {
     runExit(() => onDismiss(toast.id));
   }, [onDismiss, runExit, toast.id]);
+
+  const handleAction = useCallback(() => {
+    const action = toast.action;
+    handleDismiss();
+    action?.onPress();
+  }, [handleDismiss, toast.action]);
 
   useEffect(() => {
     let mounted = true;
@@ -180,7 +189,8 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
             Math.abs(gesture.vx) > 0.5;
 
           if (shouldDismiss) {
-            handleDismiss();
+            // Already swiped away by hand, so skip the exit animation.
+            onDismiss(toast.id);
             return;
           }
 
@@ -200,7 +210,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
           ]).start();
         },
       }),
-    [handleDismiss, panX, panY],
+    [onDismiss, toast.id, panX, panY],
   );
 
   return (
@@ -248,17 +258,32 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
           ) : null}
         </View>
 
-        <Pressable
-          onPress={handleDismiss}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss notification"
-          className="cursor-pointer"
-        >
-          <View className="h-7 w-7 items-center justify-center rounded-full bg-gray-100 dark:bg-dk-elevated">
-            <X size={14} color="#6B7280" strokeWidth={2.5} />
-          </View>
-        </Pressable>
+        {toast.action ? (
+          <Pressable
+            onPress={handleAction}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={toast.action.accessibilityLabel ?? toast.action.label}
+            className="cursor-pointer flex-row items-center gap-0.5 self-center"
+          >
+            <Text className="font-geist-semibold text-sm text-brand dark:text-dk-text">
+              {toast.action.label}
+            </Text>
+            <ChevronRight size={16} color="#6B7280" strokeWidth={2.5} />
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={handleDismiss}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss notification"
+            className="cursor-pointer"
+          >
+            <View className="h-7 w-7 items-center justify-center rounded-full bg-gray-100 dark:bg-dk-elevated">
+              <X size={14} color="#6B7280" strokeWidth={2.5} />
+            </View>
+          </Pressable>
+        )}
       </View>
     </Animated.View>
   );
@@ -311,6 +336,7 @@ function showToast(type: ToastType, message: string, options?: ToastOptions) {
     message,
     title: options?.title,
     duration: options?.duration,
+    action: options?.action,
   });
 }
 

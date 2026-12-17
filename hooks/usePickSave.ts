@@ -6,6 +6,8 @@ import type { ListItemPublic } from "@/http/list-api/types";
 import { useToastStore } from "@/stores/useToastStore";
 import { saveErrorMessage } from "@/utils/saveToast";
 import { nextSaveState, patchPickCaches } from "@/utils/pickCachePatch";
+import { invalidateCollectionCaches } from "@/utils/collectionQueryKeys";
+import { showSavedToast } from "@/utils/savedToast";
 
 export function usePickSave(data: Pick<ListItemPublic, "id" | "is_favorite" | "saves">) {
   const { t } = useTranslation();
@@ -43,10 +45,13 @@ export function usePickSave(data: Pick<ListItemPublic, "id" | "is_favorite" | "s
         message: saveErrorMessage(error, t("profile.picks.favoriteError")),
       });
     } else {
-      showToast({
-        type: "success",
-        message: t(next.isSaved ? "saveToasts.pickFavorited" : "saveToasts.pickUnfavorited"),
-      });
+      // Unsaving cascades server-side: refresh collection counts/covers/membership.
+      if (!next.isSaved) void invalidateCollectionCaches(queryClient);
+      if (next.isSaved) {
+        showSavedToast({ type: "pick", id: data.id }, t);
+      } else {
+        showToast({ type: "success", message: t("saveToasts.pickUnfavorited") });
+      }
     }
     setIsSaving(false);
   }, [data.id, isSaved, isSaving, queryClient, saves, showToast, t]);

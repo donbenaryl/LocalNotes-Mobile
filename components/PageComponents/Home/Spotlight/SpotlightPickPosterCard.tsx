@@ -1,6 +1,7 @@
 import { toast } from "@/components/ui/Toast";
 import { saveErrorMessage, unwrapResult } from "@/utils/saveToast";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bookmark } from "lucide-react-native";
@@ -14,6 +15,8 @@ import listService from "@/http/list-api/list.service";
 import spotlightService from "@/http/spotlight-api/spotlight.service";
 import { BRAND } from "@/constants/colors";
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { invalidateCollectionCaches } from "@/utils/collectionQueryKeys";
+import { showSavedToast } from "@/utils/savedToast";
 import { getEmbeddedMatchPercent } from "@/utils/matchScore";
 import { resolveUserLabels } from "@/utils/userDisplayName";
 import type { ListItemPublic } from "@/http/list-api/types";
@@ -56,6 +59,7 @@ function mapSpotlightPickToListItemPublic(
 
 export function SpotlightPickPosterCard({ pick }: SpotlightPickPosterCardProps) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const curatorLabel = resolveUserLabels({
     username: pick.curator_username,
     name: pick.curator_name,
@@ -84,7 +88,9 @@ export function SpotlightPickPosterCard({ pick }: SpotlightPickPosterCardProps) 
       if (nextSaved && pick.spotlight_item_id) {
         void spotlightService.logSaveEvent(pick.spotlight_item_id);
       }
-      toast.success(t(nextSaved ? "saveToasts.pickFavorited" : "saveToasts.pickUnfavorited"));
+      if (!nextSaved) void invalidateCollectionCaches(queryClient);
+      if (nextSaved) showSavedToast({ type: "pick", id: pick.id }, t);
+      else toast.success(t("saveToasts.pickUnfavorited"));
     } catch (error) {
       setIsSaved(previousSaved);
       toast.error(saveErrorMessage(error as Error, t("profile.picks.favoriteError")));

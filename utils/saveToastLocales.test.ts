@@ -15,3 +15,11 @@ describe('saveToasts locale keys', () => {
     }
   });
 });
+
+describe('collections error locale keys', () => {
+  it('defines every fallback used by collection mutations', () => {
+    for (const value of Object.values(en.collections.errors)) {
+      expect(value.length).toBeGreaterThan(0);
+    }
+  });
+});

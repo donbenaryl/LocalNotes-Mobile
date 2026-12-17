@@ -2,12 +2,22 @@ import { create } from 'zustand';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warn';
 
+export interface ToastAction {
+  label: string;
+  onPress: () => void;
+  accessibilityLabel?: string;
+}
+
+/** Default lifetime when a toast carries an action (the user needs time to tap it). */
+export const ACTION_TOAST_DURATION = 5000;
+
 export interface ToastData {
   id: string;
   type: ToastType;
   title?: string;
   message: string;
   duration: number;
+  action?: ToastAction;
 }
 
 export interface ShowToastInput {
@@ -15,6 +25,7 @@ export interface ShowToastInput {
   message: string;
   title?: string;
   duration?: number;
+  action?: ToastAction;
 }
 
 interface ToastStore {
@@ -42,11 +53,20 @@ export const useToastStore = create<ToastStore>((set) => ({
 
   show: (input) => {
     const id = generateId();
-    const duration = input.duration ?? DEFAULT_DURATION[input.type];
+    const duration =
+      input.duration ??
+      (input.action ? ACTION_TOAST_DURATION : DEFAULT_DURATION[input.type]);
 
     set((state) => {
       const next: ToastData[] = [
-        { id, type: input.type, title: input.title, message: input.message, duration },
+        {
+          id,
+          type: input.type,
+          title: input.title,
+          message: input.message,
+          duration,
+          action: input.action,
+        },
         ...state.toasts,
       ];
 

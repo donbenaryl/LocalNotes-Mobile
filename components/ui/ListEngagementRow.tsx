@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useState } from "react";
 import type { RefObject } from "react";
 import { type ViewInstance, Pressable, Text, View } from "react-native";
 import { Bookmark, Heart, MessageCircle, Send } from "lucide-react-native";
@@ -17,6 +17,8 @@ import { toast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
 import { saveErrorMessage, unwrapResult } from "@/utils/saveToast";
 import { resolveImageUrl } from "@/utils/httpHelpers";
+import { invalidateCollectionCaches } from "@/utils/collectionQueryKeys";
+import { showSavedToast } from "@/utils/savedToast";
 import { resolveUserLabels } from "@/utils/userDisplayName";
 
 function getListShareImageUrl(list: ListItemDAO): string | null {
@@ -61,16 +63,16 @@ function ListEngagementRowImpl({
   const [isSaving, setIsSaving] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
 
-  useEffect(() => {
+  const serverKey = `${list.id}:${list.is_saved}:${list.is_liked}:${list.saves ?? 0}:${list.likes ?? 0}:${list.comments ?? 0}`;
+  const [prevServerKey, setPrevServerKey] = useState(serverKey);
+  if (prevServerKey !== serverKey) {
+    setPrevServerKey(serverKey);
     setIsSaved(list.is_saved);
     setIsLiked(list.is_liked);
     setSaves(list.saves ?? 0);
     setLikes(list.likes ?? 0);
-  }, [list.id, list.is_saved, list.is_liked, list.saves, list.likes]);
-
-  useEffect(() => {
     setCommentsCount(list.comments ?? 0);
-  }, [list.id, list.comments]);
+  }
 
   const patchListDetailCache = useCallback(
     (patch: Partial<ListItemDAO>) => {
@@ -99,7 +101,9 @@ function ListEngagementRowImpl({
 
     try {
       unwrapResult(await listService.saveUnsaveList(list.id), t("saveToasts.listSaveError"));
-      toast.success(t(nextSaved ? "saveToasts.listSaved" : "saveToasts.listUnsaved"));
+      if (!nextSaved) void invalidateCollectionCaches(queryClient);
+      if (nextSaved) showSavedToast({ type: "list", id: list.id }, t);
+      else toast.success(t("saveToasts.listUnsaved"));
     } catch (error) {
       toast.error(saveErrorMessage(error as Error, t("saveToasts.listSaveError")));
       setIsSaved(previousSaved);
@@ -118,6 +122,7 @@ function ListEngagementRowImpl({
     saves,
     list.id,
     patchListDetailCache,
+    queryClient,
     t,
   ]);
 

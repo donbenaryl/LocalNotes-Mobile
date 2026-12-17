@@ -5,6 +5,8 @@ import businessService from "@/http/business-api/business.service";
 import { useToastStore } from "@/stores/useToastStore";
 import { saveErrorMessage } from "@/utils/saveToast";
 import { nextBusinessSaveState, patchBusinessSaveCaches } from "@/utils/businessCachePatch";
+import { invalidateCollectionCaches } from "@/utils/collectionQueryKeys";
+import { showSavedToast } from "@/utils/savedToast";
 
 export function useBusinessSave(
   businessId: string,
@@ -55,10 +57,13 @@ export function useBusinessSave(
         message: saveErrorMessage(error, t("home.business.saveError")),
       });
     } else {
-      showToast({
-        type: "success",
-        message: t(next.isSaved ? "saveToasts.businessSaved" : "saveToasts.businessUnsaved"),
-      });
+      // Unsaving cascades server-side: refresh collection counts/covers/membership.
+      if (!next.isSaved) void invalidateCollectionCaches(queryClient);
+      if (next.isSaved) {
+        showSavedToast({ type: "business", id: businessId }, t);
+      } else {
+        showToast({ type: "success", message: t("saveToasts.businessUnsaved") });
+      }
     }
     void queryClient.invalidateQueries({ queryKey: ["saved-businesses"] });
     setIsSaving(false);

@@ -27,7 +27,7 @@ import { TextInput } from "@/components/ui/TextInput";
 import { LocationInput } from "@/components/ui/LocationInput";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { RadioButton } from "@/components/ui/RadioButton";
+import { PrivacyOptions } from "@/components/ui/PrivacyOptions";
 import { useCategories } from "@/hooks/useProfileList";
 import { useListCreate } from "@/hooks/useListCreate";
 import { useAiWritingQuota } from "@/hooks/useAiWritingQuota";
@@ -38,7 +38,6 @@ import { useListPickActions } from "@/hooks/useListPickActions";
 import { useListFormStore, type ListFormMode } from "@/stores/useListFormStore";
 import { useToastStore } from "@/stores/useToastStore";
 import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
-import { VISIBILITY_OPTIONS } from "@/constants/visibility";
 import type { ListPickDraft, ListFormCategory } from "@/types/listForm";
 import type { searchUserDAO } from "@/http/account-api/types";
 import type {
@@ -48,7 +47,6 @@ import type {
 import { ListFormPickRow } from "./ListFormPickRow";
 import { ListPickFormModal } from "./ListPickFormModal";
 import { LinkExistingPicksSection } from "./LinkExistingPicksSection";
-import { UserSearchInput } from "@/components/ui/UserSearchInput";
 
 const INTRO_MAX_LENGTH = 280;
 const LIST_FORM_FOOTER_OFFSET = 120;
@@ -373,17 +371,9 @@ export function ListForm({ step, listId }: ListFormProps) {
       }
     : undefined;
 
-  const handleAddUser = (user: searchUserDAO) => {
-    if (resolvedSelectedUserDetails.some((u) => u.id === user.id)) return;
-    const next = [...resolvedSelectedUserDetails, user];
-    setResolvedSelectedUserDetails(next);
-    setSpecificUsers(next.map((u) => u.id));
-  };
-
-  const handleRemoveUser = (userId: string) => {
-    const next = resolvedSelectedUserDetails.filter((u) => u.id !== userId);
-    setResolvedSelectedUserDetails(next);
-    setSpecificUsers(next.map((u) => u.id));
+  const handleSelectedUsersChange = (users: searchUserDAO[]) => {
+    setResolvedSelectedUserDetails(users);
+    setSpecificUsers(users.map((u) => u.id));
   };
 
   if (isEditing && isHydrating) {
@@ -453,48 +443,12 @@ export function ListForm({ step, listId }: ListFormProps) {
             </Text>
           </View>
 
-          <View className="gap-2">
-            {VISIBILITY_OPTIONS.map((option) => {
-              const isActive = shareOption === option.value;
-              return (
-                <Pressable
-                  key={option.value}
-                  onPress={() => {
-                    setShareOption(option.value);
-                    if (option.value !== "Specific People") {
-                      setSpecificUsers([]);
-                      setResolvedSelectedUserDetails([]);
-                    }
-                  }}
-                  className={`flex-row items-center gap-3 rounded-2xl border p-3 cursor-pointer ${
-                    isActive
-                      ? "border-brand bg-brand-tint/40"
-                      : "border-gray-200 dark:border-dk-border"
-                  }`}
-                >
-                  <View className="h-9 w-9 items-center justify-center rounded-full bg-card dark:bg-dk-card">
-                    <Text className="text-base">{option.emoji}</Text>
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    <Text className="font-geist-medium text-sm text-ink dark:text-dk-text">
-                      {t(option.labelKey)}
-                    </Text>
-                    <Text className="mt-0.5 font-geist text-xs text-gray-500 dark:text-dk-muted">
-                      {t(option.descriptionKey)}
-                    </Text>
-                    {option.value === "Specific People" && isActive ? (
-                      <UserSearchInput
-                        selectedUsers={resolvedSelectedUserDetails}
-                        onAddUser={handleAddUser}
-                        onRemoveUser={handleRemoveUser}
-                      />
-                    ) : null}
-                  </View>
-                  <RadioButton selected={isActive} />
-                </Pressable>
-              );
-            })}
-          </View>
+          <PrivacyOptions
+            value={shareOption}
+            onChange={setShareOption}
+            selectedUsers={resolvedSelectedUserDetails}
+            onSelectedUsersChange={handleSelectedUsersChange}
+          />
 
           <Text className="mb-2 mt-6 font-geist-medium text-sm text-ink dark:text-dk-text">
             {t("listForm.fields.permissions")}
