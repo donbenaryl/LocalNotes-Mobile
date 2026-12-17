@@ -2,6 +2,7 @@ import { ProfileListTabPanel } from "./ProfileListTabPanel";
 import { ProfilePicksTab } from "./ProfilePicksTab";
 import { ProfileAboutTab } from "./ProfileAboutTab";
 import { ProfileOffersTab } from "./ProfileOffersTab";
+import { ProfileCollectionsTab } from "./ProfileCollectionsTab";
 import { ProfileReviewsTab } from "./ProfileReviewsTab";
 import type { BusinessItemDAO } from "@/http/business-api/types";
 import type { BusinessAuthorship, ProfileTabCategory } from "@/hooks/useProfileList";
@@ -14,6 +15,7 @@ export type ProfileListTabType =
   | "contributed"
   | "shared-with-me"
   | "picks"
+  | "collections"
   | "reviews"
   | "about";
 
@@ -80,6 +82,10 @@ export function ProfileTabPanel({
         onBusinessAuthorshipChange={onBusinessAuthorshipChange}
       />
     );
+  }
+
+  if (tab === "collections") {
+    return <ProfileCollectionsTab userId={userId} />;
   }
 
   if (tab === "reviews") {

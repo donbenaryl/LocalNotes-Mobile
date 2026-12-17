@@ -27,6 +27,8 @@ import { WindowedList } from "@/components/ui/WindowedList";
 import { useHomeLists } from "@/hooks/useHomeLists";
 import { useHomePicks } from "@/hooks/useHomePicks";
 import { useHomeBusinesses } from "@/hooks/useHomeBusinesses";
+import { useDiscoverCollections } from "@/hooks/useDiscoverCollections";
+import { HomeCollectionsSection } from "@/components/PageComponents/Home/Home/HomeCollectionsSection";
 import type { BusinessItemDAO } from "@/http/business-api/types";
 import { resolveDefaultLocationMode } from "@/utils/defaultLocationMode";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
@@ -433,32 +435,60 @@ export function HomeTab() {
     enabled: contentType === "businesses",
   });
 
+  // Public collections only (backend); same location scoping as the other Discovery feeds.
+  const collectionFilters = useMemo(
+    () =>
+      histogramLocation
+        ? {
+            latitude: histogramLocation.latitude,
+            longitude: histogramLocation.longitude,
+            radius_km: histogramLocation.radiusKm,
+          }
+        : {},
+    [histogramLocation],
+  );
+  const {
+    collections: discoverCollections,
+    isPending: isCollectionsLoading,
+    isError: isCollectionsError,
+    isRefetching: isCollectionsRefetching,
+    refetch: refetchCollections,
+    fetchNextPage: fetchNextCollectionsPage,
+    hasNextPage: hasNextCollectionsPage,
+    isFetchingNextPage: isFetchingNextCollectionsPage,
+  } = useDiscoverCollections(collectionFilters, contentType === "collections");
+
   const byContentType = <T,>(values: Record<HomeContentType, T>): T =>
     values[contentType];
 
   const isLoading = byContentType({
     lists: isListsLoading,
     picks: isPicksLoading,
+    collections: isCollectionsLoading,
     businesses: isBusinessesLoading,
   });
   const isRefetching = byContentType({
     lists: isListsRefetching,
     picks: isPicksRefetching,
+    collections: isCollectionsRefetching,
     businesses: isBusinessesRefetching,
   });
   const error = byContentType({
     lists: listsError,
     picks: picksError,
+    collections: isCollectionsError ? t("home.error") : null,
     businesses: businessesError,
   });
   const refetch = byContentType<() => Promise<unknown>>({
     lists: refetchLists,
     picks: refetchPicks,
+    collections: refetchCollections,
     businesses: refetchBusinesses,
   });
   const showNearYouSection = byContentType({
     lists: showNearYouListsSection,
     picks: showNearYouPicksSection,
+    collections: false,
     businesses: false,
   });
   const matchingCount =
@@ -471,16 +501,19 @@ export function HomeTab() {
   const fetchNextPage = byContentType<() => Promise<unknown>>({
     lists: fetchNextListsPage,
     picks: fetchNextPicksPage,
+    collections: fetchNextCollectionsPage,
     businesses: fetchNextBusinessesPage,
   });
   const hasNextPage = byContentType({
     lists: hasNextListsPage,
     picks: hasNextPicksPage,
+    collections: hasNextCollectionsPage,
     businesses: hasNextBusinessesPage,
   });
   const isFetchingNextPage = byContentType({
     lists: isFetchingNextListsPage,
     picks: isFetchingNextPicksPage,
+    collections: isFetchingNextCollectionsPage,
     businesses: isFetchingNextBusinessesPage,
   });
 
@@ -600,6 +633,7 @@ export function HomeTab() {
       !showNearYouSection &&
       discoverPicks.length === 0 &&
       !pinnedPick,
+    collections: false, // HomeCollectionsSection renders its own empty state
     businesses: businesses.length === 0,
   });
 
@@ -674,6 +708,11 @@ export function HomeTab() {
 
               {isFetchingNextPage ? <SpinLoader className="py-6" /> : null}
             </>
+          ) : contentType === "collections" ? (
+            <HomeCollectionsSection
+              collections={discoverCollections}
+              isFetchingNextPage={isFetchingNextPage}
+            />
           ) : contentType === "businesses" ? (
             <>
               {sortedBusinesses.length > 0 ? (
@@ -756,11 +795,13 @@ export function HomeTab() {
               title={byContentType({
                 lists: t("home.emptyDiscover"),
                 picks: t("home.emptyPicksDiscover"),
+                collections: t("home.emptyCollections"),
                 businesses: t("home.emptyBusinesses"),
               })}
               description={byContentType({
                 lists: t("home.emptyDiscoverDescription"),
                 picks: t("home.emptyPicksDiscoverDescription"),
+                collections: t("home.emptyCollectionsDescription"),
                 businesses: t("home.emptyBusinessesDescription"),
               })}
               className="justify-center py-20"

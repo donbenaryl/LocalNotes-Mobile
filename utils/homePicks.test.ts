@@ -33,6 +33,10 @@ describe("getHomeSkeletonVariant", () => {
     expect(getHomeSkeletonVariant("picks")).toBe("picks");
   });
 
+  it("uses the grid skeleton for collections", () => {
+    expect(getHomeSkeletonVariant("collections")).toBe("picks");
+  });
+
   it("uses the list skeleton for lists and businesses", () => {
     expect(getHomeSkeletonVariant("lists")).toBe("lists");
     expect(getHomeSkeletonVariant("businesses")).toBe("lists");

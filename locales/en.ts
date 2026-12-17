@@ -714,6 +714,7 @@ const en = {
     tabs: {
       myLists: 'My Lists',
       picks: 'Picks',
+      collections: 'Collections',
       reviews: 'Reviews',
       saved: 'Saved Lists',
       offers: 'Offers',
@@ -1043,8 +1044,11 @@ const en = {
     contentType: {
       lists: 'List',
       picks: 'Pick',
+      collections: 'Collection',
       businesses: 'Businesses',
     },
+    emptyCollections: 'No collections to show yet',
+    emptyCollectionsDescription: 'Try another location or check back soon',
     emptyPicksDiscover: 'No picks to show yet',
     emptyPicksDiscoverDescription: 'Check back soon for new picks from curators near you',
     emptyBusinesses: 'No businesses to show yet',
@@ -1191,6 +1195,11 @@ const en = {
       itemCount_one: '{{count}} item',
       itemCount_other: '{{count}} items',
       privateA11y: 'Private',
+    },
+    profile: {
+      emptyTitle: 'No collections to show yet',
+      emptyDescription: 'Collections this person shares with you will appear here.',
+      loadMore: 'Load more',
     },
     tab: {
       emptyTitle: 'Make collections to organize your saves.',

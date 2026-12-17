@@ -6,7 +6,7 @@ import {
   getListMatchPercent,
 } from "@/utils/matchScore";
 
-export type HomeContentType = "lists" | "picks" | "businesses";
+export type HomeContentType = "lists" | "picks" | "collections" | "businesses";
 
 function pickHasImage(pick: ListItemPublic): boolean {
   const primary = pick.images?.[0]?.url;
@@ -280,11 +280,11 @@ export function countCategoryMatchingPublicPicks(
 
 export type HomeSkeletonVariant = "picks" | "lists";
 
-/** Picks use the two-column grid skeleton; lists and businesses share the full-width card skeleton. */
+/** Picks and collections use the two-column grid skeleton; lists and businesses share the full-width card skeleton. */
 export function getHomeSkeletonVariant(
   contentType: HomeContentType,
 ): HomeSkeletonVariant {
-  return contentType === "picks" ? "picks" : "lists";
+  return contentType === "picks" || contentType === "collections" ? "picks" : "lists";
 }
 
 /** `items` without the one with `id` (identity-preserving when nothing to drop). */

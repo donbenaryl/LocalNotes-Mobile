@@ -131,6 +131,7 @@ export function HomeFilterHeader({
           options={[
             { value: "picks", label: t("home.contentType.picks") },
             { value: "lists", label: t("home.contentType.lists") },
+            { value: "collections", label: t("home.contentType.collections") },
             { value: "businesses", label: t("home.contentType.businesses") },
           ]}
         />

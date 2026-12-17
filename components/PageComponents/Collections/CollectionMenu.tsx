@@ -1,14 +1,12 @@
 import { useState } from "react";
-import { Share } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Edit, FolderInput, Lock, Share2, Trash2 } from "lucide-react-native";
 import { CardOptionsMenu, type CardOptionsMenuItem } from "@/components/ui/CardOptionsMenu";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { toast } from "@/components/ui/Toast";
-import { getWebAppUrl } from "@/http/environment.config";
-import collectionService from "@/http/collection-api/collection.service";
 import { useCollectionMutations } from "@/hooks/useCollectionMutations";
-import { buildCollectionShareUrl, canShareCollection } from "@/utils/collectionMenu";
+import { useShareCollection } from "@/hooks/useShareCollection";
+import { canShareCollection } from "@/utils/collectionMenu";
 import type { CollectionDAO, CollectionPrivacy } from "@/http/collection-api/types";
 import { CollectionPickerSheet } from "./CollectionPickerSheet";
 import { CollectionPrivacyModal } from "./CollectionPrivacyModal";
@@ -38,18 +36,7 @@ export function CollectionMenu({ collection, onDeleted }: CollectionMenuProps) {
   const errorMessage = (error: unknown, fallback: string) =>
     error instanceof Error && error.message ? error.message : fallback;
 
-  const handleShare = async () => {
-    const response = await collectionService.shareCollection(collection.id);
-    const path = response.data?.data?.path;
-    if (response.error || !path) {
-      toast.error(response.error?.message ?? t("collections.errors.share"));
-      return;
-    }
-    const url = buildCollectionShareUrl(getWebAppUrl(), path);
-    await Share.share({ message: t("collections.share.message", { name: collection.name, url }) }).catch(
-      () => undefined,
-    );
-  };
+  const handleShare = useShareCollection(collection);
 
   const handleRename = async (name: string) => {
     try {

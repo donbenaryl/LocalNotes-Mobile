@@ -6,6 +6,7 @@ import {
 } from "react-native";
 import {
   Building2,
+  FolderOpen,
   Info,
   LayoutGrid,
   List,
@@ -67,6 +68,7 @@ const TAB_IDS: ProfileListTabType[] = [
   "collaborative",
   "shared-with-me",
   "picks",
+  "collections",
   "reviews",
   "about",
 ];
@@ -313,6 +315,11 @@ function MainProfileContent({
       //   icon: MessageSquareQuote,
       // },
       { id: "my-lists", label: t("profile.tabs.myLists"), icon: LayoutGrid },
+      {
+        id: "collections",
+        label: t("profile.tabs.collections"),
+        icon: FolderOpen,
+      },
       { id: "saved", label: t("profile.tabs.saved"), icon: List },
     ];
 

@@ -8,8 +8,8 @@ export function buildCollectionShareUrl(webUrl: string, path: string): string {
 }
 
 /** Share is offered for public collections only (backend rejects the rest). */
-export function canShareCollection(collection: Pick<CollectionDAO, "privacy" | "is_owner">): boolean {
-  return collection.is_owner && collection.privacy === "Public";
+export function canShareCollection(collection: Pick<CollectionDAO, "privacy">): boolean {
+  return collection.privacy === "Public";
 }
 
 /**

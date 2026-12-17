@@ -13,11 +13,10 @@ describe("buildCollectionShareUrl", () => {
 });
 
 describe("canShareCollection", () => {
-  it("is true only for public collections the viewer owns", () => {
-    expect(canShareCollection({ privacy: "Public", is_owner: true })).toBe(true);
-    expect(canShareCollection({ privacy: "Friends", is_owner: true })).toBe(false);
-    expect(canShareCollection({ privacy: "Private", is_owner: true })).toBe(false);
-    expect(canShareCollection({ privacy: "Public", is_owner: false })).toBe(false);
+  it("is true for public collections (owner or viewer) only", () => {
+    expect(canShareCollection({ privacy: "Public" })).toBe(true);
+    expect(canShareCollection({ privacy: "Friends" })).toBe(false);
+    expect(canShareCollection({ privacy: "Private" })).toBe(false);
   });
 });
 

@@ -14,6 +14,8 @@ import { useCollectionItems } from "@/hooks/useCollectionItems";
 import type { CollectionItemDAO } from "@/http/collection-api/types";
 import { CollectionItemCard } from "./CollectionItemCard";
 import { CollectionMenu } from "./CollectionMenu";
+import { CollectionViewerMenu } from "./CollectionViewerMenu";
+import { canShareCollection } from "@/utils/collectionMenu";
 
 /** Collection detail: header (name, lock, count, owner menu) and the mixed feed of members. */
 export function CollectionDetailScreen() {
@@ -93,6 +95,8 @@ export function CollectionDetailScreen() {
         rightChild={
           isOwner ? (
             <CollectionMenu collection={collection} onDeleted={() => router.back()} />
+          ) : canShareCollection(collection) ? (
+            <CollectionViewerMenu collection={collection} />
           ) : undefined
         }
       />
