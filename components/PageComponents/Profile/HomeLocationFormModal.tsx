@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { View, useWindowDimensions } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useKeyboardState } from "react-native-keyboard-controller";
@@ -10,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { LocationInput } from "@/components/ui/LocationInput";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { useToastStore } from "@/stores/useToastStore";
+import { unwrapResult } from "@/utils/saveToast";
 import accountService from "@/http/account-api/account.services";
 import type { Location as GeoLocation } from "@/http/list-api/types";
 
@@ -35,6 +37,7 @@ export function HomeLocationFormModal({
   const { height: windowHeight } = useWindowDimensions();
   const keyboardVisible = useKeyboardState((s) => s.isVisible);
   const footerClearance = getFooterClearance(insets.bottom);
+  const { t } = useTranslation();
   const showToast = useToastStore((s) => s.show);
 
   // Local draft, discarded on Cancel — LocationInput reports every change live,
@@ -52,30 +55,26 @@ export function HomeLocationFormModal({
 
   const { mutate: saveLocation, isPending: isSaving } = useMutation({
     mutationFn: async () => {
-      if (!pendingLocation) throw new Error("Please select a location.");
+      if (!pendingLocation) throw new Error(t("saveToasts.homeAddressMissing"));
       const res = await accountService.updateAccount({
         location: pendingLocation,
       });
+      unwrapResult(res, t("saveToasts.homeAddressError"));
       return res.data?.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      // showToast({ type: "success", message: "Home address updated." });
+      showToast({ type: "success", message: t("saveToasts.homeAddressSaved") });
       if (pendingLocation) onSaved?.(pendingLocation);
       onClose();
     },
     onError: (err: unknown) => {
-      const apiErr = err as {
-        response?: { data?: { message?: string } };
-        message?: string;
-      };
       showToast({
         type: "error",
         message:
-          apiErr.response?.data?.message ??
-          (err instanceof Error
+          err instanceof Error && err.message
             ? err.message
-            : "Failed to update home address. Please try again."),
+            : t("saveToasts.homeAddressError"),
       });
     },
   });

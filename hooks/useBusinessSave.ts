@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import businessService from "@/http/business-api/business.service";
 import { useToastStore } from "@/stores/useToastStore";
+import { saveErrorMessage } from "@/utils/saveToast";
 import { nextBusinessSaveState, patchBusinessSaveCaches } from "@/utils/businessCachePatch";
 
 export function useBusinessSave(
@@ -49,7 +50,15 @@ export function useBusinessSave(
         is_saved: prev.isSaved,
         save_count: prev.saveCount,
       });
-      showToast({ type: "error", message: error.message ?? t("home.business.saveError") });
+      showToast({
+        type: "error",
+        message: saveErrorMessage(error, t("home.business.saveError")),
+      });
+    } else {
+      showToast({
+        type: "success",
+        message: t(next.isSaved ? "saveToasts.businessSaved" : "saveToasts.businessUnsaved"),
+      });
     }
     void queryClient.invalidateQueries({ queryKey: ["saved-businesses"] });
     setIsSaving(false);

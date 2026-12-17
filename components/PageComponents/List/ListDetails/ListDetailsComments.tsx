@@ -3,6 +3,8 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { Heart } from "lucide-react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { toast } from "@/components/ui/Toast";
+import { saveErrorMessage, unwrapResult } from "@/utils/saveToast";
 import { Avatar } from "@/components/ui/Avatar";
 import { MentionedText } from "@/components/ui/MentionedText";
 import { MentionTextInput } from "@/components/ui/MentionTextInput";
@@ -91,9 +93,14 @@ export function ListDetailsComments({
         { content: trimmedContent, mentioned_account_ids: mentionIds },
         replyTo?.id,
       );
+      unwrapResult(response, t("saveToasts.commentError"));
       return response.data?.data ?? null;
     },
+    onError: (error: Error) => {
+      toast.error(saveErrorMessage(error, t("saveToasts.commentError")));
+    },
     onSuccess: (newComment) => {
+      toast.success(t("saveToasts.commentPosted"));
       setCommentText("");
       setPickedMentions([]);
       setReplyTo(null);

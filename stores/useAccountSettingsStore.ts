@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Localization from 'expo-localization';
 import { create } from 'zustand';
 import accountService from '@/http/account-api/account.services';
+import { toast } from '@/components/ui/Toast';
+import i18n from '@/services/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
 import {
   mapNotificationPrefsToDAO,
@@ -51,22 +53,30 @@ async function persistLocalCache(state: AccountSettingsPrefs) {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
 }
 
-async function syncPrivacyPatch(patch: Partial<PrivacyPrefs>) {
+/** Returns true when the server accepted the change. The HTTP layer returns `{ error }` instead of throwing. */
+async function syncPrivacyPatch(patch: Partial<PrivacyPrefs>): Promise<boolean> {
   try {
-    await accountService.updatePrivacySettings(mapPrivacyPrefsToDAO(patch));
+    const { error } = await accountService.updatePrivacySettings(mapPrivacyPrefsToDAO(patch));
+    return !error;
   } catch {
-    // Best-effort sync — the optimistic local update already reflects the change.
+    return false;
   }
 }
 
-async function syncNotificationPatch(patch: Partial<NotificationPrefs>) {
+async function syncNotificationPatch(patch: Partial<NotificationPrefs>): Promise<boolean> {
   try {
-    await accountService.updateNotificationSettings(
+    const { error } = await accountService.updateNotificationSettings(
       mapNotificationPrefsToDAO(patch, deviceTimezone()),
     );
+    return !error;
   } catch {
-    // Best-effort sync — the optimistic local update already reflects the change.
+    return false;
   }
+}
+
+function toastSettingResult(ok: boolean) {
+  if (ok) toast.success(i18n.t('saveToasts.settingSaved'));
+  else toast.error(i18n.t('saveToasts.settingError'));
 }
 
 export const useAccountSettingsStore = create<AccountSettingsStore>((set, get) => ({
@@ -131,18 +141,36 @@ export const useAccountSettingsStore = create<AccountSettingsStore>((set, get) =
   },
 
   setNotification: (key, value) => {
+    const previous = get().notifications[key];
     set((state) => ({
       notifications: { ...state.notifications, [key]: value },
     }));
     void persistLocalCache(get());
-    void syncNotificationPatch({ [key]: value } as Partial<NotificationPrefs>);
+    void syncNotificationPatch({ [key]: value } as Partial<NotificationPrefs>).then((ok) => {
+      if (!ok) {
+        set((state) => ({
+          notifications: { ...state.notifications, [key]: previous },
+        }));
+        void persistLocalCache(get());
+      }
+      toastSettingResult(ok);
+    });
   },
 
   setPrivacy: (key, value) => {
+    const previous = get().privacy[key];
     set((state) => ({
       privacy: { ...state.privacy, [key]: value },
     }));
     void persistLocalCache(get());
-    void syncPrivacyPatch({ [key]: value } as Partial<PrivacyPrefs>);
+    void syncPrivacyPatch({ [key]: value } as Partial<PrivacyPrefs>).then((ok) => {
+      if (!ok) {
+        set((state) => ({
+          privacy: { ...state.privacy, [key]: previous },
+        }));
+        void persistLocalCache(get());
+      }
+      toastSettingResult(ok);
+    });
   },
 }));

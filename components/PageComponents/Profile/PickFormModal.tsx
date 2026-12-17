@@ -69,6 +69,7 @@ export function PickFormModal({
           newVideo: data.newVideo ?? null,
         });
 
+        showToast({ type: "success", message: t("saveToasts.pickUpdated") });
         onUpdated?.();
         onClose();
         return;
@@ -106,6 +107,7 @@ export function PickFormModal({
         createdPick = pickResponse?.data ?? null;
       }
 
+      showToast({ type: "success", message: t("saveToasts.pickSaved") });
       onCreated(createdPick);
       onClose();
     } finally {

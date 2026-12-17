@@ -13,7 +13,9 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { overlays } from "@/stores/useOverlayStore";
 import type { ScreenRect } from "@/types/layout";
 import { brandColor } from "@/constants/colors";
+import { toast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
+import { saveErrorMessage, unwrapResult } from "@/utils/saveToast";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { resolveUserLabels } from "@/utils/userDisplayName";
 
@@ -96,9 +98,10 @@ function ListEngagementRowImpl({
     patchListDetailCache({ is_saved: nextSaved, saves: nextSaves });
 
     try {
-      await listService.saveUnsaveList(list.id);
+      unwrapResult(await listService.saveUnsaveList(list.id), t("saveToasts.listSaveError"));
+      toast.success(t(nextSaved ? "saveToasts.listSaved" : "saveToasts.listUnsaved"));
     } catch (error) {
-      console.error("Failed to toggle save:", error);
+      toast.error(saveErrorMessage(error as Error, t("saveToasts.listSaveError")));
       setIsSaved(previousSaved);
       setSaves(previousSaves);
       patchListDetailCache({
@@ -115,6 +118,7 @@ function ListEngagementRowImpl({
     saves,
     list.id,
     patchListDetailCache,
+    t,
   ]);
 
   const handleLike = useCallback(async () => {

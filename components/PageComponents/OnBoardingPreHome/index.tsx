@@ -1,3 +1,5 @@
+import { toast } from "@/components/ui/Toast";
+import { saveErrorMessage } from "@/utils/saveToast";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
@@ -31,8 +33,12 @@ export function OnBoardingPreHome({ onComplete }: OnBoardingPreHomeProps) {
   const saveLocationMutation = useMutation({
     mutationFn: async (location: Location) => {
       const { data, error } = await accountServices.updateAccount({ location });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(error.message, { cause: error });
       return data;
+    },
+    onError: (error: Error) => {
+      const cause = error.cause as { message?: string; statusCode?: number } | undefined;
+      toast.error(saveErrorMessage(cause, t("saveToasts.onboardingLocationError")));
     },
   });
 
@@ -42,8 +48,8 @@ export function OnBoardingPreHome({ onComplete }: OnBoardingPreHomeProps) {
       try {
         await saveLocationMutation.mutateAsync(selectedLocation);
         setCurrentStep(2);
-      } catch (error) {
-        console.error("Failed to save location:", error);
+      } catch {
+        // Failure toast is shown by the mutation's onError.
       }
     }
   };

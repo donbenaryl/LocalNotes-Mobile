@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "@/components/ui/Toast";
+import { saveErrorMessage, unwrapResult } from "@/utils/saveToast";
 import listService from "@/http/list-api/list.service";
 import spotlightService from "@/http/spotlight-api/spotlight.service";
 
@@ -7,6 +10,7 @@ export function useSpotlightListSave(
   initialSaveCount: number,
   spotlightItemId: string | null = null,
 ) {
+  const { t } = useTranslation();
   const [isSaved, setIsSaved] = useState(false);
   const [saveCount, setSaveCount] = useState(initialSaveCount);
   const [isSaving, setIsSaving] = useState(false);
@@ -22,14 +26,15 @@ export function useSpotlightListSave(
     setSaveCount(nextSaved ? previousCount + 1 : Math.max(0, previousCount - 1));
 
     try {
-      await listService.saveUnsaveList(listId);
+      unwrapResult(await listService.saveUnsaveList(listId), t("saveToasts.listSaveError"));
       if (nextSaved && spotlightItemId) {
         void spotlightService.logSaveEvent(spotlightItemId);
       }
+      toast.success(t(nextSaved ? "saveToasts.listSaved" : "saveToasts.listUnsaved"));
     } catch (error) {
-      console.error("Failed to toggle Spotlight list save:", error);
       setIsSaved(previousSaved);
       setSaveCount(previousCount);
+      toast.error(saveErrorMessage(error as Error, t("saveToasts.listSaveError")));
     } finally {
       setIsSaving(false);
     }

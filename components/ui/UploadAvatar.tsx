@@ -1,4 +1,6 @@
+import { saveErrorMessage } from "@/utils/saveToast";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,6 +18,7 @@ interface UploadAvatarProps {
 }
 
 export function UploadAvatar({ name, src, gradientColors }: UploadAvatarProps) {
+  const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const queryClient = useQueryClient();
@@ -69,16 +72,16 @@ export function UploadAvatar({ name, src, gradientColors }: UploadAvatarProps) {
       if (error || !data) {
         showToast({
           type: "error",
-          message: error?.message ?? "Failed to update photo. Please try again.",
+          message: saveErrorMessage(error, t("saveToasts.avatarError")),
         });
         return;
       }
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      showToast({ type: "success", message: "Photo updated successfully." });
+      showToast({ type: "success", message: t("saveToasts.avatarUpdated") });
     } catch {
       showToast({
         type: "error",
-        message: "Failed to update photo. Please try again.",
+        message: t("saveToasts.avatarError"),
       });
     } finally {
       setUploading(false);

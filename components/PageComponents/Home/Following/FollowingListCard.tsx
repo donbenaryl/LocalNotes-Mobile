@@ -1,3 +1,5 @@
+import { toast } from "@/components/ui/Toast";
+import { saveErrorMessage, unwrapResult } from "@/utils/saveToast";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -37,6 +39,7 @@ interface FollowingListCardContentProps {
 const HERO_GRADIENT_FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 function useListBookmark(listId: string, initialSaved: boolean) {
+  const { t } = useTranslation();
   const [isSaved, setIsSaved] = useState(initialSaved);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -50,15 +53,15 @@ function useListBookmark(listId: string, initialSaved: boolean) {
     setIsSaved(!previous);
     setIsSaving(true);
     try {
-      const { error } = await listService.saveUnsaveList(listId);
-      if (error) throw error;
+      unwrapResult(await listService.saveUnsaveList(listId), t("saveToasts.listSaveError"));
+      toast.success(t(previous ? "saveToasts.listUnsaved" : "saveToasts.listSaved"));
     } catch (error) {
-      console.error("Failed to toggle list save:", error);
       setIsSaved(previous);
+      toast.error(saveErrorMessage(error as Error, t("saveToasts.listSaveError")));
     } finally {
       setIsSaving(false);
     }
-  }, [isSaved, isSaving, listId]);
+  }, [isSaved, isSaving, listId, t]);
 
   return { isSaved, isSaving, toggle };
 }

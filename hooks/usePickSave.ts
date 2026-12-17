@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import listService from "@/http/list-api/list.service";
 import type { ListItemPublic } from "@/http/list-api/types";
 import { useToastStore } from "@/stores/useToastStore";
+import { saveErrorMessage } from "@/utils/saveToast";
 import { nextSaveState, patchPickCaches } from "@/utils/pickCachePatch";
 
 export function usePickSave(data: Pick<ListItemPublic, "id" | "is_favorite" | "saves">) {
@@ -37,7 +38,15 @@ export function usePickSave(data: Pick<ListItemPublic, "id" | "is_favorite" | "s
       setIsSaved(prev.isSaved);
       setSaves(prev.saves);
       patchPickCaches(queryClient, data.id, { is_favorite: prev.isSaved, saves: prev.saves });
-      showToast({ type: "error", message: error.message ?? t("profile.picks.favoriteError") });
+      showToast({
+        type: "error",
+        message: saveErrorMessage(error, t("profile.picks.favoriteError")),
+      });
+    } else {
+      showToast({
+        type: "success",
+        message: t(next.isSaved ? "saveToasts.pickFavorited" : "saveToasts.pickUnfavorited"),
+      });
     }
     setIsSaving(false);
   }, [data.id, isSaved, isSaving, queryClient, saves, showToast, t]);

@@ -1,3 +1,5 @@
+import { toast } from "@/components/ui/Toast";
+import { saveErrorMessage } from "@/utils/saveToast";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
@@ -38,8 +40,12 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const saveLocationMutation = useMutation({
     mutationFn: async (location: Location) => {
       const { data, error } = await accountServices.updateAccount({ location });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(error.message, { cause: error });
       return data;
+    },
+    onError: (error: Error) => {
+      const cause = error.cause as { message?: string; statusCode?: number } | undefined;
+      toast.error(saveErrorMessage(cause, t("saveToasts.onboardingLocationError")));
     },
   });
 

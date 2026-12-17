@@ -1,3 +1,5 @@
+import { toast } from "@/components/ui/Toast";
+import { saveErrorMessage } from "@/utils/saveToast";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -30,6 +32,7 @@ interface FollowingPickCardContentProps {
 }
 
 function usePickFavorite(pickId: string, initialFavorite: boolean) {
+  const { t } = useTranslation();
   const [isFavorite, setIsFavorite] = useState(initialFavorite);
   const [isToggling, setIsToggling] = useState(false);
 
@@ -45,10 +48,12 @@ function usePickFavorite(pickId: string, initialFavorite: boolean) {
     const { error } = await listService.setListItemFavorite(pickId, next);
     setIsToggling(false);
     if (error) {
-      console.error("Failed to toggle pick favorite:", error);
       setIsFavorite(!next);
+      toast.error(saveErrorMessage(error, t("profile.picks.favoriteError")));
+      return;
     }
-  }, [isFavorite, isToggling, pickId]);
+    toast.success(t(next ? "saveToasts.pickFavorited" : "saveToasts.pickUnfavorited"));
+  }, [isFavorite, isToggling, pickId, t]);
 
   return { isFavorite, isToggling, toggle };
 }

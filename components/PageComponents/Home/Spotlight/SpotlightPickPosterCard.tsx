@@ -1,3 +1,5 @@
+import { toast } from "@/components/ui/Toast";
+import { saveErrorMessage, unwrapResult } from "@/utils/saveToast";
 import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -75,13 +77,17 @@ export function SpotlightPickPosterCard({ pick }: SpotlightPickPosterCardProps) 
     setIsSaved(nextSaved);
 
     try {
-      await listService.setListItemFavorite(pick.id, nextSaved);
+      unwrapResult(
+        await listService.setListItemFavorite(pick.id, nextSaved),
+        t("profile.picks.favoriteError"),
+      );
       if (nextSaved && pick.spotlight_item_id) {
         void spotlightService.logSaveEvent(pick.spotlight_item_id);
       }
+      toast.success(t(nextSaved ? "saveToasts.pickFavorited" : "saveToasts.pickUnfavorited"));
     } catch (error) {
-      console.error("Failed to toggle Spotlight pick save:", error);
       setIsSaved(previousSaved);
+      toast.error(saveErrorMessage(error as Error, t("profile.picks.favoriteError")));
     } finally {
       setIsSaving(false);
     }

@@ -97,6 +97,7 @@ export function useListPickActions(mode: ListFormMode) {
 
           useListFormStore.getState().updateItem(mode, editingPick.id, draft);
           invalidatePickQueries();
+          showToast({ type: 'success', message: t('saveToasts.pickUpdated') });
           return;
         }
 
@@ -162,6 +163,10 @@ export function useListPickActions(mode: ListFormMode) {
           useListFormStore.getState().addItem(mode, draft);
         }
         invalidatePickQueries();
+        showToast({
+          type: 'success',
+          message: t(editingPick ? 'saveToasts.pickUpdated' : 'saveToasts.pickSaved'),
+        });
       } finally {
         setIsSubmittingPick(false);
       }

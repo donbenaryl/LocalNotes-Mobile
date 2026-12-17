@@ -752,7 +752,7 @@ export default function EditProfile() {
       queryClient.setQueryData(["business-info", data.id], data);
       await refreshBusinessInfo();
       setAddBranchVisible(false);
-      showToast({ type: "success", message: "Branch added." });
+      showToast({ type: "success", message: t("saveToasts.branchAdded") });
     },
     onError: (err: unknown) => {
       showToast({
@@ -798,7 +798,7 @@ export default function EditProfile() {
       queryClient.setQueryData(["business-info", data.id], data);
       await refreshBusinessInfo();
       setPendingDeleteBranchId(null);
-      showToast({ type: "success", message: "Branch removed." });
+      showToast({ type: "success", message: t("saveToasts.branchRemoved") });
     },
     onError: (err: unknown) => {
       setPendingDeleteBranchId(null);
