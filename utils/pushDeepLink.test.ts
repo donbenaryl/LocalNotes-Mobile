@@ -36,6 +36,11 @@ describe('resolveDeepLinkPath', () => {
       '/(app)/(stack)/business-home?page=profile',
     );
   });
+  it('routes collection links to the collection screen', () => {
+    expect(resolveDeepLinkPath('/collections/c1')).toBe('/collections/c1?origin=notification');
+    expect(resolveDeepLinkPath('/collections/c1?x=1')).toBe('/collections/c1?origin=notification');
+    expect(resolveDeepLinkPath('/collections/')).toBeNull();
+  });
   it('keeps the other deep links working', () => {
     expect(resolveDeepLinkPath('/home/offers')).toBe('/(app)/(tabs)/home/offers');
     expect(resolveDeepLinkPath('/home/spotlight')).toBe('/(app)/(tabs)/home/spotlight');

@@ -188,6 +188,14 @@ class CollectionService extends AppHttpService {
       path: `/${collectionId}/share/`,
     });
   }
+
+  async shareCollectionWithUsers(collectionId: string, userIds: string[]) {
+    return await this.SendRequest<null>({
+      method: "post",
+      path: `/${collectionId}/share-with-users/`,
+      body: { user_ids: userIds },
+    });
+  }
 }
 
 export default new CollectionService();

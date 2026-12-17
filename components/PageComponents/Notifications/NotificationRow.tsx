@@ -52,6 +52,7 @@ function getBadgeConfig(type: string): BadgeConfig {
     case 'PICK_SHARED_WITH_YOU':
     case 'OFFER_SHARED_WITH_YOU':
     case 'PLACE_SHARED_WITH_YOU':
+    case 'COLLECTION_SHARED_WITH_YOU':
       return { icon: Send, bgClass: 'bg-violet-600' };
     default:
       return { icon: Bell, bgClass: 'bg-gray-600' };
@@ -93,6 +94,8 @@ export function NotificationRow({ item, onPress }: NotificationRowProps) {
         return t('notifications.actions.sharedOffer');
       case 'PLACE_SHARED_WITH_YOU':
         return t('notifications.actions.sharedPlace');
+      case 'COLLECTION_SHARED_WITH_YOU':
+        return t('notifications.actions.sharedCollection');
       default:
         return t('notifications.actions.fallback');
     }

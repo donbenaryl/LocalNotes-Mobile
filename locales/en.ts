@@ -1273,9 +1273,6 @@ const en = {
       confirm: 'Delete',
       deleted: 'Collection deleted',
     },
-    share: {
-      message: 'Check out my "{{name}}" collection on LocalNotes: {{url}}',
-    },
     item: {
       remove: 'Remove from collection',
       move: 'Move',
@@ -1285,7 +1282,6 @@ const en = {
       removeConfirm: 'Remove',
     },
     errors: {
-      share: 'Could not share this collection. Try again.',
       load: 'Could not load collections. Try again.',
       create: 'Could not create the collection. Try again.',
       update: 'Could not update the collection. Try again.',
@@ -1804,6 +1800,7 @@ const en = {
       sharedPick: 'shared a pick with you',
       sharedOffer: 'shared an offer with you',
       sharedPlace: 'shared a place with you',
+      sharedCollection: 'shared a collection with you',
       fallback: 'sent you a notification',
       someone: 'Someone',
       aList: 'a list',

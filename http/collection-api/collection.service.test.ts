@@ -86,5 +86,9 @@ describe("collectionService", () => {
     expect(mockSendRequest).toHaveBeenLastCalledWith({ base: "/collections", method: "delete", path: "/c1/" });
     await collectionService.shareCollection("c1");
     expect(mockSendRequest).toHaveBeenLastCalledWith({ base: "/collections", method: "post", path: "/c1/share/" });
+    await collectionService.shareCollectionWithUsers("c1", ["u1", "u2"]);
+    expect(mockSendRequest).toHaveBeenLastCalledWith({
+      base: "/collections", method: "post", path: "/c1/share-with-users/", body: { user_ids: ["u1", "u2"] },
+    });
   });
 });

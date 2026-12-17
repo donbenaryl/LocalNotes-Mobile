@@ -53,6 +53,10 @@ export function resolveDeepLinkPath(rawLink: string | null | undefined): string 
     const businessId = link.replace('/business/', '').split('/')[0]?.split('?')[0];
     if (businessId) return withViewOrigin(`/business/${businessId}`, 'notification');
   }
+  if (link.startsWith('/collections/')) {
+    const collectionId = link.replace('/collections/', '').split('?')[0]?.split('/')[0];
+    if (collectionId) return withViewOrigin(`/collections/${collectionId}`, 'notification');
+  }
   if (link.startsWith('/home/spotlight')) return '/(app)/(tabs)/home/spotlight';
   if (link.startsWith('/home/offers')) return '/(app)/(tabs)/home/offers';
   if (link.startsWith('/notifications')) return '/(app)/(stack)/notifications';

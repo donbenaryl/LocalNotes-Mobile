@@ -108,7 +108,11 @@ export default function NotificationsFeed() {
       }
     }
 
-    if (deepLink.startsWith('/business/') || deepLink.startsWith('/profile/')) {
+    if (
+      deepLink.startsWith('/business/') ||
+      deepLink.startsWith('/profile/') ||
+      deepLink.startsWith('/collections/')
+    ) {
       navigateFromPushData({ deepLink });
       return;
     }

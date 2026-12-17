@@ -14,11 +14,10 @@ export function buildCollectionHref(collectionId: string, origin?: CollectionOri
   };
 }
 
-/** Joins the web origin and the share path from `POST /collections/{id}/share/`. */
-export function buildCollectionShareUrl(webUrl: string, path: string): string {
+/** Public web link for a collection, tagged as coming from a share link. */
+export function buildCollectionShareUrl(webUrl: string, collectionId: string): string {
   const origin = webUrl.replace(/\/+$/, "");
-  const suffix = path.startsWith("/") ? path : `/${path}`;
-  return `${origin}${suffix}`;
+  return `${origin}/collections/${encodeURIComponent(collectionId)}?origin=share_link`;
 }
 
 export type CollectionPrivacyIconKey = "globe" | "users" | "lock" | "user-check";

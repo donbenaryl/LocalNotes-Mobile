@@ -9,7 +9,7 @@ import type { CardOptionsMenuItem } from "@/components/ui/CardOptionsMenu";
 import type { CollectionDAO } from "@/http/collection-api/types";
 import { useCollectionLike } from "@/hooks/useCollectionLike";
 import { useCollectionSave } from "@/hooks/useCollectionSave";
-import { useShareCollection } from "@/hooks/useShareCollection";
+import { useOpenCollectionShare } from "@/hooks/useOpenCollectionShare";
 import {
   canSaveCollection,
   canShareCollection,
@@ -61,7 +61,7 @@ export function CollectionCard({
   const iconBrand = brandColor(isDark);
   const { isLiked, likes, isLiking, toggleLike } = useCollectionLike(collection);
   const { isSaved, saves, isSaving, toggleSave } = useCollectionSave(collection);
-  const share = useShareCollection(collection);
+  const share = useOpenCollectionShare(collection);
   const hasMenu = collection.is_owner || Boolean(extraMenuItems?.length);
 
   return (
@@ -123,7 +123,7 @@ export function CollectionCard({
             shareLabel={t("collections.card.share")}
             onLike={() => void toggleLike()}
             onSave={() => void toggleSave()}
-            onShare={() => void share()}
+            onShare={share}
           />
         </View>
       </View>

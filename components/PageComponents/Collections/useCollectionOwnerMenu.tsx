@@ -5,7 +5,7 @@ import type { CardOptionsMenuItem } from "@/components/ui/CardOptionsMenu";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { toast } from "@/components/ui/Toast";
 import { useCollectionMutations } from "@/hooks/useCollectionMutations";
-import { useShareCollection } from "@/hooks/useShareCollection";
+import { useOpenCollectionShare } from "@/hooks/useOpenCollectionShare";
 import { canShareCollection } from "@/utils/collectionMenu";
 import type { CollectionDAO, CollectionPrivacy } from "@/http/collection-api/types";
 import { CollectionPickerSheet } from "./CollectionPickerSheet";
@@ -43,7 +43,7 @@ export function useCollectionOwnerMenu(
   const errorMessage = (error: unknown, fallback: string) =>
     error instanceof Error && error.message ? error.message : fallback;
 
-  const handleShare = useShareCollection(collection);
+  const handleShare = useOpenCollectionShare(collection);
 
   const handleRename = async (name: string) => {
     try {

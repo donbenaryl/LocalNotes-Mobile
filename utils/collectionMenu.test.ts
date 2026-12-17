@@ -27,9 +27,9 @@ describe("buildCollectionHref", () => {
 });
 
 describe("buildCollectionShareUrl", () => {
-  it("joins origin and path with a single slash", () => {
-    expect(buildCollectionShareUrl("https://x.app/", "/collections/1")).toBe("https://x.app/collections/1");
-    expect(buildCollectionShareUrl("https://x.app", "collections/1")).toBe("https://x.app/collections/1");
+  it("builds the web link with a single slash and the share origin", () => {
+    expect(buildCollectionShareUrl("https://x.app/", "c1")).toBe("https://x.app/collections/c1?origin=share_link");
+    expect(buildCollectionShareUrl("https://x.app", "c1")).toBe("https://x.app/collections/c1?origin=share_link");
   });
 });
 

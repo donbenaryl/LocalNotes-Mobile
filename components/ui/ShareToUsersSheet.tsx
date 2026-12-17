@@ -27,10 +27,12 @@ import accountService from '@/http/account-api/account.services';
 import type { searchUserDAO } from '@/http/account-api/types';
 import businessService from '@/http/business-api/business.service';
 import { getWebAppUrl } from '@/http/environment.config';
+import collectionService from '@/http/collection-api/collection.service';
 import listService from '@/http/list-api/list.service';
 import notesService from '@/http/notes-api/notes.service';
 import { useShareRecipients } from '@/hooks/useShareRecipients';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { buildCollectionShareUrl } from '@/utils/collectionMenu';
 import { buildInviteUrl, inviteFriends } from '@/utils/inviteFriends';
 import {
   buildShareAppUrl,
@@ -52,6 +54,7 @@ export type ShareToUsersTarget =
   | { kind: 'business'; businessId: string }
   | { kind: 'pick'; itemId: string }
   | { kind: 'offer'; noteId: string }
+  | { kind: 'collection'; collectionId: string }
   | { kind: 'invite' };
 
 interface ShareToUsersSheetProps {
@@ -79,6 +82,8 @@ function buildNativeShareUrl(
       return `${web}/user/${target.userId}?origin=share_link`;
     case 'business':
       return `${web}/businesses/${target.businessId}?origin=share_link`;
+    case 'collection':
+      return buildCollectionShareUrl(web, target.collectionId);
     case 'offer':
       return `${web}/offers?id=${encodeURIComponent(target.noteId)}&origin=share_link`;
     case 'pick':
@@ -109,6 +114,12 @@ async function shareWithUsers(
       break;
     case 'offer':
       response = await notesService.shareNote(target.noteId, userIds);
+      break;
+    case 'collection':
+      response = await collectionService.shareCollectionWithUsers(
+        target.collectionId,
+        userIds,
+      );
       break;
     case 'invite':
       // Invites go out via external apps only; there is no in-app recipient endpoint.
