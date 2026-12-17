@@ -11,6 +11,8 @@ import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
 import { WindowedList } from "@/components/ui/WindowedList";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import { useProfile, useProfilePicks } from "@/hooks/useProfileList";
+import { useMyCollections } from "@/hooks/useMyCollections";
+import { CollectionsTab } from "@/components/PageComponents/Collections/CollectionsTab";
 import { useSavedBusinesses } from "@/hooks/useSavedBusinesses";
 import { SavedSectionState } from "@/components/PageComponents/Saved/SavedSectionState";
 import { SavedListsPicksToggle, type SavedSubTab } from "./SavedListsPicksToggle";
@@ -28,7 +30,18 @@ const renderSavedBusiness = (business: SavedBusiness) => (
 
 export function SavedTab() {
   const { t } = useTranslation();
-  const [subTab, setSubTab] = useState<SavedSubTab>("lists");
+  const [subTab, setSubTab] = useState<SavedSubTab>("collections");
+
+  const {
+    collections,
+    isPending: collectionsPending,
+    isError: collectionsError,
+    isRefetching: collectionsRefetching,
+    refetch: refetchCollections,
+    fetchNextPage: fetchNextCollectionsPage,
+    hasNextPage: hasNextCollectionsPage,
+    isFetchingNextPage: isFetchingNextCollectionsPage,
+  } = useMyCollections({ enabled: subTab === "collections" });
 
   const {
     list: savedLists,
@@ -63,6 +76,9 @@ export function SavedTab() {
     return { leftColumn: left, rightColumn: right };
   }, [savedPicks]);
 
+  const collectionsLabel = collectionsPending
+    ? t("saved.saved.collectionsLabel")
+    : `${t("saved.saved.collectionsLabel")} ${collections.length}`;
   const listsLabel = listsPending
     ? t("saved.saved.listsLabel")
     : `${t("saved.saved.listsLabel")} ${savedLists.length}`;
@@ -75,32 +91,44 @@ export function SavedTab() {
     : `${t("saved.saved.businessesLabel")} ${savedBusinesses.length}`;
 
   const isRefetching =
-    subTab === "lists"
-      ? listsRefetching
-      : subTab === "picks"
-        ? picksRefetching
-        : businessesRefetching;
+    subTab === "collections"
+      ? collectionsRefetching
+      : subTab === "lists"
+        ? listsRefetching
+        : subTab === "picks"
+          ? picksRefetching
+          : businessesRefetching;
   const handleRefresh = useCallback(() => {
-    if (subTab === "lists") {
+    if (subTab === "collections") {
+      void refetchCollections();
+    } else if (subTab === "lists") {
       void refetchLists();
     } else if (subTab === "picks") {
       void refetchPicks();
     } else {
       void refetchBusinesses();
     }
-  }, [subTab, refetchLists, refetchPicks, refetchBusinesses]);
+  }, [subTab, refetchCollections, refetchLists, refetchPicks, refetchBusinesses]);
 
   useRegisterSectionPullToRefresh("saved", handleRefresh, isRefetching);
 
   const handleLoadMore = useCallback(() => {
-    void fetchNextBusinessesPage();
-  }, [fetchNextBusinessesPage]);
+    if (subTab === "collections") {
+      void fetchNextCollectionsPage();
+    } else {
+      void fetchNextBusinessesPage();
+    }
+  }, [subTab, fetchNextCollectionsPage, fetchNextBusinessesPage]);
 
   useRegisterSectionInfiniteScroll(
     "saved",
     handleLoadMore,
-    subTab === "businesses" && hasNextBusinessesPage,
-    isFetchingNextBusinessesPage,
+    subTab === "collections"
+      ? hasNextCollectionsPage
+      : subTab === "businesses" && hasNextBusinessesPage,
+    subTab === "collections"
+      ? isFetchingNextCollectionsPage
+      : isFetchingNextBusinessesPage,
   );
 
   return (
@@ -108,12 +136,20 @@ export function SavedTab() {
       <SavedListsPicksToggle
         activeTab={subTab}
         onChange={setSubTab}
+        collectionsLabel={collectionsLabel}
         listsLabel={listsLabel}
         picksLabel={picksLabel}
         businessesLabel={businessesLabel}
       />
 
-      {subTab === "lists" ? (
+      {subTab === "collections" ? (
+        <CollectionsTab
+          collections={collections}
+          isPending={collectionsPending}
+          isError={collectionsError}
+          onRetry={() => void refetchCollections()}
+        />
+      ) : subTab === "lists" ? (
         <SavedSectionState
           isPending={listsPending}
           isError={listsError}

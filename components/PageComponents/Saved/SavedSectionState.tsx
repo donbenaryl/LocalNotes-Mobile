@@ -16,6 +16,8 @@ interface SavedSectionStateProps {
   pendingContent?: ReactNode;
   errorMessage?: string;
   retryLabel?: string;
+  /** Call-to-action rendered under the empty state (e.g. a create button). */
+  emptyAction?: ReactNode;
   children: ReactNode;
 }
 
@@ -30,6 +32,7 @@ export function SavedSectionState({
   pendingContent,
   errorMessage,
   retryLabel,
+  emptyAction,
   children,
 }: SavedSectionStateProps) {
   const { t } = useTranslation();
@@ -65,12 +68,15 @@ export function SavedSectionState({
 
   if (isEmpty) {
     return (
-      <EmptyScreen
-        icon={emptyIcon}
-        title={emptyTitle}
-        description={emptyDescription}
-        className="py-12"
-      />
+      <View className="items-center gap-4">
+        <EmptyScreen
+          icon={emptyIcon}
+          title={emptyTitle}
+          description={emptyDescription}
+          className="py-12"
+        />
+        {emptyAction}
+      </View>
     );
   }
 

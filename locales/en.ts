@@ -1114,6 +1114,7 @@ const en = {
       profileLinkText: 'Looking for your published lists? They live on your profile.',
     },
     saved: {
+      collectionsLabel: 'Collections',
       listsLabel: 'Lists',
       picksLabel: 'Picks',
       emptyListsTitle: 'No saved lists yet',
@@ -1191,7 +1192,59 @@ const en = {
       itemCount_other: '{{count}} items',
       privateA11y: 'Private',
     },
+    tab: {
+      emptyTitle: 'Make collections to organize your saves.',
+      emptyDescription: 'Group picks, lists and businesses into folders for quick revisits.',
+      create: 'New collection',
+    },
+    detail: {
+      emptyTitle: 'This collection is empty',
+      emptyDescription: 'Save something, then add it to this collection.',
+      notFound: 'This collection is not available.',
+      retry: 'Try again',
+      by: 'By {{name}}',
+    },
+    menu: {
+      open: 'Collection options',
+      rename: 'Rename',
+      privacy: 'Privacy',
+      share: 'Share',
+      move: 'Move',
+      delete: 'Delete',
+    },
+    rename: {
+      title: 'Rename collection',
+      save: 'Save',
+    },
+    privacy: {
+      title: 'Collection privacy',
+      save: 'Save',
+      updated: 'Privacy updated',
+    },
+    move: {
+      title: 'Move to collection',
+      itemTitle: 'Move item to',
+      topLevel: 'Top level',
+      topLevelSubtitle: 'Not inside another collection',
+      empty: 'You have no other collections.',
+      moved: 'Moved to {{name}}',
+    },
+    delete: {
+      title: 'Delete collection?',
+      message: 'Items in "{{name}}" stay in your Saved. Only the collection is removed.',
+      confirm: 'Delete',
+      deleted: 'Collection deleted',
+    },
+    share: {
+      message: 'Check out my "{{name}}" collection on LocalNotes: {{url}}',
+    },
+    item: {
+      remove: 'Remove from collection',
+      move: 'Move',
+      removed: 'Removed from collection',
+    },
     errors: {
+      share: 'Could not share this collection. Try again.',
       load: 'Could not load collections. Try again.',
       create: 'Could not create the collection. Try again.',
       update: 'Could not update the collection. Try again.',
