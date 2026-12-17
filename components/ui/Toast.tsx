@@ -266,10 +266,10 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
             accessibilityLabel={toast.action.accessibilityLabel ?? toast.action.label}
             className="cursor-pointer flex-row items-center gap-0.5 self-center"
           >
-            <Text className="font-geist-semibold text-sm text-brand dark:text-dk-text">
+            <Text className="font-geist-semibold text-md text-brand dark:text-dk-text">
               {toast.action.label}
             </Text>
-            <ChevronRight size={16} color="#6B7280" strokeWidth={2.5} />
+            <ChevronRight size={18} color="#6B7280" strokeWidth={2.5} />
           </Pressable>
         ) : (
           <Pressable
