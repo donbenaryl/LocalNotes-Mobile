@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from 'nativewind';
-import { useRouter, usePathname } from 'expo-router';
+import { useRouter, usePathname, useIsFocused } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { LayoutGrid, Bookmark, Search, Plus, Sparkles } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
@@ -29,6 +29,7 @@ import {
   type SectionId,
 } from '@/constants/swipeNavigation';
 import { navigateToSection } from '@/utils/navigateToSection';
+import { isFooterShown } from '@/utils/footerVisibility';
 import { isBusinessAccountType } from '@/utils/businessAccount';
 import type { DropDownOption } from '@/components/ui/DropDown';
 import { FloatingActionButtons } from '@/components/ui/layout/FloatingActionButtons';
@@ -84,11 +85,16 @@ export function GuardedFooter() {
   const { colorScheme } = useColorScheme();
   const router = useRouter();
   const pathname = usePathname();
+  const isFocused = useIsFocused();
   const isDark = colorScheme === 'dark';
   const inactiveColor = isDark ? INACTIVE_DARK : INACTIVE_LIGHT;
   const activeColor = brandColor(isDark);
   const openPickModal = usePickModalStore((s) => s.open);
   const [isCreatePickerOpen, setIsCreatePickerOpen] = useState(false);
+  // Close the "+" menu when a stack screen covers the tabs (adjust state in render).
+  if (!isFocused && isCreatePickerOpen) {
+    setIsCreatePickerOpen(false);
+  }
   const storeSection = useSectionRouteStore((s) => s.activeSection);
   const requestSection = useSectionRouteStore((s) => s.requestSection);
   const resetSectionTab = useSectionRouteStore((s) => s.resetSectionTab);
@@ -173,15 +179,19 @@ export function GuardedFooter() {
   const setFabFooterVisible = useFabMenuStore((s) => s.setFooterVisible);
   const setFabMenuOpen = useFabMenuStore((s) => s.setMenuOpen);
 
-  useEffect(() => {
-    setFabFooterVisible(!isFooterHidden);
-    return () => setFabFooterVisible(false);
-  }, [isFooterHidden, setFabFooterVisible]);
+  // (tabs) stays mounted under pushed stack screens (profile, edit-profile, …),
+  // so publish "visible" only while it is focused or toasts misplace themselves.
+  const footerShown = isFooterShown({ isFocused, isFooterHidden });
 
   useEffect(() => {
-    setFabMenuOpen(isCreatePickerOpen && !isFooterHidden);
+    setFabFooterVisible(footerShown);
+    return () => setFabFooterVisible(false);
+  }, [footerShown, setFabFooterVisible]);
+
+  useEffect(() => {
+    setFabMenuOpen(isCreatePickerOpen && footerShown);
     return () => setFabMenuOpen(false);
-  }, [isCreatePickerOpen, isFooterHidden, setFabMenuOpen]);
+  }, [isCreatePickerOpen, footerShown, setFabMenuOpen]);
 
   if (isFooterHidden) return null;
 

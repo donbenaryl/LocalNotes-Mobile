@@ -41,10 +41,13 @@ describe('getToastBottomOffset', () => {
     );
   });
 
-  it('hugs the bottom safe area when no footer is shown', () => {
+  it('sits at the footer bar bottom edge when no footer is shown', () => {
     expect(getToastBottomOffset({ ...base, footerVisible: false })).toBe(
-      34 + TOAST_BOTTOM_MARGIN,
+      34 - FOOTER_BOTTOM_OVERHANG,
     );
+    expect(
+      getToastBottomOffset({ ...base, footerVisible: false, insetBottom: 0 }),
+    ).toBe(FOOTER_MIN_INSET - FOOTER_BOTTOM_OVERHANG);
   });
 
   it('hugs the bottom safe area when embedded in a modal', () => {
