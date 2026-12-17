@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { getAndroidSheetBottomInset } from "@/utils/androidSheetInset";
 import { Modal } from "@/components/ui/Modal";
 import { useCollectionMembership } from "@/hooks/useCollectionMembership";
 import { useCollectionMutations } from "@/hooks/useCollectionMutations";
@@ -27,6 +29,8 @@ export function SaveToCollectionSheet({
   onAdded,
 }: SaveToCollectionSheetProps) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const bottomInset = getAndroidSheetBottomInset(Platform.OS, insets.bottom);
   const [addingId, setAddingId] = useState<string | null>(null);
   const { collections, isPending, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useCollectionMembership(item?.type, item?.id, Boolean(item));
@@ -87,6 +91,7 @@ export function SaveToCollectionSheet({
           </Text>
         ) : null}
         <CreateCollectionRow onPress={onCreateNew} />
+        {bottomInset > 0 ? <View style={{ height: bottomInset }} /> : null}
       </ScrollView>
     </Modal>
   );
