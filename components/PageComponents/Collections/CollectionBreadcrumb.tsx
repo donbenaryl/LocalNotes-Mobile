@@ -5,16 +5,18 @@ import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
 import type { CollectionBreadcrumbEntry } from "@/http/collection-api/types";
+import { buildCollectionHref, type CollectionOrigin } from "@/utils/collectionMenu";
 
 interface CollectionBreadcrumbProps {
   /** Ancestors, root first (from the detail payload). */
   ancestors: CollectionBreadcrumbEntry[];
   /** Name of the collection being viewed (last segment, not tappable). */
   currentName: string;
+  origin?: CollectionOrigin;
 }
 
 /** `Food > Asia > Tokyo`. Ancestors the viewer cannot open show as a neutral label. */
-export function CollectionBreadcrumb({ ancestors, currentName }: CollectionBreadcrumbProps) {
+export function CollectionBreadcrumb({ ancestors, currentName, origin }: CollectionBreadcrumbProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
@@ -33,12 +35,7 @@ export function CollectionBreadcrumb({ ancestors, currentName }: CollectionBread
         <View key={entry.id ?? `hidden-${index}`} className="flex-row items-center gap-1">
           {entry.is_accessible && entry.id ? (
             <Pressable
-              onPress={() =>
-                router.push({
-                  pathname: "/collections/[collectionId]",
-                  params: { collectionId: entry.id as string },
-                })
-              }
+              onPress={() => router.push(buildCollectionHref(entry.id as string, origin))}
               accessibilityRole="link"
               accessibilityLabel={t("collections.detail.openAncestorA11y", { name: entry.name })}
               hitSlop={6}

@@ -4,6 +4,16 @@ import {
   type CollectionPrivacy,
 } from "@/http/collection-api/types";
 
+export type CollectionOrigin = "profile";
+
+/** Route for the collection detail screen; `from` is added only when an origin is known. */
+export function buildCollectionHref(collectionId: string, origin?: CollectionOrigin) {
+  return {
+    pathname: "/collections/[collectionId]" as const,
+    params: origin ? { collectionId, from: origin } : { collectionId },
+  };
+}
+
 /** Joins the web origin and the share path from `POST /collections/{id}/share/`. */
 export function buildCollectionShareUrl(webUrl: string, path: string): string {
   const origin = webUrl.replace(/\/+$/, "");

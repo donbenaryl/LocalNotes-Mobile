@@ -11,6 +11,7 @@ import { toast } from "@/components/ui/Toast";
 import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
 import { useCollectionMutations } from "@/hooks/useCollectionMutations";
 import type { CollectionDAO, CollectionItemDAO } from "@/http/collection-api/types";
+import { buildCollectionHref, type CollectionOrigin } from "@/utils/collectionMenu";
 import { CollectionCard } from "./CollectionCard";
 import { CollectionPickerSheet } from "./CollectionPickerSheet";
 
@@ -21,6 +22,7 @@ interface CollectionItemCardProps {
   /** Owner-only actions: remove from this collection, move to another. */
   canManage: boolean;
   onRefresh: () => void;
+  origin?: CollectionOrigin;
 }
 
 /** One member of a collection, rendered with the existing card for its type. */
@@ -29,6 +31,7 @@ export function CollectionItemCard({
   entry,
   canManage,
   onRefresh,
+  origin,
 }: CollectionItemCardProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -70,12 +73,7 @@ export function CollectionItemCard({
           <View className="w-1/2">
             <CollectionCard
               collection={entry.item}
-              onPress={() =>
-                router.push({
-                  pathname: "/collections/[collectionId]",
-                  params: { collectionId: entry.item.id },
-                })
-              }
+              onPress={() => router.push(buildCollectionHref(entry.item.id, origin))}
             />
           </View>
         </View>

@@ -5,7 +5,24 @@ import {
   buildMovePickerRows,
   canCreateInside,
   canNestUnder,
+  buildCollectionHref,
 } from "./collectionMenu";
+
+describe("buildCollectionHref", () => {
+  it("omits from when there is no origin", () => {
+    expect(buildCollectionHref("c1")).toEqual({
+      pathname: "/collections/[collectionId]",
+      params: { collectionId: "c1" },
+    });
+  });
+
+  it("adds from when opened from the profile", () => {
+    expect(buildCollectionHref("c1", "profile").params).toEqual({
+      collectionId: "c1",
+      from: "profile",
+    });
+  });
+});
 
 describe("buildCollectionShareUrl", () => {
   it("joins origin and path with a single slash", () => {

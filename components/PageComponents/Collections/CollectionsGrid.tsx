@@ -3,13 +3,16 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { CollectionCard } from "./CollectionCard";
 import type { CollectionDAO } from "@/http/collection-api/types";
+import { buildCollectionHref, type CollectionOrigin } from "@/utils/collectionMenu";
 
 interface CollectionsGridProps {
   collections: CollectionDAO[];
+  /** Where the grid lives; forwarded so the detail screen can adapt its chrome. */
+  origin?: CollectionOrigin;
 }
 
 /** Two-column grid of collection tiles; tapping opens the detail screen. */
-export function CollectionsGrid({ collections }: CollectionsGridProps) {
+export function CollectionsGrid({ collections, origin }: CollectionsGridProps) {
   const router = useRouter();
   const rows = useMemo(() => {
     const out: CollectionDAO[][] = [];
@@ -25,12 +28,7 @@ export function CollectionsGrid({ collections }: CollectionsGridProps) {
             <CollectionCard
               key={collection.id}
               collection={collection}
-              onPress={() =>
-                router.push({
-                  pathname: "/collections/[collectionId]",
-                  params: { collectionId: collection.id },
-                })
-              }
+              onPress={() => router.push(buildCollectionHref(collection.id, origin))}
             />
           ))}
           {row.length === 1 ? <View className="flex-1" /> : null}

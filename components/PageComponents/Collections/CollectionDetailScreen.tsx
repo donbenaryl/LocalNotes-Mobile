@@ -14,6 +14,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyScreen } from "@/components/ui/EmptyScreen";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
+import { GuardedFooter } from "@/components/ui/layout/GuardedFooter";
+import { useContentBottomInset } from "@/hooks/useContentBottomInset";
 import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
 import { useCollectionDetail } from "@/hooks/useCollectionDetail";
 import { useCollectionChildren } from "@/hooks/useCollectionChildren";
@@ -24,7 +26,7 @@ import { CollectionItemCard } from "./CollectionItemCard";
 import { CollectionsGrid } from "./CollectionsGrid";
 import { CollectionMenu } from "./CollectionMenu";
 import { CollectionViewerMenu } from "./CollectionViewerMenu";
-import { canCreateInside, canShareCollection } from "@/utils/collectionMenu";
+import { canCreateInside, canShareCollection, type CollectionOrigin } from "@/utils/collectionMenu";
 
 /** Collection detail: header (name, lock, count, owner menu) and the mixed feed of members. */
 export function CollectionDetailScreen() {
@@ -32,7 +34,14 @@ export function CollectionDetailScreen() {
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const iconColor = colorScheme === "dark" ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
-  const { collectionId } = useLocalSearchParams<{ collectionId: string }>();
+  const { collectionId, from } = useLocalSearchParams<{
+    collectionId: string;
+    from?: string;
+  }>();
+  // Opened from Profile (a footer-less route): keep the footer off here too.
+  const origin: CollectionOrigin | undefined = from === "profile" ? "profile" : undefined;
+  const showFooter = origin !== "profile";
+  const contentBottomInset = useContentBottomInset(showFooter);
 
   const detail = useCollectionDetail(collectionId);
   const {
@@ -66,21 +75,23 @@ export function CollectionDetailScreen() {
         entry={item}
         canManage={isOwner}
         onRefresh={handleRefresh}
+        origin={origin}
       />
     ),
-    [collectionId, isOwner, handleRefresh],
+    [collectionId, isOwner, handleRefresh, origin],
   );
 
   if (detail.isPending) {
     return (
       <SafeAreaView
-        edges={["bottom"]}
+        edges={[]}
         className="flex-1 bg-page dark:bg-dk-page"
       >
         <PageHeader />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator />
         </View>
+        {showFooter ? <GuardedFooter /> : null}
       </SafeAreaView>
     );
   }
@@ -88,7 +99,7 @@ export function CollectionDetailScreen() {
   if (detail.isError || !collection) {
     return (
       <SafeAreaView
-        edges={["bottom"]}
+        edges={[]}
         className="flex-1 bg-page dark:bg-dk-page"
       >
         <PageHeader />
@@ -104,12 +115,13 @@ export function CollectionDetailScreen() {
             isWidthFull={false}
           />
         </View>
+        {showFooter ? <GuardedFooter /> : null}
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView edges={["bottom"]} className="flex-1 bg-page dark:bg-dk-page">
+    <SafeAreaView edges={[]} className="flex-1 bg-page dark:bg-dk-page">
       <PageHeader
         title={collection.name}
         rightChild={
@@ -131,7 +143,7 @@ export function CollectionDetailScreen() {
         ItemSeparatorComponent={() => <View className="h-4" />}
         contentContainerStyle={{
           paddingHorizontal: 16,
-          paddingBottom: 120,
+          paddingBottom: contentBottomInset,
           paddingTop: 8,
         }}
         refreshControl={
@@ -149,6 +161,7 @@ export function CollectionDetailScreen() {
             <CollectionBreadcrumb
               ancestors={collection.breadcrumb}
               currentName={collection.name}
+              origin={origin}
             />
             <View className="flex-row items-center gap-2">
               {collection.privacy === "Private" ? (
@@ -193,7 +206,7 @@ export function CollectionDetailScreen() {
                     />
                   ) : null}
                 </View>
-                {children.length > 0 ? <CollectionsGrid collections={children} /> : null}
+                {children.length > 0 ? <CollectionsGrid collections={children} origin={origin} /> : null}
               </View>
             ) : null}
           </View>
@@ -223,6 +236,7 @@ export function CollectionDetailScreen() {
           ) : undefined
         }
       />
+      {showFooter ? <GuardedFooter /> : null}
     </SafeAreaView>
   );
 }

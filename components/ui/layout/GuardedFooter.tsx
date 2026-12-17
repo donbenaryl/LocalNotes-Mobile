@@ -29,7 +29,7 @@ import {
   type SectionId,
 } from '@/constants/swipeNavigation';
 import { navigateToSection } from '@/utils/navigateToSection';
-import { isFooterShown } from '@/utils/footerVisibility';
+import { isFooterShown, shouldPublishFooterState } from '@/utils/footerVisibility';
 import { isBusinessAccountType } from '@/utils/businessAccount';
 import type { DropDownOption } from '@/components/ui/DropDown';
 import { FloatingActionButtons } from '@/components/ui/layout/FloatingActionButtons';
@@ -183,15 +183,21 @@ export function GuardedFooter() {
   // so publish "visible" only while it is focused or toasts misplace themselves.
   const footerShown = isFooterShown({ isFocused, isFooterHidden });
 
-  useEffect(() => {
-    setFabFooterVisible(footerShown);
-    return () => setFabFooterVisible(false);
-  }, [footerShown, setFabFooterVisible]);
+  // Stack screens (e.g. collection detail) render their own footer; only the
+  // instance on the focused screen may publish, or the covered one clobbers it.
+  const canPublish = shouldPublishFooterState({ isFocused });
 
   useEffect(() => {
+    if (!canPublish) return;
+    setFabFooterVisible(footerShown);
+    return () => setFabFooterVisible(false);
+  }, [canPublish, footerShown, setFabFooterVisible]);
+
+  useEffect(() => {
+    if (!canPublish) return;
     setFabMenuOpen(isCreatePickerOpen && footerShown);
     return () => setFabMenuOpen(false);
-  }, [isCreatePickerOpen, footerShown, setFabMenuOpen]);
+  }, [canPublish, isCreatePickerOpen, footerShown, setFabMenuOpen]);
 
   if (isFooterHidden) return null;
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Edit, FolderInput, Lock, Share2, Trash2 } from "lucide-react-native";
+import { Edit, FolderInput, Lock, Send, Trash2 } from "lucide-react-native";
 import { CardOptionsMenu, type CardOptionsMenuItem } from "@/components/ui/CardOptionsMenu";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { toast } from "@/components/ui/Toast";
@@ -97,7 +97,7 @@ export function CollectionMenu({ collection, height = 1, onDeleted }: Collection
         kind: "action",
         key: "share",
         label: t("collections.menu.share"),
-        icon: Share2,
+        icon: Send,
         onPress: handleShare,
       });
     }

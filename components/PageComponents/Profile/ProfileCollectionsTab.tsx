@@ -73,7 +73,7 @@ export function ProfileCollectionsTab({ userId }: ProfileCollectionsTabProps) {
 
   return (
     <View className="gap-4 px-4">
-      <CollectionsGrid collections={collections} />
+      <CollectionsGrid collections={collections} origin="profile" />
       {isFetchingNextPage ? <SpinLoader className="py-4" /> : null}
       {hasNextPage && !isFetchingNextPage ? (
         <LocalNotesButton

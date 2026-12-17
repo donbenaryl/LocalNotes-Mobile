@@ -15,3 +15,15 @@ export function isFooterShown({
 }: FooterVisibilityInput): boolean {
   return isFocused && !isFooterHidden;
 }
+
+/**
+ * Whether a GuardedFooter instance may write to the FAB store. The (tabs)
+ * footer stays mounted under stack screens that render their own footer, so
+ * only the instance on the focused screen publishes — otherwise the covered
+ * one's cleanup can overwrite the visible one's state.
+ */
+export function shouldPublishFooterState({
+  isFocused,
+}: Pick<FooterVisibilityInput, 'isFocused'>): boolean {
+  return isFocused;
+}
