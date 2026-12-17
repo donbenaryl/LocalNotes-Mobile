@@ -378,7 +378,7 @@ export function Modal({
         >
           {children}
           {footer ? (
-            <BottomWrapper className="-mx-8 bg-card dark:bg-dk-page">
+            <BottomWrapper fadeInsetWithKeyboard className="-mx-8 bg-card dark:bg-dk-page">
               {footer}
             </BottomWrapper>
           ) : null}

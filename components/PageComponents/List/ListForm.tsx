@@ -482,7 +482,7 @@ export function ListForm({ step, listId }: ListFormProps) {
         <KeyboardStickyView
           style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
         >
-          <BottomWrapper style={{ position: "relative" }}>
+          <BottomWrapper fadeInsetWithKeyboard style={{ position: "relative" }}>
             <View className="flex-row items-center gap-3">
               <View className="flex-1">
                 <LocalNotesButton
@@ -686,7 +686,7 @@ export function ListForm({ step, listId }: ListFormProps) {
       <KeyboardStickyView
         style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
       >
-        <BottomWrapper style={{ position: "relative" }}>
+        <BottomWrapper fadeInsetWithKeyboard style={{ position: "relative" }}>
           <View className="flex-row items-center gap-3">
             <View className="flex-1" />
             <View className="flex-1">

@@ -5,6 +5,7 @@ module.exports = {
     '<rootDir>/utils/**/*.test.ts',
     '<rootDir>/hooks/**/*.test.ts',
     '<rootDir>/http/**/*.test.ts',
+    '<rootDir>/stores/**/*.test.ts',
   ],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',

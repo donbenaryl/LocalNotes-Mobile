@@ -10,3 +10,17 @@ export function isCollectionNameValid(raw: string): boolean {
   const name = normalizeCollectionName(raw);
   return name.length > 0 && name.length <= COLLECTION_NAME_MAX_LENGTH;
 }
+
+/** Create-collection form gate: valid name, at least one person when sharing, no request in flight. */
+export function canSaveCollection(input: {
+  name: string;
+  privacy: string;
+  sharedCount: number;
+  pending: boolean;
+}): boolean {
+  return (
+    isCollectionNameValid(input.name) &&
+    (input.privacy !== "Specific People" || input.sharedCount > 0) &&
+    !input.pending
+  );
+}

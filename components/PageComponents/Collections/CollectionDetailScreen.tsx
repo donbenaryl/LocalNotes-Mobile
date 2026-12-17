@@ -20,6 +20,7 @@ import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
 import { useCollectionDetail } from "@/hooks/useCollectionDetail";
 import { useCollectionChildren } from "@/hooks/useCollectionChildren";
 import { useCollectionItems } from "@/hooks/useCollectionItems";
+import { useCreateCollectionStore } from "@/stores/useCreateCollectionStore";
 import type { CollectionItemDAO } from "@/http/collection-api/types";
 import { CollectionBreadcrumb } from "./CollectionBreadcrumb";
 import { CollectionItemCard } from "./CollectionItemCard";
@@ -32,6 +33,7 @@ import { canCreateInside, canShareCollection, type CollectionOrigin } from "@/ut
 export function CollectionDetailScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const openCreate = useCreateCollectionStore((s) => s.open);
   const { colorScheme } = useColorScheme();
   const iconColor = colorScheme === "dark" ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
   const { collectionId, from } = useLocalSearchParams<{
@@ -194,10 +196,7 @@ export function CollectionDetailScreen() {
                     <LocalNotesButton
                       label={t("collections.detail.newInside")}
                       onPress={() =>
-                        router.push({
-                          pathname: "/collections/new",
-                          params: { parent_id: collection.id, parent_name: collection.name },
-                        })
+                        openCreate({ parentId: collection.id, parentName: collection.name })
                       }
                       variant="light"
                       size="sm"

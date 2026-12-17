@@ -1,11 +1,11 @@
 import { View } from "react-native";
-import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { FolderPlus, Plus } from "lucide-react-native";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { SavedSectionState } from "@/components/PageComponents/Saved/SavedSectionState";
 import { CollectionsGrid } from "./CollectionsGrid";
 import { CollectionsGridSkeleton } from "./CollectionsGridSkeleton";
+import { useCreateCollectionStore } from "@/stores/useCreateCollectionStore";
 import type { CollectionDAO } from "@/http/collection-api/types";
 
 interface CollectionsTabProps {
@@ -18,8 +18,7 @@ interface CollectionsTabProps {
 /** Saved > Collections: root collections as a grid, with an inline create action. */
 export function CollectionsTab({ collections, isPending, isError, onRetry }: CollectionsTabProps) {
   const { t } = useTranslation();
-  const router = useRouter();
-  const openCreate = () => router.push("/collections/new");
+  const openCreate = () => useCreateCollectionStore.getState().open();
 
   return (
     <SavedSectionState

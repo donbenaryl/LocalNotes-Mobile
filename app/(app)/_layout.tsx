@@ -2,6 +2,7 @@ import { Redirect, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { OfferDetailsMain } from '@/components/PageComponents/Offers/OfferDetailsMain';
 import { ListDetailModal } from '@/components/ui/ListDetailModal';
+import { CreateCollectionHost } from '@/components/PageComponents/Collections/CreateCollectionHost';
 import { SaveToCollectionHost } from '@/components/PageComponents/Collections/SaveToCollectionHost';
 import { AppOverlayHost } from '@/components/ui/AppOverlayHost';
 import { SharedPickModal } from '@/components/ui/SharedPickModal';
@@ -90,6 +91,7 @@ export default function AppLayout() {
       />
       <AppOverlayHost />
       <SaveToCollectionHost />
+      <CreateCollectionHost />
       <SharedPickModal />
       <OfferDetailsMain
         visible={Boolean(offerModalId)}
