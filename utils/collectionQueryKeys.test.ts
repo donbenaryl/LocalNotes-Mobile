@@ -13,12 +13,14 @@ describe("collectionKeys", () => {
 
   it("invalidates all collection queries but not others", async () => {
     const qc = new QueryClient();
+    // Inactive queries are refetched too (refetchType "all"), so they need a queryFn.
+    qc.setQueryDefaults(collectionKeys.all, { queryFn: async () => 2 });
     qc.setQueryData(collectionKeys.items("c"), 1);
     qc.setQueryData(collectionKeys.membership("list", "l"), 1);
     qc.setQueryData(["profile-lists"], 1);
     await invalidateCollectionCaches(qc);
-    expect(qc.getQueryState(collectionKeys.items("c"))?.isInvalidated).toBe(true);
-    expect(qc.getQueryState(collectionKeys.membership("list", "l"))?.isInvalidated).toBe(true);
+    expect(qc.getQueryData(collectionKeys.items("c"))).toBe(2);
+    expect(qc.getQueryData(collectionKeys.membership("list", "l"))).toBe(2);
     expect(qc.getQueryState(["profile-lists"])?.isInvalidated).toBe(false);
   });
 });

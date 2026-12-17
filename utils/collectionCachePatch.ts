@@ -3,7 +3,10 @@ import type { CollectionDAO } from "@/http/collection-api/types";
 import { collectionKeys } from "@/utils/collectionQueryKeys";
 
 export type CollectionEngagementPatch = Partial<
-  Pick<CollectionDAO, "is_liked" | "likes" | "is_saved" | "saves">
+  Pick<
+    CollectionDAO,
+    "is_liked" | "likes" | "is_saved" | "saves" | "privacy" | "shared_with" | "name" | "parent_id"
+  >
 >;
 
 type Row = { id?: string; item_type?: string; item?: unknown } & Record<string, unknown>;
@@ -44,6 +47,63 @@ export function applyCollectionPatch<T>(
     };
   }
   return patchRow(data, id, patch);
+}
+
+function isCollectionRow(row: unknown, id: string): boolean {
+  const candidate = row as Row | null;
+  if (!candidate || typeof candidate !== "object") return false;
+  if (candidate.item_type === "collection" && isCollectionShape(candidate.item)) {
+    return candidate.item.id === id;
+  }
+  return isCollectionShape(row) && row.id === id;
+}
+
+/** Removes a collection (card or member entry) from a cached array or paged list. */
+export function applyCollectionRemoval<T>(data: T, id: string): T {
+  if (data == null || typeof data !== "object") return data;
+  if (Array.isArray(data)) {
+    return data.filter((row) => !isCollectionRow(row, id)) as unknown as T;
+  }
+  const pages = (data as unknown as InfiniteData<{ items: unknown[] }>).pages;
+  if (Array.isArray(pages)) {
+    return {
+      ...data,
+      pages: pages.map((page) => ({
+        ...page,
+        items: page.items.filter((row) => !isCollectionRow(row, id)),
+      })),
+    };
+  }
+  return data;
+}
+
+export type CollectionCacheSnapshot = [readonly unknown[], unknown][];
+
+/** Captures every cached collection query so an optimistic change can be rolled back. */
+export function snapshotCollectionCaches(queryClient: QueryClient): CollectionCacheSnapshot {
+  return queryClient
+    .getQueriesData({ queryKey: collectionKeys.all })
+    .map(([key, data]) => [key, data]);
+}
+
+export function restoreCollectionCaches(
+  queryClient: QueryClient,
+  snapshot: CollectionCacheSnapshot,
+) {
+  for (const [key, data] of snapshot) queryClient.setQueryData(key, data);
+}
+
+/** Drops a collection from every cached list (the detail query is left alone). */
+export function removeCollectionFromListCaches(queryClient: QueryClient, id: string) {
+  queryClient.setQueriesData({ queryKey: collectionKeys.all }, (prev: unknown) =>
+    applyCollectionRemoval(prev, id),
+  );
+}
+
+/** Optimistically drop a deleted collection from every cached list and its detail query. */
+export function removeCollectionFromCaches(queryClient: QueryClient, id: string) {
+  queryClient.removeQueries({ queryKey: collectionKeys.detail(id) });
+  removeCollectionFromListCaches(queryClient, id);
 }
 
 /** Optimistically reflect like/save changes in every cached collection query. */

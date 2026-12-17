@@ -21,6 +21,25 @@ export function buildCollectionShareUrl(webUrl: string, path: string): string {
   return `${origin}${suffix}`;
 }
 
+export type CollectionPrivacyIconKey = "globe" | "users" | "lock" | "user-check";
+
+/** Translation key and icon for a collection's privacy, shown on cards. */
+export function collectionPrivacyDisplay(privacy: CollectionPrivacy): {
+  labelKey: string;
+  iconKey: CollectionPrivacyIconKey;
+} {
+  switch (privacy) {
+    case "Friends":
+      return { labelKey: "collections.card.friends", iconKey: "users" };
+    case "Specific People":
+      return { labelKey: "collections.card.specificPeople", iconKey: "user-check" };
+    case "Private":
+      return { labelKey: "collections.card.private", iconKey: "lock" };
+    default:
+      return { labelKey: "collections.card.public", iconKey: "globe" };
+  }
+}
+
 /** Share is offered for public collections only (backend rejects the rest). */
 export function canShareCollection(collection: Pick<CollectionDAO, "privacy">): boolean {
   return collection.privacy === "Public";
@@ -83,10 +102,27 @@ interface PrivacyDraft {
   original: CollectionPrivacy;
   next: CollectionPrivacy;
   specificUserIds: string[];
+  /** People the collection is currently shared with (only meaningful for "Specific People"). */
+  originalUserIds?: string[];
 }
 
-/** Save is enabled only when privacy changed, and "Specific People" has at least one person. */
-export function canSavePrivacy({ original, next, specificUserIds }: PrivacyDraft): boolean {
-  if (next === original) return false;
-  return next !== "Specific People" || specificUserIds.length > 0;
+function sameIds(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((id) => set.has(id));
+}
+
+/**
+ * Save is enabled when privacy changed, or (staying on "Specific People") the people changed.
+ * "Specific People" needs at least one person.
+ */
+export function canSavePrivacy({
+  original,
+  next,
+  specificUserIds,
+  originalUserIds = [],
+}: PrivacyDraft): boolean {
+  if (next !== "Specific People") return next !== original;
+  if (specificUserIds.length === 0) return false;
+  return original !== next || !sameIds(specificUserIds, originalUserIds);
 }

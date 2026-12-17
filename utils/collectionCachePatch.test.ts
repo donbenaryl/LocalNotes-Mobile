@@ -1,6 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import {
   applyCollectionPatch,
+  applyCollectionRemoval,
+  removeCollectionFromCaches,
   nextCollectionSaveState,
   nextLikeState,
   patchCollectionCaches,
@@ -71,5 +73,47 @@ describe("toggle helpers", () => {
     expect(nextLikeState(true, 0)).toEqual({ is_liked: false, likes: 0 });
     expect(nextCollectionSaveState(false, 0)).toEqual({ is_saved: true, saves: 1 });
     expect(nextCollectionSaveState(true, 1)).toEqual({ is_saved: false, saves: 0 });
+  });
+});
+
+describe("privacy and name patches", () => {
+  it("patches privacy, shared_with and name on cards and member entries", () => {
+    const entry = { id: "row", item_type: "collection", item: card("c", { privacy: "Public" }) };
+    const data = { pages: [{ items: [card("a", { privacy: "Public" }), entry], next: null }], pageParams: [1] };
+    const out = applyCollectionPatch(data, "c", {
+      privacy: "Specific People",
+      shared_with: ["u1"],
+      name: "New",
+    });
+    expect(out.pages[0].items[0]).toMatchObject({ privacy: "Public" });
+    expect(out.pages[0].items[1]).toMatchObject({
+      item: { privacy: "Specific People", shared_with: ["u1"], name: "New" },
+    });
+  });
+});
+
+describe("applyCollectionRemoval", () => {
+  it("removes from arrays and paged lists, including member entries", () => {
+    const entry = { id: "row", item_type: "collection", item: card("c") };
+    const pick = { id: "c", item_type: "pick", item: { id: "c" } };
+    expect(applyCollectionRemoval([card("a"), card("b")], "a")).toEqual([card("b")]);
+    const data = { pages: [{ items: [card("a"), entry, pick], next: null }], pageParams: [1] };
+    const out = applyCollectionRemoval(data, "c");
+    expect(out.pages[0].items).toEqual([card("a"), pick]);
+  });
+
+  it("leaves a single detail object and unrelated data alone", () => {
+    const detail = card("a");
+    expect(applyCollectionRemoval(detail, "a")).toBe(detail);
+    expect(applyCollectionRemoval(undefined, "a")).toBeUndefined();
+  });
+
+  it("removes from every cached query and drops the detail query", () => {
+    const qc = new QueryClient();
+    qc.setQueryData(collectionKeys.mine("root"), [card("a"), card("b")]);
+    qc.setQueryData(collectionKeys.detail("a"), card("a"));
+    removeCollectionFromCaches(qc, "a");
+    expect(qc.getQueryData(collectionKeys.mine("root"))).toEqual([card("b")]);
+    expect(qc.getQueryData(collectionKeys.detail("a"))).toBeUndefined();
   });
 });

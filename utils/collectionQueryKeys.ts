@@ -30,5 +30,9 @@ export const ROOT_PARENT = "root";
  * cascades the `CollectionItem` rows), and after any collection mutation.
  */
 export function invalidateCollectionCaches(queryClient: QueryClient): Promise<void> {
-  return queryClient.invalidateQueries({ queryKey: collectionKeys.all });
+  return queryClient.invalidateQueries({
+    queryKey: collectionKeys.all,
+    // Also refresh queries of screens that aren't mounted, so they don't show stale rows later.
+    refetchType: "all",
+  });
 }

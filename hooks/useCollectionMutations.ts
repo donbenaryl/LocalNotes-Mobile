@@ -7,7 +7,14 @@ import type {
   MoveCollectionItemDTO,
   UpdateCollectionDTO,
 } from "@/http/collection-api/types";
-import { invalidateCollectionCaches } from "@/utils/collectionQueryKeys";
+import {
+  removeCollectionFromListCaches,
+  restoreCollectionCaches,
+  snapshotCollectionCaches,
+  type CollectionCacheSnapshot,
+} from "@/utils/collectionCachePatch";
+import { applyOptimisticMove, applyOptimisticUpdate } from "@/utils/collectionOptimistic";
+import { collectionKeys, invalidateCollectionCaches } from "@/utils/collectionQueryKeys";
 import { unwrapCollectionResult } from "@/utils/collectionPage";
 
 /**
@@ -21,6 +28,17 @@ export function useCollectionMutations() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const refresh = () => invalidateCollectionCaches(queryClient);
+  // Fire-and-forget: the mutation resolves right away; the refetch reconciles in the background.
+  const refreshInBackground = () => void refresh();
+
+  /** Cancels in-flight fetches (they'd overwrite the optimistic change) and snapshots for rollback. */
+  const begin = async (): Promise<CollectionCacheSnapshot> => {
+    await queryClient.cancelQueries({ queryKey: collectionKeys.all });
+    return snapshotCollectionCaches(queryClient);
+  };
+  const rollback = (_error: unknown, _vars: unknown, snapshot?: CollectionCacheSnapshot) => {
+    if (snapshot) restoreCollectionCaches(queryClient, snapshot);
+  };
 
   const createCollection = useMutation({
     mutationFn: (dto: CreateCollectionDTO) =>
@@ -34,7 +52,13 @@ export function useCollectionMutations() {
         collectionService.updateCollection(id, dto),
         t("collections.errors.update"),
       ),
-    onSuccess: refresh,
+    onMutate: async ({ id, ...dto }) => {
+      const snapshot = await begin();
+      applyOptimisticUpdate(queryClient, id, dto);
+      return snapshot;
+    },
+    onError: rollback,
+    onSettled: refreshInBackground,
   });
 
   const deleteCollection = useMutation({
@@ -42,7 +66,17 @@ export function useCollectionMutations() {
       const res = await collectionService.deleteCollection(id);
       if (res.error) throw new Error(res.error.message);
     },
-    onSuccess: refresh,
+    onMutate: async (id) => {
+      const snapshot = await begin();
+      removeCollectionFromListCaches(queryClient, id);
+      return snapshot;
+    },
+    onError: rollback,
+    onSuccess: (_data, id) => {
+      // Drop the detail only once the server confirmed, so the open screen doesn't flash "not found".
+      queryClient.removeQueries({ queryKey: collectionKeys.detail(id) });
+    },
+    onSettled: refreshInBackground,
   });
 
   const moveCollection = useMutation({
@@ -51,7 +85,13 @@ export function useCollectionMutations() {
         collectionService.moveCollection(id, parent),
         t("collections.errors.moveCollection"),
       ),
-    onSuccess: refresh,
+    onMutate: async ({ id, parent }) => {
+      const snapshot = await begin();
+      applyOptimisticMove(queryClient, id, parent);
+      return snapshot;
+    },
+    onError: rollback,
+    onSettled: refreshInBackground,
   });
 
   const addItem = useMutation({

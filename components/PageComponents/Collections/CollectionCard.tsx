@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { Globe, Lock } from "lucide-react-native";
+import { Globe, Lock, UserCheck, Users } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useColorScheme } from "nativewind";
 import { CollectionCover } from "./CollectionCover";
@@ -10,7 +10,11 @@ import type { CollectionDAO } from "@/http/collection-api/types";
 import { useCollectionLike } from "@/hooks/useCollectionLike";
 import { useCollectionSave } from "@/hooks/useCollectionSave";
 import { useShareCollection } from "@/hooks/useShareCollection";
-import { canSaveCollection, canShareCollection } from "@/utils/collectionMenu";
+import {
+  canSaveCollection,
+  canShareCollection,
+  collectionPrivacyDisplay,
+} from "@/utils/collectionMenu";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { CollectionOptionsMenu } from "./CollectionOptionsMenu";
 
@@ -21,6 +25,13 @@ interface CollectionCardProps {
   /** Menu items for a collection you don't own (e.g. Move / Remove from the holding collection). */
   extraMenuItems?: CardOptionsMenuItem[];
 }
+
+const PRIVACY_ICONS = {
+  globe: Globe,
+  users: Users,
+  lock: Lock,
+  "user-check": UserCheck,
+} as const;
 
 const CARD_PRESSABLE_STYLE = { flex: 1, minWidth: 0 } as const;
 const CARD_SURFACE_STYLE = {
@@ -39,14 +50,12 @@ export function CollectionCard({
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
   const iconColor = colorScheme === "dark" ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
-  const isPrivate = collection.privacy === "Private";
   const count = t("collections.card.itemCount", {
     count: collection.item_count,
   });
-  const privacyLabel = isPrivate
-    ? t("collections.card.private")
-    : t("collections.card.public");
-  const PrivacyIcon = isPrivate ? Lock : Globe;
+  const privacyDisplay = collectionPrivacyDisplay(collection.privacy);
+  const privacyLabel = t(privacyDisplay.labelKey);
+  const PrivacyIcon = PRIVACY_ICONS[privacyDisplay.iconKey];
   const isDark = colorScheme === "dark";
   const iconMuted = isDark ? "#A79E92" : "#4b4f57";
   const iconBrand = brandColor(isDark);

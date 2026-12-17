@@ -7,6 +7,7 @@ import {
   canCreateInside,
   canNestUnder,
   buildCollectionHref,
+  collectionPrivacyDisplay,
 } from "./collectionMenu";
 
 describe("buildCollectionHref", () => {
@@ -96,6 +97,23 @@ describe("canSavePrivacy", () => {
   it("allows a plain change", () => {
     expect(canSavePrivacy({ original: "Private", next: "Public", specificUserIds: [] })).toBe(true);
   });
+  it("allows saving when only the people changed", () => {
+    const base = {
+      original: "Specific People" as const,
+      next: "Specific People" as const,
+      originalUserIds: ["a"],
+    };
+    expect(canSavePrivacy({ ...base, specificUserIds: ["a", "b"] })).toBe(true);
+    expect(canSavePrivacy({ ...base, specificUserIds: ["b"] })).toBe(true);
+    expect(canSavePrivacy({ ...base, specificUserIds: ["a"] })).toBe(false);
+    expect(canSavePrivacy({ ...base, originalUserIds: ["a", "b"], specificUserIds: ["b", "a"] })).toBe(false);
+    expect(canSavePrivacy({ ...base, specificUserIds: [] })).toBe(false);
+  });
+  it("allows leaving Specific People", () => {
+    expect(
+      canSavePrivacy({ original: "Specific People", next: "Private", specificUserIds: [], originalUserIds: ["a"] }),
+    ).toBe(true);
+  });
 });
 
 describe("canSaveCollection", () => {
@@ -103,5 +121,16 @@ describe("canSaveCollection", () => {
     expect(canSaveCollection({ privacy: "Public", is_owner: false })).toBe(true);
     expect(canSaveCollection({ privacy: "Public", is_owner: true })).toBe(false);
     expect(canSaveCollection({ privacy: "Private", is_owner: false })).toBe(false);
+  });
+});
+
+describe("collectionPrivacyDisplay", () => {
+  it.each([
+    ["Public", "collections.card.public", "globe"],
+    ["Friends", "collections.card.friends", "users"],
+    ["Private", "collections.card.private", "lock"],
+    ["Specific People", "collections.card.specificPeople", "user-check"],
+  ] as const)("maps %s", (privacy, labelKey, iconKey) => {
+    expect(collectionPrivacyDisplay(privacy)).toEqual({ labelKey, iconKey });
   });
 });

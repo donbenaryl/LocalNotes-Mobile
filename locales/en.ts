@@ -1200,6 +1200,8 @@ const en = {
       privateA11y: 'Private',
       private: 'Private',
       public: 'Public',
+      friends: 'Friends only',
+      specificPeople: 'Specific people',
       like: 'Like',
       liked: 'Liked',
       save: 'Save',

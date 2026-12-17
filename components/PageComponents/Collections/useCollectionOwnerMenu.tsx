@@ -134,6 +134,7 @@ export function useCollectionOwnerMenu(
         key={`privacy-${openCount}`}
         visible={modal === "privacy"}
         privacy={collection.privacy}
+        sharedWith={collection.shared_with ?? []}
         isSaving={updateCollection.isPending}
         onClose={close}
         onSave={(privacy, sharedWith) => void handlePrivacy(privacy, sharedWith)}
