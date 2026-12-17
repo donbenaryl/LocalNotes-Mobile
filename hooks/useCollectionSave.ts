@@ -10,6 +10,7 @@ import {
 } from "@/utils/collectionCachePatch";
 import { collectionKeys } from "@/utils/collectionQueryKeys";
 import { saveErrorMessage } from "@/utils/saveToast";
+import { showSavedToast } from "@/utils/savedToast";
 
 /** Optimistic save/unsave toggle for another user's public collection. */
 export function useCollectionSave(
@@ -51,6 +52,7 @@ export function useCollectionSave(
         message: saveErrorMessage(error, t("collections.errors.save")),
       });
     } else {
+      if (next.is_saved) showSavedToast({ type: "collection", id: collection.id }, t);
       // Unsaving cascades server-side (nested copies), and the saved list changes either way.
       void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
     }

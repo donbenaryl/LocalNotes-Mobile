@@ -27,6 +27,19 @@ describe("showSavedToast", () => {
   });
 });
 
+describe("showSavedToast for a saved collection", () => {
+  afterEach(() => {
+    useToastStore.getState().clear();
+    useSaveToCollectionStore.getState().close();
+  });
+
+  it("opens the sheet with the collection item", () => {
+    showSavedToast({ type: "collection", id: "c1" }, t);
+    useToastStore.getState().toasts[0].action?.onPress();
+    expect(useSaveToCollectionStore.getState().pending).toEqual({ type: "collection", id: "c1" });
+  });
+});
+
 describe("showSavedToCollectionToast", () => {
   afterEach(() => useToastStore.getState().clear());
 
