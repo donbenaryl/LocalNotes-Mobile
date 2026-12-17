@@ -12,7 +12,6 @@ import { Lock, Plus } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { EmptyScreen } from "@/components/ui/EmptyScreen";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { GuardedFooter } from "@/components/ui/layout/GuardedFooter";
 import { useContentBottomInset } from "@/hooks/useContentBottomInset";
@@ -24,10 +23,15 @@ import { useCreateCollectionStore } from "@/stores/useCreateCollectionStore";
 import type { CollectionItemDAO } from "@/http/collection-api/types";
 import { CollectionBreadcrumb } from "./CollectionBreadcrumb";
 import { CollectionItemCard } from "./CollectionItemCard";
+import { CollectionsEmptyState } from "./CollectionsEmptyState";
 import { CollectionsGrid } from "./CollectionsGrid";
 import { CollectionMenu } from "./CollectionMenu";
 import { CollectionViewerMenu } from "./CollectionViewerMenu";
-import { canCreateInside, canShareCollection, type CollectionOrigin } from "@/utils/collectionMenu";
+import {
+  canCreateInside,
+  canShareCollection,
+  type CollectionOrigin,
+} from "@/utils/collectionMenu";
 
 /** Collection detail: header (name, lock, count, owner menu) and the mixed feed of members. */
 export function CollectionDetailScreen() {
@@ -41,7 +45,8 @@ export function CollectionDetailScreen() {
     from?: string;
   }>();
   // Opened from Profile (a footer-less route): keep the footer off here too.
-  const origin: CollectionOrigin | undefined = from === "profile" ? "profile" : undefined;
+  const origin: CollectionOrigin | undefined =
+    from === "profile" ? "profile" : undefined;
   const showFooter = origin !== "profile";
   const contentBottomInset = useContentBottomInset(showFooter);
 
@@ -62,7 +67,12 @@ export function CollectionDetailScreen() {
 
   const collection = detail.data;
   const isOwner = collection?.is_owner ?? false;
-  const canAddInside = isOwner && collection ? canCreateInside(collection.depth) : false;
+  const canAddInside =
+    isOwner && collection ? canCreateInside(collection.depth) : false;
+
+  // Nothing to show yet: the empty state carries the create action, so hide header extras.
+  const isEmpty =
+    !itemsPending && !itemsError && items.length === 0 && children.length === 0;
 
   const handleRefresh = useCallback(() => {
     void detail.refetch();
@@ -85,10 +95,7 @@ export function CollectionDetailScreen() {
 
   if (detail.isPending) {
     return (
-      <SafeAreaView
-        edges={[]}
-        className="flex-1 bg-page dark:bg-dk-page"
-      >
+      <SafeAreaView edges={[]} className="flex-1 bg-page dark:bg-dk-page">
         <PageHeader />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator />
@@ -100,10 +107,7 @@ export function CollectionDetailScreen() {
 
   if (detail.isError || !collection) {
     return (
-      <SafeAreaView
-        edges={[]}
-        className="flex-1 bg-page dark:bg-dk-page"
-      >
+      <SafeAreaView edges={[]} className="flex-1 bg-page dark:bg-dk-page">
         <PageHeader />
         <View className="flex-1 items-center justify-center gap-4 px-6">
           <Text className="text-center font-geist text-sm text-gray-500 dark:text-dk-muted">
@@ -165,25 +169,8 @@ export function CollectionDetailScreen() {
               currentName={collection.name}
               origin={origin}
             />
-            <View className="flex-row items-center gap-2">
-              {collection.privacy === "Private" ? (
-                <Lock
-                  size={14}
-                  color={iconColor}
-                  accessibilityLabel={t("collections.card.privateA11y")}
-                />
-              ) : null}
-              <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
-                {t("collections.card.itemCount", {
-                  count: collection.item_count,
-                })}
-                {!isOwner
-                  ? ` · ${t("collections.detail.by", { name: collection.owner.name })}`
-                  : ""}
-              </Text>
-            </View>
-            {canAddInside || children.length > 0 ? (
-              <View className="mt-4 gap-2">
+            {!isEmpty && (canAddInside || children.length > 0) ? (
+              <View className="mt-2 gap-2">
                 <View className="flex-row items-center justify-between">
                   {children.length > 0 ? (
                     <Text className="font-geist-semibold text-sm text-ink dark:text-dk-text">
@@ -196,7 +183,10 @@ export function CollectionDetailScreen() {
                     <LocalNotesButton
                       label={t("collections.detail.newInside")}
                       onPress={() =>
-                        openCreate({ parentId: collection.id, parentName: collection.name })
+                        openCreate({
+                          parentId: collection.id,
+                          parentName: collection.name,
+                        })
                       }
                       variant="light"
                       size="sm"
@@ -205,7 +195,9 @@ export function CollectionDetailScreen() {
                     />
                   ) : null}
                 </View>
-                {children.length > 0 ? <CollectionsGrid collections={children} origin={origin} /> : null}
+                {children.length > 0 ? (
+                  <CollectionsGrid collections={children} origin={origin} />
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -220,10 +212,19 @@ export function CollectionDetailScreen() {
               {t("collections.errors.load")}
             </Text>
           ) : children.length > 0 ? undefined : (
-            <EmptyScreen
+            <CollectionsEmptyState
               title={t("collections.detail.emptyTitle")}
               description={t("collections.detail.emptyDescription")}
-              className="py-12"
+              createLabel={t("collections.detail.newInside")}
+              onCreate={
+                canAddInside
+                  ? () =>
+                      openCreate({
+                        parentId: collection.id,
+                        parentName: collection.name,
+                      })
+                  : undefined
+              }
             />
           )
         }

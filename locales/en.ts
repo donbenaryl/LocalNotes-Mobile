@@ -1221,7 +1221,7 @@ const en = {
       hiddenAncestor: 'Private collection',
       openAncestorA11y: 'Open {{name}}',
       subCollections: 'Collections inside',
-      newInside: 'Collection',
+      newInside: 'New collection',
     },
     menu: {
       open: 'Collection options',
