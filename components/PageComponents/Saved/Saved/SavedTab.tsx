@@ -15,6 +15,7 @@ import { useMyCollections } from "@/hooks/useMyCollections";
 import { CollectionsTab } from "@/components/PageComponents/Collections/CollectionsTab";
 import { useSavedBusinesses } from "@/hooks/useSavedBusinesses";
 import { SavedSectionState } from "@/components/PageComponents/Saved/SavedSectionState";
+import { buildCountLabel } from "@/utils/savedTabLabel";
 import { SavedListsPicksToggle, type SavedSubTab } from "./SavedListsPicksToggle";
 
 type SavedList = React.ComponentProps<typeof ListCardDetailed>["list"];
@@ -57,7 +58,7 @@ export function SavedTab() {
     isError: picksError,
     isRefetching: picksRefetching,
     refetch: refetchPicks,
-  } = useProfilePicks("Favorites only", subTab === "picks");
+  } = useProfilePicks("Favorites only");
 
   const {
     businesses: savedBusinesses,
@@ -68,7 +69,7 @@ export function SavedTab() {
     fetchNextPage: fetchNextBusinessesPage,
     hasNextPage: hasNextBusinessesPage,
     isFetchingNextPage: isFetchingNextBusinessesPage,
-  } = useSavedBusinesses(subTab === "businesses");
+  } = useSavedBusinesses();
 
   const { leftColumn, rightColumn } = useMemo(() => {
     const left = savedPicks.filter((_, index) => index % 2 === 0);
@@ -76,19 +77,26 @@ export function SavedTab() {
     return { leftColumn: left, rightColumn: right };
   }, [savedPicks]);
 
-  const collectionsLabel = collectionsPending
-    ? t("saved.saved.collectionsLabel")
-    : `${t("saved.saved.collectionsLabel")} ${collections.length}`;
-  const listsLabel = listsPending
-    ? t("saved.saved.listsLabel")
-    : `${t("saved.saved.listsLabel")} ${savedLists.length}`;
-  const picksLabel = picksPending
-    ? t("saved.saved.picksLabel")
-    : `${t("saved.saved.picksLabel")} ${savedPicks.length}`;
-
-  const businessesLabel = businessesPending
-    ? t("saved.saved.businessesLabel")
-    : `${t("saved.saved.businessesLabel")} ${savedBusinesses.length}`;
+  const collectionsLabel = buildCountLabel(
+    t("saved.saved.collectionsLabel"),
+    collections.length,
+    collectionsPending,
+  );
+  const listsLabel = buildCountLabel(
+    t("saved.saved.listsLabel"),
+    savedLists.length,
+    listsPending,
+  );
+  const picksLabel = buildCountLabel(
+    t("saved.saved.picksLabel"),
+    savedPicks.length,
+    picksPending,
+  );
+  const businessesLabel = buildCountLabel(
+    t("saved.saved.businessesLabel"),
+    savedBusinesses.length,
+    businessesPending,
+  );
 
   const isRefetching =
     subTab === "collections"
