@@ -1198,6 +1198,8 @@ const en = {
       itemCount_one: '{{count}} item',
       itemCount_other: '{{count}} items',
       privateA11y: 'Private',
+      private: 'Private',
+      public: 'Public',
     },
     profile: {
       emptyTitle: 'No collections to show yet',
@@ -1205,9 +1207,9 @@ const en = {
       loadMore: 'Load more',
     },
     tab: {
-      emptyTitle: 'Make collections to organize your saves.',
-      emptyDescription: 'Group picks, lists and businesses into folders for quick revisits.',
-      create: 'Collection',
+      emptyTitle: 'Give your saves a home.',
+      emptyDescription: 'Organize Picks, Lists, Businesses, and other Collections into folders you name. Make one for every trip, your go-to date spots, or whatever you want to keep handy.',
+      create: 'New collection',
     },
     detail: {
       emptyTitle: 'This collection is empty',
