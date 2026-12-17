@@ -11,7 +11,7 @@ import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
 import { WindowedList } from "@/components/ui/WindowedList";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import { useProfile, useProfilePicks } from "@/hooks/useProfileList";
-import { useMyCollections } from "@/hooks/useMyCollections";
+import { useSavedTabCollections } from "@/hooks/useSavedTabCollections";
 import { CollectionsTab } from "@/components/PageComponents/Collections/CollectionsTab";
 import { useSavedBusinesses } from "@/hooks/useSavedBusinesses";
 import { SavedSectionState } from "@/components/PageComponents/Saved/SavedSectionState";
@@ -42,7 +42,7 @@ export function SavedTab() {
     fetchNextPage: fetchNextCollectionsPage,
     hasNextPage: hasNextCollectionsPage,
     isFetchingNextPage: isFetchingNextCollectionsPage,
-  } = useMyCollections({ enabled: subTab === "collections" });
+  } = useSavedTabCollections({ enabled: subTab === "collections" });
 
   const {
     list: savedLists,

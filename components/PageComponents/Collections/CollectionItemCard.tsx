@@ -46,6 +46,7 @@ export function CollectionItemCard({
           <View className="w-1/2">
             <CollectionCard
               collection={entry.item}
+              extraMenuItems={menuItems}
               onPress={() => router.push(buildCollectionHref(entry.item.id, origin))}
             />
           </View>

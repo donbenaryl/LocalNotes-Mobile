@@ -2,12 +2,9 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
   BadgeCheck,
-  Bookmark,
   Edit,
   Flag,
-  Heart,
   Play,
-  Send,
   Trash2,
 } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
@@ -15,9 +12,9 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePickSave } from "@/hooks/usePickSave";
 import { patchPickCaches } from "@/utils/pickCachePatch";
-import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { CardHero } from "@/components/ui/CardHero";
+import { EngagementRow } from "@/components/ui/EngagementRow";
 import {
   CardOptionsMenu,
   type CardOptionsMenuItem,
@@ -33,7 +30,6 @@ import { overlays } from "@/stores/useOverlayStore";
 import { useToastStore } from "@/stores/useToastStore";
 import type { ListItemPublic } from "@/http/list-api/types";
 import { WhiteBox } from "@/components/ui/WhiteBox";
-import { cn } from "@/utils/cn";
 import { isOthersCategoryName } from "@/utils/listCategories";
 import type { ViewOrigin } from "@/http/types";
 
@@ -95,107 +91,18 @@ interface PickCardOwnerRowProps {
   onShare: () => void;
 }
 
-function PickCardOwnerRow({
-  data,
-  isLiked,
-  likes,
-  isLiking,
-  iconMuted,
-  iconBrand,
-  likeLabel,
-  shareLabel,
-  isSaved,
-  saves,
-  isSaving,
-  saveLabel,
-  onLike,
-  onSave,
-  onShare,
-}: PickCardOwnerRowProps) {
+function PickCardOwnerRow({ data, ...rest }: PickCardOwnerRowProps) {
   const ownerLabels = data.owner ? resolveUserLabels(data.owner) : null;
 
   return (
-    <View className="flex-row items-center justify-between gap-2 pt-1">
-      <View className="flex-row items-center gap-1.5 min-w-0 flex-1">
-        {data.owner && ownerLabels ? (
-          <Avatar
-            name={ownerLabels.primary}
-            src={resolveImageUrl(data.owner.profile_image) ?? undefined}
-            size="xs2"
-            userId={data.owner.id}
-          />
-        ) : null}
-        <Pressable
-          onPress={(e) => {
-            e.stopPropagation?.();
-            onLike();
-          }}
-          disabled={isLiking}
-          accessibilityRole="button"
-          accessibilityLabel={likeLabel}
-          accessibilityState={{ disabled: isLiking, selected: isLiked }}
-          className="cursor-pointer flex-row items-center gap-1.5"
-          hitSlop={4}
-        >
-          <Heart
-            size={18}
-            color={isLiked ? iconBrand : iconMuted}
-            fill={isLiked ? iconBrand : "transparent"}
-          />
-          <Text
-            className={cn(
-              "font-geist-semibold text-md",
-              isLiked
-                ? "text-brand dark:text-dk-text"
-                : "text-gray-500 dark:text-dk-muted",
-            )}
-          >
-            {likes}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={(e) => {
-            e.stopPropagation?.();
-            onSave();
-          }}
-          disabled={isSaving}
-          accessibilityRole="button"
-          accessibilityLabel={saveLabel}
-          accessibilityState={{ disabled: isSaving, selected: isSaved }}
-          className="cursor-pointer flex-row items-center gap-1.5 ml-2"
-          hitSlop={4}
-        >
-          <Bookmark
-            size={18}
-            color={isSaved ? iconBrand : iconMuted}
-            fill={isSaved ? iconBrand : "transparent"}
-          />
-          <Text
-            className={cn(
-              "font-geist-semibold text-md",
-              isSaved
-                ? "text-brand dark:text-dk-text"
-                : "text-gray-500 dark:text-dk-muted",
-            )}
-          >
-            {saves}
-          </Text>
-        </Pressable>
-      </View>
-
-      <Pressable
-        onPress={(e) => {
-          e.stopPropagation?.();
-          onShare();
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={shareLabel}
-        className="cursor-pointer shrink-0"
-        hitSlop={4}
-      >
-        <Send size={18} color={iconMuted} />
-      </Pressable>
-    </View>
+    <EngagementRow
+      ownerId={data.owner?.id}
+      ownerName={data.owner && ownerLabels ? ownerLabels.primary : undefined}
+      ownerImage={
+        data.owner ? (resolveImageUrl(data.owner.profile_image) ?? undefined) : undefined
+      }
+      {...rest}
+    />
   );
 }
 

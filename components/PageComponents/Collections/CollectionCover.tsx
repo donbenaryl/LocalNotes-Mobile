@@ -16,7 +16,7 @@ import { resolveImageUrl } from "@/utils/httpHelpers";
 import { cn } from "@/utils/cn";
 
 interface CollectionCoverProps {
-  /** Up to 4 most recent item images; `null`/missing entries show NoImage. */
+  /** Up to 4 most recent item images; existing images fill first, leftover slots show NoImage. */
   images: readonly (string | null)[] | null | undefined;
   /**
    * `thumb` = fixed 56px square (sheet rows); `fill` = full-width square;

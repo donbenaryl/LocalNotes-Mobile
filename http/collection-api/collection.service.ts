@@ -168,6 +168,13 @@ class CollectionService extends AppHttpService {
     });
   }
 
+  async likeCollection(collectionId: string) {
+    return await this.SendRequest<{ is_liked: boolean }>({
+      method: "post",
+      path: `/${collectionId}/like/`,
+    });
+  }
+
   async unsaveCollection(collectionId: string) {
     return await this.SendRequest<{ is_saved: boolean }>({
       method: "delete",

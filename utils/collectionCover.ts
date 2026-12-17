@@ -1,22 +1,31 @@
 export const COLLECTION_COVER_SLOTS = 4;
 
-/** True when the collection has exactly one item, so the cover is a single full tile. */
+/** Drops missing (null/undefined/empty) entries so existing images come first, in order. */
+export function compactCoverImages(
+  images: readonly (string | null | undefined)[] | null | undefined,
+): string[] {
+  return (images ?? []).filter((url): url is string => Boolean(url));
+}
+
+/** True when the cover is a single full tile: one real image, or exactly one entry. */
 export function isSingleCover(
   images: readonly (string | null | undefined)[] | null | undefined,
 ): boolean {
-  return (images?.length ?? 0) === 1;
+  return compactCoverImages(images).length === 1 || (images?.length ?? 0) === 1;
 }
 
 /**
- * Normalizes `cover_images` to exactly 4 mosaic slots: extra entries are dropped and gaps
- * are `null` (rendered with NoImage). Empty-string urls count as missing.
+ * Normalizes `cover_images` to exactly 4 mosaic slots: images that exist fill the first
+ * slots (in order), the remaining slots are `null` (rendered with NoImage). Empty-string
+ * urls count as missing.
  */
 export function toCoverSlots(
   images: readonly (string | null | undefined)[] | null | undefined,
 ): (string | null)[] {
-  const slots: (string | null)[] = (images ?? [])
-    .slice(0, COLLECTION_COVER_SLOTS)
-    .map((url) => (url ? url : null));
+  const slots: (string | null)[] = compactCoverImages(images).slice(
+    0,
+    COLLECTION_COVER_SLOTS,
+  );
   while (slots.length < COLLECTION_COVER_SLOTS) slots.push(null);
   return slots;
 }

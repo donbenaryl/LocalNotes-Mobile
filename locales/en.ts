@@ -1200,6 +1200,11 @@ const en = {
       privateA11y: 'Private',
       private: 'Private',
       public: 'Public',
+      like: 'Like',
+      liked: 'Liked',
+      save: 'Save',
+      saved: 'Saved',
+      share: 'Share',
     },
     profile: {
       emptyTitle: 'No collections to show yet',
@@ -1287,6 +1292,8 @@ const en = {
       removeItem: 'Could not remove from the collection. Try again.',
       moveItem: 'Could not move the item. Try again.',
       moveCollection: 'Could not move the collection. Try again.',
+      like: 'Could not update your like. Try again.',
+      save: 'Could not update your save. Try again.',
     },
   },
   saveToasts: {

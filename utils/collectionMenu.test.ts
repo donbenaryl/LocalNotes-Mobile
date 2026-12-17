@@ -1,6 +1,7 @@
 import {
   buildCollectionShareUrl,
   canSavePrivacy,
+  canSaveCollection,
   canShareCollection,
   buildMovePickerRows,
   canCreateInside,
@@ -94,5 +95,13 @@ describe("canSavePrivacy", () => {
   });
   it("allows a plain change", () => {
     expect(canSavePrivacy({ original: "Private", next: "Public", specificUserIds: [] })).toBe(true);
+  });
+});
+
+describe("canSaveCollection", () => {
+  it("allows saving only someone else's public collection", () => {
+    expect(canSaveCollection({ privacy: "Public", is_owner: false })).toBe(true);
+    expect(canSaveCollection({ privacy: "Public", is_owner: true })).toBe(false);
+    expect(canSaveCollection({ privacy: "Private", is_owner: false })).toBe(false);
   });
 });

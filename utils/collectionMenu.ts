@@ -26,6 +26,13 @@ export function canShareCollection(collection: Pick<CollectionDAO, "privacy">): 
   return collection.privacy === "Public";
 }
 
+/** Saving is for someone else's public collection (backend rejects own/non-public). */
+export function canSaveCollection(
+  collection: Pick<CollectionDAO, "privacy" | "is_owner">,
+): boolean {
+  return !collection.is_owner && collection.privacy === "Public";
+}
+
 /** A new (leaf) collection can be created inside a collection at `depth` only below the cap. */
 export function canCreateInside(depth: number): boolean {
   return canNestUnder(depth, 1);

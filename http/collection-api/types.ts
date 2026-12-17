@@ -17,6 +17,7 @@ export interface CollectionOwner {
   id: string;
   name: string;
   username?: string | null;
+  profile_image?: string | null;
 }
 
 /** Card payload from `CollectionSerializer`. `cover_images` entries may be null (use NoImage). */
@@ -28,6 +29,9 @@ export interface CollectionDAO {
   owner: CollectionOwner;
   is_owner: boolean;
   is_saved: boolean;
+  is_liked: boolean;
+  likes: number;
+  saves: number;
   shared_with: string[];
   cover_images: (string | null)[];
   item_count: number;

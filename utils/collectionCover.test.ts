@@ -1,4 +1,4 @@
-import { isSingleCover, toCoverSlots, toSplitSlots } from "@/utils/collectionCover";
+import { compactCoverImages, isSingleCover, toCoverSlots, toSplitSlots } from "@/utils/collectionCover";
 
 describe("isSingleCover", () => {
   it("is true only for exactly one entry", () => {
@@ -8,6 +8,19 @@ describe("isSingleCover", () => {
     expect(isSingleCover(null)).toBe(false);
     expect(isSingleCover(undefined)).toBe(false);
     expect(isSingleCover(["a", "b"])).toBe(false);
+  });
+
+  it("is true when only one real image exists among several entries", () => {
+    expect(isSingleCover([null, "b", null])).toBe(true);
+    expect(isSingleCover(["", "b"])).toBe(true);
+    expect(isSingleCover([null, null])).toBe(false);
+  });
+});
+
+describe("compactCoverImages", () => {
+  it("drops null, undefined and empty entries, keeping order", () => {
+    expect(compactCoverImages(["a", null, "", undefined, "c"])).toEqual(["a", "c"]);
+    expect(compactCoverImages(null)).toEqual([]);
   });
 });
 
@@ -19,11 +32,13 @@ describe("toCoverSlots", () => {
 
   it("pads 1-3 images and keeps order", () => {
     expect(toCoverSlots(["a"])).toEqual(["a", null, null, null]);
-    expect(toCoverSlots(["a", null, "c"])).toEqual(["a", null, "c", null]);
+    expect(toCoverSlots(["a", null, "c"])).toEqual(["a", "c", null, null]);
+    expect(toCoverSlots([null, "b"])).toEqual(["b", null, null, null]);
   });
 
   it("drops entries beyond 4 and treats empty strings as missing", () => {
-    expect(toCoverSlots(["a", "", "c", "d", "e"])).toEqual(["a", null, "c", "d"]);
+    expect(toCoverSlots(["a", "", "c", "d", "e"])).toEqual(["a", "c", "d", "e"]);
+    expect(toCoverSlots(["a", "b", "c", "d", "e"])).toEqual(["a", "b", "c", "d"]);
   });
 });
 
@@ -31,6 +46,7 @@ describe("toSplitSlots", () => {
   it("always returns 2 slots, padding gaps with null", () => {
     expect(toSplitSlots(undefined)).toEqual([null, null]);
     expect(toSplitSlots(["a"])).toEqual(["a", null]);
-    expect(toSplitSlots(["a", "", "c", "d"])).toEqual(["a", null]);
+    expect(toSplitSlots(["a", "", "c", "d"])).toEqual(["a", "c"]);
+    expect(toSplitSlots([null, "b"])).toEqual(["b", null]);
   });
 });

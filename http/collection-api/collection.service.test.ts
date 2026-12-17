@@ -78,6 +78,8 @@ describe("collectionService", () => {
     expect(mockSendRequest).toHaveBeenLastCalledWith({ base: "/collections", method: "post", path: "/c1/save/" });
     await collectionService.unsaveCollection("c1");
     expect(mockSendRequest).toHaveBeenLastCalledWith({ base: "/collections", method: "delete", path: "/c1/save/" });
+    await collectionService.likeCollection("c1");
+    expect(mockSendRequest).toHaveBeenLastCalledWith({ base: "/collections", method: "post", path: "/c1/like/" });
     await collectionService.updateCollection("c1", { name: "X" });
     expect(mockSendRequest).toHaveBeenLastCalledWith({ base: "/collections", method: "patch", path: "/c1/", body: { name: "X" } });
     await collectionService.deleteCollection("c1");

@@ -3,16 +3,23 @@ import { Globe, Lock } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useColorScheme } from "nativewind";
 import { CollectionCover } from "./CollectionCover";
-import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
+import { EngagementRow } from "@/components/ui/EngagementRow";
+import { ICON_COLOR_DARK, ICON_COLOR_LIGHT, brandColor } from "@/constants/colors";
+import type { CardOptionsMenuItem } from "@/components/ui/CardOptionsMenu";
 import type { CollectionDAO } from "@/http/collection-api/types";
+import { useCollectionLike } from "@/hooks/useCollectionLike";
+import { useCollectionSave } from "@/hooks/useCollectionSave";
+import { useShareCollection } from "@/hooks/useShareCollection";
+import { canSaveCollection, canShareCollection } from "@/utils/collectionMenu";
+import { resolveImageUrl } from "@/utils/httpHelpers";
+import { CollectionOptionsMenu } from "./CollectionOptionsMenu";
 
 interface CollectionCardProps {
-  collection: Pick<
-    CollectionDAO,
-    "name" | "privacy" | "cover_images" | "item_count"
-  >;
+  collection: CollectionDAO;
   onPress?: () => void;
   onLongPress?: () => void;
+  /** Menu items for a collection you don't own (e.g. Move / Remove from the holding collection). */
+  extraMenuItems?: CardOptionsMenuItem[];
 }
 
 const CARD_PRESSABLE_STYLE = { flex: 1, minWidth: 0 } as const;
@@ -27,6 +34,7 @@ export function CollectionCard({
   collection,
   onPress,
   onLongPress,
+  extraMenuItems,
 }: CollectionCardProps) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
@@ -39,6 +47,13 @@ export function CollectionCard({
     ? t("collections.card.private")
     : t("collections.card.public");
   const PrivacyIcon = isPrivate ? Lock : Globe;
+  const isDark = colorScheme === "dark";
+  const iconMuted = isDark ? "#A79E92" : "#4b4f57";
+  const iconBrand = brandColor(isDark);
+  const { isLiked, likes, isLiking, toggleLike } = useCollectionLike(collection);
+  const { isSaved, saves, isSaving, toggleSave } = useCollectionSave(collection);
+  const share = useShareCollection(collection);
+  const hasMenu = collection.is_owner || Boolean(extraMenuItems?.length);
 
   return (
     <Pressable
@@ -50,7 +65,17 @@ export function CollectionCard({
       className="cursor-pointer active:opacity-80"
     >
       <View style={CARD_SURFACE_STYLE} className="bg-soft dark:bg-dk-card">
-        <CollectionCover images={collection.cover_images} variant="split" />
+        <View>
+          <CollectionCover images={collection.cover_images} variant="split" />
+          {hasMenu ? (
+            <View className="absolute right-2 top-2 z-10 rounded-full bg-white/90 dark:bg-dk-page/80">
+              <CollectionOptionsMenu
+                collection={collection}
+                extraMenuItems={extraMenuItems}
+              />
+            </View>
+          ) : null}
+        </View>
         <View className="min-w-0 px-1 pb-1 pt-3">
           <Text
             numberOfLines={1}
@@ -58,7 +83,7 @@ export function CollectionCard({
           >
             {collection.name}
           </Text>
-          <View className="mt-1 flex-row items-center gap-1">
+          <View className="mt-1 mb-1 flex-row items-center gap-1">
             <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
               {count} ·
             </Text>
@@ -70,6 +95,27 @@ export function CollectionCard({
               {privacyLabel}
             </Text>
           </View>
+          <EngagementRow
+            ownerId={collection.owner.id}
+            ownerName={collection.owner.name}
+            ownerImage={resolveImageUrl(collection.owner.profile_image) ?? undefined}
+            isLiked={isLiked}
+            likes={likes}
+            isLiking={isLiking}
+            isSaved={isSaved}
+            saves={saves}
+            isSaving={isSaving}
+            saveDisabled={!canSaveCollection(collection)}
+            showShare={canShareCollection(collection)}
+            iconMuted={iconMuted}
+            iconBrand={iconBrand}
+            likeLabel={isLiked ? t("collections.card.liked") : t("collections.card.like")}
+            saveLabel={isSaved ? t("collections.card.saved") : t("collections.card.save")}
+            shareLabel={t("collections.card.share")}
+            onLike={() => void toggleLike()}
+            onSave={() => void toggleSave()}
+            onShare={() => void share()}
+          />
         </View>
       </View>
     </Pressable>
