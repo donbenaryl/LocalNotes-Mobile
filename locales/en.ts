@@ -387,7 +387,6 @@ const en = {
       businessTitle: 'Business',
       businessDesc: 'List for your brand or venue',
       back: 'Back',
-      moveHere: 'Move into {{name}}',
       detailsKicker: 'Your details',
       individualDetailsTitle: 'Tell us about yourself.',
       businessDetailsTitle: 'Tell us about your business.',
@@ -1266,6 +1265,7 @@ const en = {
       currentLocation: 'Current location',
       emptyLevel: 'No collections here.',
       tooDeep: 'Collections can be nested up to 3 levels deep.',
+      moveHere: 'Move into {{name}}',
     },
     delete: {
       title: 'Delete collection?',
