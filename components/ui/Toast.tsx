@@ -17,6 +17,8 @@ import {
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { useModalHostStore } from '../../stores/useModalHostStore';
+import { useFabMenuStore } from '../../stores/useFabMenuStore';
+import { getToastBottomOffset } from '../../utils/toastPosition';
 import {
   useToastStore,
   type ShowToastInput,
@@ -58,13 +60,16 @@ const variantStyles: Record<ToastType, VariantStyle> = {
   },
 };
 
+/** Toasts enter from and exit toward the bottom edge. */
+const HIDDEN_OFFSET = 24;
+
 interface ToastItemProps {
   toast: ToastData;
   onDismiss: (id: string) => void;
 }
 
 function ToastItem({ toast, onDismiss }: ToastItemProps) {
-  const translateY = useRef(new Animated.Value(-24)).current;
+  const translateY = useRef(new Animated.Value(HIDDEN_OFFSET)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const panY = useRef(new Animated.Value(0)).current;
   const panX = useRef(new Animated.Value(0)).current;
@@ -93,7 +98,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 
       Animated.parallel([
         Animated.timing(translateY, {
-          toValue: -24,
+          toValue: HIDDEN_OFFSET,
           duration: 200,
           useNativeDriver: true,
         }),
@@ -164,13 +169,13 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
         onMoveShouldSetPanResponder: (_, gesture) =>
           Math.abs(gesture.dy) > 6 || Math.abs(gesture.dx) > 6,
         onPanResponderMove: (_, gesture) => {
-          if (gesture.dy < 0) panY.setValue(gesture.dy);
+          if (gesture.dy > 0) panY.setValue(gesture.dy);
           panX.setValue(gesture.dx);
         },
         onPanResponderRelease: (_, gesture) => {
           const shouldDismiss =
-            gesture.dy < -40 ||
-            gesture.vy < -0.5 ||
+            gesture.dy > 40 ||
+            gesture.vy > 0.5 ||
             Math.abs(gesture.dx) > 80 ||
             Math.abs(gesture.vx) > 0.5;
 
@@ -269,6 +274,9 @@ export function ToastViewport({ embedded = false }: ToastViewportProps) {
   const toasts = useToastStore((state) => state.toasts);
   const dismiss = useToastStore((state) => state.dismiss);
   const modalDepth = useModalHostStore((state) => state.depth);
+  const footerVisible = useFabMenuStore((state) => state.footerVisible);
+  const menuOpen = useFabMenuStore((state) => state.menuOpen);
+  const menuHeight = useFabMenuStore((state) => state.menuHeight);
 
   // Root host sits under native Modal; suppress it while a Modal is open so
   // the embedded host (same window as the sheet) is the only visible one.
@@ -276,11 +284,19 @@ export function ToastViewport({ embedded = false }: ToastViewportProps) {
     return null;
   }
 
+  const bottom = getToastBottomOffset({
+    insetBottom: insets.bottom,
+    footerVisible,
+    menuOpen,
+    menuHeight,
+    embedded,
+  });
+
   return (
     <View
       pointerEvents="box-none"
-      className="absolute left-0 right-0 z-50 px-4"
-      style={{ top: insets.top + 8 }}
+      className="absolute left-0 right-0 z-50 justify-end px-4"
+      style={{ bottom }}
     >
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />

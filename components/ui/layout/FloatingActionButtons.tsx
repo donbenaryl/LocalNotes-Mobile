@@ -12,14 +12,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useColorScheme } from 'nativewind';
-import { List, Plus } from 'lucide-react-native';
+import { List, Plus, Sparkles } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { LocalNotesButton } from '@/components/ui/LocalNotesButton';
 import type { DropDownOption } from '@/components/ui/DropDown';
 import { BRAND } from '@/constants/colors';
-import { FOOTER_BAR_HEIGHT } from '@/constants/layout';
+import { FAB_MENU_BOTTOM_OFFSET } from '@/constants/layout';
+import { useFabMenuStore } from '@/stores/useFabMenuStore';
 
-const GAP_ABOVE_FAB = 24;
 const SLIDE_DISTANCE = 32;
 const OPEN_STAGGER_MS = 55;
 const CLOSE_STAGGER_MS = 50;
@@ -130,6 +130,9 @@ export function FloatingActionButtons({
   const { width, height } = useWindowDimensions();
   const [mounted, setMounted] = useState(false);
   const count = options.length;
+  const setMenuHeight = useFabMenuStore((s) => s.setMenuHeight);
+
+  useEffect(() => () => setMenuHeight(0), [setMenuHeight]);
 
   useEffect(() => {
     if (visible) {
@@ -167,10 +170,14 @@ export function FloatingActionButtons({
       />
       <View
         className="absolute left-0 right-0 z-30 items-center"
-        style={{ bottom: FOOTER_BAR_HEIGHT + GAP_ABOVE_FAB - 8 }}
+        style={{ bottom: FAB_MENU_BOTTOM_OFFSET }}
         pointerEvents={visible ? 'box-none' : 'none'}
       >
-        <View className="items-center gap-2" pointerEvents="box-none">
+        <View
+          className="items-center gap-2"
+          pointerEvents="box-none"
+          onLayout={(e) => setMenuHeight(e.nativeEvent.layout.height)}
+        >
           {options.map((option, index) => (
             <FloatingItem
               key={option.value}

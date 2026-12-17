@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -18,6 +18,7 @@ import {
   FOOTER_MIN_INSET,
 } from '@/constants/layout';
 import { usePickModalStore } from '@/stores/usePickModalStore';
+import { useFabMenuStore } from '@/stores/useFabMenuStore';
 import { useListFormStore } from '@/stores/useListFormStore';
 import { useSectionRouteStore } from '@/stores/useSectionRouteStore';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -168,7 +169,21 @@ export function GuardedFooter() {
     [activeSection, requestSection, resetSectionTab, router],
   );
 
-  if (activeSection === 'search') return null;
+  const isFooterHidden = activeSection === 'search';
+  const setFabFooterVisible = useFabMenuStore((s) => s.setFooterVisible);
+  const setFabMenuOpen = useFabMenuStore((s) => s.setMenuOpen);
+
+  useEffect(() => {
+    setFabFooterVisible(!isFooterHidden);
+    return () => setFabFooterVisible(false);
+  }, [isFooterHidden, setFabFooterVisible]);
+
+  useEffect(() => {
+    setFabMenuOpen(isCreatePickerOpen && !isFooterHidden);
+    return () => setFabMenuOpen(false);
+  }, [isCreatePickerOpen, isFooterHidden, setFabMenuOpen]);
+
+  if (isFooterHidden) return null;
 
   return (
     <View
