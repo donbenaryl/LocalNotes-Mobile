@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
-import { FileText, Heart, MapPin } from 'lucide-react-native';
+import { Bookmark, FileText, Heart, MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/ui/Avatar';
@@ -15,6 +15,7 @@ import { FollowersFollowingModal } from '@/components/PageComponents/Profile/Fol
 import { FollowCircleButton } from '@/components/PageComponents/Profile/FollowCircleButton';
 import { UnfollowConfirmSheet } from '@/components/PageComponents/Profile/UnfollowConfirmSheet';
 import { useBusinessFollow } from '@/hooks/useBusinessFollow';
+import { useBusinessSave } from '@/hooks/useBusinessSave';
 import { useUserFollow } from '@/hooks/useUserFollow';
 import { useBusinessOwnerProfileInsights } from '@/hooks/useBusinessOwnerProfileInsights';
 import type { FollowListTab } from '@/hooks/useFollowList';
@@ -31,10 +32,9 @@ import { resolveImageUrl } from '@/utils/httpHelpers';
 import { resolveUserLabels } from '@/utils/userDisplayName';
 import { cn } from '@/utils/cn';
 import businessService from '@/http/business-api/business.service';
-import type { AccountLocationDTO, profileItemDAO } from '@/http/account-api/types';
+import type { profileItemDAO } from '@/http/account-api/types';
 import type {
   BusinessItemDAO,
-  BusinessLocation,
   BusinessMediaDAO,
 } from '@/http/business-api/types';
 import { formatCity } from "@/utils/location";
@@ -243,6 +243,12 @@ function BusinessProfileInfo({
   const [likeCount, setLikeCount] = useState(business.like_count ?? 0);
   const [isLiking, setIsLiking] = useState(false);
   const [confirmUnfollowOpen, setConfirmUnfollowOpen] = useState(false);
+  const {
+    isSaved,
+    saveCount,
+    isSaving,
+    toggle: toggleSave,
+  } = useBusinessSave(business.id, business.is_saved ?? false, business.save_count ?? 0);
   const avatarImageUri = resolveImageUrl(business.logo);
 
   const handleFollowChange = useCallback(
@@ -276,10 +282,14 @@ function BusinessProfileInfo({
     handleFollowChange,
   );
 
-  useEffect(() => {
+  // Re-sync from props during render when the server values change.
+  const likeServerKey = `${business.id}:${business.is_liked ?? false}:${business.like_count ?? 0}`;
+  const [prevLikeServerKey, setPrevLikeServerKey] = useState(likeServerKey);
+  if (prevLikeServerKey !== likeServerKey) {
+    setPrevLikeServerKey(likeServerKey);
     setIsLiked(business.is_liked ?? false);
     setLikeCount(business.like_count ?? 0);
-  }, [business.id, business.is_liked, business.like_count]);
+  }
 
   const locationLabel = formatCity(
     business.branches?.[0]?.location ?? business.location,
@@ -352,11 +362,22 @@ function BusinessProfileInfo({
         label: t('profile.info.stats.likes'),
       },
       {
+        value: formatStatCount(saveCount),
+        label: t('profile.info.stats.saves'),
+      },
+      {
         value: formatStatCount(business.share_count),
         label: t('profile.info.stats.shares'),
       },
     ],
-    [business.follower_count, business.list_count, business.share_count, likeCount, t],
+    [
+      business.follower_count,
+      business.list_count,
+      business.share_count,
+      likeCount,
+      saveCount,
+      t,
+    ],
   );
 
   return (
@@ -427,6 +448,26 @@ function BusinessProfileInfo({
                 size={18}
                 color={isLiked ? iconBrand : mutedIconColor}
                 fill={isLiked ? iconBrand : 'transparent'}
+              />
+            </Pressable>
+          ) : null}
+
+          {!isOwnProfile ? (
+            <Pressable
+              onPress={() => void toggleSave()}
+              disabled={isSaving}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isSaved ? t('home.business.saved') : t('home.business.save')
+              }
+              accessibilityState={{ disabled: isSaving, selected: isSaved }}
+              className="cursor-pointer items-center justify-center rounded-full bg-gray-100 p-2.5 active:opacity-70 dark:bg-dk-elevated"
+              hitSlop={4}
+            >
+              <Bookmark
+                size={18}
+                color={isSaved ? iconBrand : mutedIconColor}
+                fill={isSaved ? iconBrand : 'transparent'}
               />
             </Pressable>
           ) : null}

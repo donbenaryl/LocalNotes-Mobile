@@ -1015,7 +1015,7 @@ const en = {
     location: {
       all: 'All',
       allDescription: 'Show lists everywhere',
-      chooseLocation: 'Choose location',
+      chooseLocation: 'Location',
       enableTitle: 'Enable location',
       enableDescription: 'See places near you',
       openSettings: 'Open Settings',
@@ -1057,6 +1057,9 @@ const en = {
       moreBranches: '+ {{count}}',
       seeMoreBranches: 'See {{count}} more branches',
       showLessBranches: 'Show less',
+      save: 'Save business',
+      saved: 'Saved',
+      saveError: 'Could not update your saved businesses. Try again.',
     },
     filters: {
       category: 'Category',
@@ -1117,6 +1120,9 @@ const en = {
       emptyListsDescription: 'Lists you bookmark from other curators will show up here',
       emptyPicksTitle: 'No saved picks yet',
       emptyPicksDescription: 'Picks you bookmark from other people will show up here',
+      businessesLabel: 'Businesses',
+      emptyBusinessesTitle: 'No saved businesses yet',
+      emptyBusinessesDescription: 'Businesses you bookmark will show up here',
     },
     sharedWithMe: {
       toggleWithMe: 'Shared With Me',
@@ -1623,6 +1629,7 @@ const en = {
     actions: {
       savedYourList: 'saved your list',
       likedYourList: 'liked your list',
+      savedYourBusiness: 'saved your business',
       startedFollowing: 'started following you',
       spotlightFeatured: 'your list was featured in Spotlight',
       businessViewed: 'viewed a business you follow',

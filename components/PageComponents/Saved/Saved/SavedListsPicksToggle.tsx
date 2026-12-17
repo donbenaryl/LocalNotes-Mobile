@@ -1,12 +1,13 @@
 import { Toggle } from "@/components/ui/Toggle";
 
-export type SavedSubTab = "lists" | "picks";
+export type SavedSubTab = "lists" | "picks" | "businesses";
 
 interface SavedListsPicksToggleProps {
   activeTab: SavedSubTab;
   onChange: (tab: SavedSubTab) => void;
   listsLabel: string;
   picksLabel: string;
+  businessesLabel: string;
 }
 
 export function SavedListsPicksToggle({
@@ -14,6 +15,7 @@ export function SavedListsPicksToggle({
   onChange,
   listsLabel,
   picksLabel,
+  businessesLabel,
 }: SavedListsPicksToggleProps) {
   return (
     <Toggle
@@ -22,6 +24,7 @@ export function SavedListsPicksToggle({
       options={[
         { value: "lists", label: listsLabel },
         { value: "picks", label: picksLabel },
+        { value: "businesses", label: businessesLabel },
       ]}
       className="mb-4 self-start"
     />

@@ -16,7 +16,7 @@ export type NotificationFilter =
 const FILTER_TYPE_MAP: Record<NotificationFilter, string[] | null> = {
   all: null,
   mentions: ['COMMENT_MENTION'],
-  saves: ['LIST_WAS_SAVED'],
+  saves: ['LIST_WAS_SAVED', 'BUSINESS_WAS_SAVED'],
   new_lists: ['FOLLOWED_USER_NEW_LIST', 'FOLLOWED_USER_LIST_UPDATED'],
   offers: [
     'SPOTLIGHT_FEATURED',

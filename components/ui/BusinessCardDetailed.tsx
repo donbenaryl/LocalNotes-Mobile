@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ChevronUp, MapPin, Send } from "lucide-react-native";
+import { Bookmark, ChevronUp, MapPin, Send } from "lucide-react-native";
+import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { CardHero } from "@/components/ui/CardHero";
@@ -9,6 +10,9 @@ import { ListAuthorRow } from "@/components/ui/ListAuthorRow";
 import { ScrollableContainer } from "@/components/ui/ScrollableContainer";
 import { overlays } from "@/stores/useOverlayStore";
 import { useBusinessFollow } from "@/hooks/useBusinessFollow";
+import { useBusinessSave } from "@/hooks/useBusinessSave";
+import { brandColor } from "@/constants/colors";
+import { cn } from "@/utils/cn";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useThemeStore } from "@/stores/useThemeStore";
 import type {
@@ -90,11 +94,19 @@ export function BusinessCardDetailed({
     business.is_followed ?? false,
     onFollowChange,
   );
+  const {
+    isSaved,
+    saveCount,
+    isSaving,
+    toggle: toggleSave,
+  } = useBusinessSave(business.id, business.is_saved ?? false, business.save_count ?? 0);
   const [branchesExpanded, setBranchesExpanded] = useState(false);
 
-  useEffect(() => {
+  const [expandedForId, setExpandedForId] = useState(business.id);
+  if (expandedForId !== business.id) {
+    setExpandedForId(business.id);
     setBranchesExpanded(false);
-  }, [business.id]);
+  }
 
   const logoUrl = getBusinessLogoUrl(business);
   const location = getPrimaryLocation(business);
@@ -111,6 +123,11 @@ export function BusinessCardDetailed({
   const followerCount = business.follower_count ?? 0;
   const isDark = theme === "dark";
   const iconColor = isDark ? "#A79E92" : "#6C727F";
+  // Save button colors mirror ListEngagementRow so list and business cards match.
+  const { colorScheme } = useColorScheme();
+  const saveIsDark = colorScheme === "dark";
+  const saveIconBrand = brandColor(saveIsDark);
+  const saveIconMuted = saveIsDark ? "#A79E92" : "#4b4f57";
   const showHeroFollow = Boolean(logoUrl) && !isOwnBusiness;
   const showIdentityBlock =
     !logoUrl || Boolean(business.bio) || showHeroFollow;
@@ -300,6 +317,33 @@ export function BusinessCardDetailed({
           <Text className="text-sm text-gray-300 dark:text-dk-faint">·</Text>
           <Text className="font-geist-medium text-sm text-gray-500 dark:text-dk-muted">
             {t("home.business.followersCount", { count: followerCount })}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={(e) => {
+            e.stopPropagation?.();
+            void toggleSave();
+          }}
+          disabled={isSaving || isOwnBusiness}
+          accessibilityRole="button"
+          accessibilityLabel={isSaved ? t("home.business.saved") : t("home.business.save")}
+          accessibilityState={{ disabled: isSaving || isOwnBusiness, selected: isSaved }}
+          className="shrink-0 cursor-pointer flex-row items-center gap-1.5"
+          hitSlop={4}
+        >
+          <Bookmark
+            size={18}
+            color={isSaved ? saveIconBrand : saveIconMuted}
+            fill={isSaved ? saveIconBrand : "transparent"}
+          />
+          <Text
+            className={cn(
+              "font-geist-semibold text-md",
+              isSaved ? "text-brand dark:text-dk-text" : "text-gray-500 dark:text-dk-muted",
+            )}
+          >
+            {t("home.savesCountShort", { count: saveCount })}
           </Text>
         </Pressable>
 

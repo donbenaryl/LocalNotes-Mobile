@@ -31,6 +31,7 @@ interface BadgeConfig {
 function getBadgeConfig(type: string): BadgeConfig {
   switch (type) {
     case 'LIST_WAS_SAVED':
+    case 'BUSINESS_WAS_SAVED':
       return { icon: Bookmark, bgClass: 'bg-emerald-700' };
     case 'LIST_WAS_LIKED':
       return { icon: Heart, bgClass: 'bg-rose-600' };
@@ -72,6 +73,8 @@ export function NotificationRow({ item, onPress }: NotificationRowProps) {
     switch (item.notification_type) {
       case 'LIST_WAS_SAVED':
         return t('notifications.actions.savedYourList');
+      case 'BUSINESS_WAS_SAVED':
+        return t('notifications.actions.savedYourBusiness');
       case 'LIST_WAS_LIKED':
         return t('notifications.actions.likedYourList');
       case 'NEW_FOLLOWER':

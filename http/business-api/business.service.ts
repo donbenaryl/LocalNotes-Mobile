@@ -248,6 +248,25 @@ class BusinessService extends AppHttpService{
             path: `/${businessId}/like`,
         });
     }
+    async saveBusiness(businessId: string) {
+        return await this.SendRequest<{ is_saved: boolean }>({
+            method: "post",
+            path: `/${businessId}/save`,
+        });
+    }
+    async unsaveBusiness(businessId: string) {
+        return await this.SendRequest<{ is_saved: boolean }>({
+            method: "delete",
+            path: `/${businessId}/save`,
+        });
+    }
+    async fetchSavedBusinesses(page = 1) {
+        return await this.SendRequest<BusinessItemDAO[]>({
+            method: "get",
+            path: "/saved",
+            query: { page },
+        });
+    }
     async fetchBusinessNotes(businessId: string) {
         return await this.SendRequest<NoteDAO[]>({
             method: "get",

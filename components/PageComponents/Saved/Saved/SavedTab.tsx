@@ -1,20 +1,30 @@
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Bookmark, Package } from "lucide-react-native";
-import { useRegisterSectionPullToRefresh } from "@/components/ui/SectionPullToRefreshContext";
+import { Bookmark, Building2, Package } from "lucide-react-native";
+import {
+  useRegisterSectionInfiniteScroll,
+  useRegisterSectionPullToRefresh,
+} from "@/components/ui/SectionPullToRefreshContext";
+import { BusinessCardDetailed } from "@/components/ui/BusinessCardDetailed";
 import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
 import { WindowedList } from "@/components/ui/WindowedList";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import { useProfile, useProfilePicks } from "@/hooks/useProfileList";
+import { useSavedBusinesses } from "@/hooks/useSavedBusinesses";
 import { SavedSectionState } from "@/components/PageComponents/Saved/SavedSectionState";
 import { SavedListsPicksToggle, type SavedSubTab } from "./SavedListsPicksToggle";
 
 type SavedList = React.ComponentProps<typeof ListCardDetailed>["list"];
+type SavedBusiness = React.ComponentProps<typeof BusinessCardDetailed>["business"];
 
 // Stable references so WindowedList blocks can memoize.
 const getSavedListKey = (list: SavedList) => list.id;
 const renderSavedList = (list: SavedList) => <ListCardDetailed list={list} />;
+const getSavedBusinessKey = (business: SavedBusiness) => business.id;
+const renderSavedBusiness = (business: SavedBusiness) => (
+  <BusinessCardDetailed business={business} />
+);
 
 export function SavedTab() {
   const { t } = useTranslation();
@@ -36,6 +46,17 @@ export function SavedTab() {
     refetch: refetchPicks,
   } = useProfilePicks("Favorites only", subTab === "picks");
 
+  const {
+    businesses: savedBusinesses,
+    isPending: businessesPending,
+    isError: businessesError,
+    isRefetching: businessesRefetching,
+    refetch: refetchBusinesses,
+    fetchNextPage: fetchNextBusinessesPage,
+    hasNextPage: hasNextBusinessesPage,
+    isFetchingNextPage: isFetchingNextBusinessesPage,
+  } = useSavedBusinesses(subTab === "businesses");
+
   const { leftColumn, rightColumn } = useMemo(() => {
     const left = savedPicks.filter((_, index) => index % 2 === 0);
     const right = savedPicks.filter((_, index) => index % 2 === 1);
@@ -49,16 +70,38 @@ export function SavedTab() {
     ? t("saved.saved.picksLabel")
     : `${t("saved.saved.picksLabel")} ${savedPicks.length}`;
 
-  const isRefetching = subTab === "lists" ? listsRefetching : picksRefetching;
+  const businessesLabel = businessesPending
+    ? t("saved.saved.businessesLabel")
+    : `${t("saved.saved.businessesLabel")} ${savedBusinesses.length}`;
+
+  const isRefetching =
+    subTab === "lists"
+      ? listsRefetching
+      : subTab === "picks"
+        ? picksRefetching
+        : businessesRefetching;
   const handleRefresh = useCallback(() => {
     if (subTab === "lists") {
       void refetchLists();
-    } else {
+    } else if (subTab === "picks") {
       void refetchPicks();
+    } else {
+      void refetchBusinesses();
     }
-  }, [subTab, refetchLists, refetchPicks]);
+  }, [subTab, refetchLists, refetchPicks, refetchBusinesses]);
 
   useRegisterSectionPullToRefresh("saved", handleRefresh, isRefetching);
+
+  const handleLoadMore = useCallback(() => {
+    void fetchNextBusinessesPage();
+  }, [fetchNextBusinessesPage]);
+
+  useRegisterSectionInfiniteScroll(
+    "saved",
+    handleLoadMore,
+    subTab === "businesses" && hasNextBusinessesPage,
+    isFetchingNextBusinessesPage,
+  );
 
   return (
     <View className="px-4">
@@ -67,6 +110,7 @@ export function SavedTab() {
         onChange={setSubTab}
         listsLabel={listsLabel}
         picksLabel={picksLabel}
+        businessesLabel={businessesLabel}
       />
 
       {subTab === "lists" ? (
@@ -83,6 +127,22 @@ export function SavedTab() {
             items={savedLists}
             getKey={getSavedListKey}
             renderItem={renderSavedList}
+          />
+        </SavedSectionState>
+      ) : subTab === "businesses" ? (
+        <SavedSectionState
+          isPending={businessesPending}
+          isError={businessesError}
+          isEmpty={savedBusinesses.length === 0}
+          onRetry={() => void refetchBusinesses()}
+          emptyIcon={<Building2 size={40} color="#D1D5DB" />}
+          emptyTitle={t("saved.saved.emptyBusinessesTitle")}
+          emptyDescription={t("saved.saved.emptyBusinessesDescription")}
+        >
+          <WindowedList
+            items={savedBusinesses}
+            getKey={getSavedBusinessKey}
+            renderItem={renderSavedBusiness}
           />
         </SavedSectionState>
       ) : (
