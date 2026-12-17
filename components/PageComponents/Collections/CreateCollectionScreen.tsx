@@ -29,7 +29,12 @@ const ITEM_TYPES: CollectionItemType[] = ["pick", "list", "business", "collectio
 export function CreateCollectionScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const params = useLocalSearchParams<{ item_type?: string; item_id?: string }>();
+  const params = useLocalSearchParams<{
+    item_type?: string;
+    item_id?: string;
+    parent_id?: string;
+    parent_name?: string;
+  }>();
   const { createCollection } = useCollectionMutations();
 
   const [name, setName] = useState("");
@@ -38,6 +43,8 @@ export function CreateCollectionScreen() {
 
   const itemType = ITEM_TYPES.find((type) => type === params.item_type);
   const itemId = params.item_id;
+  const parentId = params.parent_id;
+  const parentName = params.parent_name;
   const canSave =
     isCollectionNameValid(name) &&
     (privacy !== "Specific People" || users.length > 0) &&
@@ -51,6 +58,7 @@ export function CreateCollectionScreen() {
         name: trimmed,
         privacy,
         shared_with: privacy === "Specific People" ? users.map((u) => u.id) : [],
+        ...(parentId ? { parent: parentId } : {}),
         ...(itemType && itemId ? { item_type: itemType, item_id: itemId } : {}),
       });
     } catch (error) {
@@ -61,7 +69,11 @@ export function CreateCollectionScreen() {
       return;
     }
     router.back();
-    showSavedToCollectionToast(trimmed, t);
+    if (parentId && parentName) {
+      toast.success(t("collections.create.createdIn", { name: parentName }));
+    } else {
+      showSavedToCollectionToast(trimmed, t);
+    }
   };
 
   return (
@@ -72,6 +84,11 @@ export function CreateCollectionScreen() {
         bottomOffset={120}
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 120, gap: 24 }}
       >
+        {parentId && parentName ? (
+          <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
+            {t("collections.create.insideLabel", { name: parentName })}
+          </Text>
+        ) : null}
         <View>
           <FieldLabel label={t("collections.create.nameLabel")} required />
           <TextInput

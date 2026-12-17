@@ -1,8 +1,14 @@
 import { useCallback } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  Text,
+  View,
+} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Lock } from "lucide-react-native";
+import { Lock, Plus } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -10,12 +16,15 @@ import { EmptyScreen } from "@/components/ui/EmptyScreen";
 import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
 import { useCollectionDetail } from "@/hooks/useCollectionDetail";
+import { useCollectionChildren } from "@/hooks/useCollectionChildren";
 import { useCollectionItems } from "@/hooks/useCollectionItems";
 import type { CollectionItemDAO } from "@/http/collection-api/types";
+import { CollectionBreadcrumb } from "./CollectionBreadcrumb";
 import { CollectionItemCard } from "./CollectionItemCard";
+import { CollectionsGrid } from "./CollectionsGrid";
 import { CollectionMenu } from "./CollectionMenu";
 import { CollectionViewerMenu } from "./CollectionViewerMenu";
-import { canShareCollection } from "@/utils/collectionMenu";
+import { canCreateInside, canShareCollection } from "@/utils/collectionMenu";
 
 /** Collection detail: header (name, lock, count, owner menu) and the mixed feed of members. */
 export function CollectionDetailScreen() {
@@ -37,13 +46,18 @@ export function CollectionDetailScreen() {
     isFetchingNextPage,
   } = useCollectionItems(collectionId);
 
+  const childrenQuery = useCollectionChildren(collectionId);
+  const { children } = childrenQuery;
+
   const collection = detail.data;
   const isOwner = collection?.is_owner ?? false;
+  const canAddInside = isOwner && collection ? canCreateInside(collection.depth) : false;
 
   const handleRefresh = useCallback(() => {
     void detail.refetch();
     void refetch();
-  }, [detail, refetch]);
+    void childrenQuery.refetch();
+  }, [detail, refetch, childrenQuery]);
 
   const renderItem = useCallback(
     ({ item }: { item: CollectionItemDAO }) => (
@@ -59,7 +73,10 @@ export function CollectionDetailScreen() {
 
   if (detail.isPending) {
     return (
-      <SafeAreaView edges={["bottom"]} className="flex-1 bg-page dark:bg-dk-page">
+      <SafeAreaView
+        edges={["bottom"]}
+        className="flex-1 bg-page dark:bg-dk-page"
+      >
         <PageHeader />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator />
@@ -70,7 +87,10 @@ export function CollectionDetailScreen() {
 
   if (detail.isError || !collection) {
     return (
-      <SafeAreaView edges={["bottom"]} className="flex-1 bg-page dark:bg-dk-page">
+      <SafeAreaView
+        edges={["bottom"]}
+        className="flex-1 bg-page dark:bg-dk-page"
+      >
         <PageHeader />
         <View className="flex-1 items-center justify-center gap-4 px-6">
           <Text className="text-center font-geist text-sm text-gray-500 dark:text-dk-muted">
@@ -94,7 +114,11 @@ export function CollectionDetailScreen() {
         title={collection.name}
         rightChild={
           isOwner ? (
-            <CollectionMenu collection={collection} onDeleted={() => router.back()} />
+            <CollectionMenu
+              collection={collection}
+              height={collection.height}
+              onDeleted={() => router.back()}
+            />
           ) : canShareCollection(collection) ? (
             <CollectionViewerMenu collection={collection} />
           ) : undefined
@@ -105,25 +129,73 @@ export function CollectionDetailScreen() {
         keyExtractor={(entry) => entry.id}
         renderItem={renderItem}
         ItemSeparatorComponent={() => <View className="h-4" />}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120, paddingTop: 8 }}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={handleRefresh} />}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingBottom: 120,
+          paddingTop: 8,
+        }}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={handleRefresh} />
+        }
         onEndReachedThreshold={0.6}
         onEndReached={() => {
           if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+          if (childrenQuery.hasNextPage && !childrenQuery.isFetchingNextPage) {
+            void childrenQuery.fetchNextPage();
+          }
         }}
         ListHeaderComponent={
-          <View className="mb-4 flex-row items-center gap-2">
-            {collection.privacy === "Private" ? (
-              <Lock
-                size={14}
-                color={iconColor}
-                accessibilityLabel={t("collections.card.privateA11y")}
-              />
+          <View className="mb-4">
+            <CollectionBreadcrumb
+              ancestors={collection.breadcrumb}
+              currentName={collection.name}
+            />
+            <View className="flex-row items-center gap-2">
+              {collection.privacy === "Private" ? (
+                <Lock
+                  size={14}
+                  color={iconColor}
+                  accessibilityLabel={t("collections.card.privateA11y")}
+                />
+              ) : null}
+              <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
+                {t("collections.card.itemCount", {
+                  count: collection.item_count,
+                })}
+                {!isOwner
+                  ? ` · ${t("collections.detail.by", { name: collection.owner.name })}`
+                  : ""}
+              </Text>
+            </View>
+            {canAddInside || children.length > 0 ? (
+              <View className="mt-4 gap-2">
+                <View className="flex-row items-center justify-between">
+                  {children.length > 0 ? (
+                    <Text className="font-geist-semibold text-sm text-ink dark:text-dk-text">
+                      {t("collections.detail.subCollections")}
+                    </Text>
+                  ) : (
+                    <View />
+                  )}
+                  {canAddInside ? (
+                    <LocalNotesButton
+                      label={t("collections.detail.newInside")}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/collections/new",
+                          params: { parent_id: collection.id, parent_name: collection.name },
+                        })
+                      }
+                      variant="light"
+                      size="sm"
+                      isWidthFull={false}
+                      leftIcon={<Plus size={16} color={iconColor} />}
+                    />
+                  ) : null}
+                </View>
+                {children.length > 0 ? <CollectionsGrid collections={children} /> : null}
+              </View>
             ) : null}
-            <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
-              {t("collections.card.itemCount", { count: collection.item_count })}
-              {!isOwner ? ` · ${t("collections.detail.by", { name: collection.owner.name })}` : ""}
-            </Text>
           </View>
         }
         ListEmptyComponent={
@@ -135,7 +207,7 @@ export function CollectionDetailScreen() {
             <Text className="py-12 text-center font-geist text-sm text-red-500">
               {t("collections.errors.load")}
             </Text>
-          ) : (
+          ) : children.length > 0 ? undefined : (
             <EmptyScreen
               title={t("collections.detail.emptyTitle")}
               description={t("collections.detail.emptyDescription")}

@@ -44,7 +44,10 @@ export interface CollectionBreadcrumbEntry {
 
 export interface CollectionDetailDAO extends CollectionDAO {
   breadcrumb: CollectionBreadcrumbEntry[];
+  /** Depth from the root (root = 1). */
   depth: number;
+  /** Levels in this collection's subtree (leaf = 1); `depth + height` must stay within the cap. */
+  height: number;
 }
 
 /** A collection row in the membership sheet: the card plus whether it holds the item. */

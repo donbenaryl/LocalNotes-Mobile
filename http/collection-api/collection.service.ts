@@ -46,6 +46,15 @@ class CollectionService extends AppHttpService {
     });
   }
 
+  /** Direct children the viewer may see (each child's own privacy applies). */
+  async fetchChildren(collectionId: string, query: CollectionPageQuery = {}) {
+    return await this.SendRequest<CollectionDAO[]>({
+      method: "get",
+      path: `/${collectionId}/children/`,
+      query,
+    });
+  }
+
   async fetchProfileCollections(userId: string, query: CollectionPageQuery = {}) {
     return await this.accountCollections.fetchProfileCollections(userId, query);
   }

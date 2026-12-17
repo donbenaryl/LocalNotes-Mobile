@@ -11,6 +11,7 @@ export const collectionKeys = {
   mine: (parent: string) => ["collections", "mine", parent] as const,
   mineRoot: () => ["collections", "mine"] as const,
   detail: (id: string) => ["collections", "detail", id] as const,
+  children: (id: string) => ["collections", "children", id] as const,
   items: (id: string) => ["collections", "items", id] as const,
   membership: (type: CollectionItemType, id: string) =>
     ["collections", "membership", type, id] as const,

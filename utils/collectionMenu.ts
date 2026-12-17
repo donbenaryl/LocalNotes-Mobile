@@ -1,4 +1,8 @@
-import type { CollectionDAO, CollectionPrivacy } from "@/http/collection-api/types";
+import {
+  COLLECTION_MAX_DEPTH,
+  type CollectionDAO,
+  type CollectionPrivacy,
+} from "@/http/collection-api/types";
 
 /** Joins the web origin and the share path from `POST /collections/{id}/share/`. */
 export function buildCollectionShareUrl(webUrl: string, path: string): string {
@@ -12,17 +16,50 @@ export function canShareCollection(collection: Pick<CollectionDAO, "privacy">): 
   return collection.privacy === "Public";
 }
 
+/** A new (leaf) collection can be created inside a collection at `depth` only below the cap. */
+export function canCreateInside(depth: number): boolean {
+  return canNestUnder(depth, 1);
+}
+
+/** True when a subtree of `subtreeHeight` levels fits under a target at `targetDepth` (cap 3). */
+export function canNestUnder(targetDepth: number, subtreeHeight: number): boolean {
+  return targetDepth + subtreeHeight <= COLLECTION_MAX_DEPTH;
+}
+
+export interface MovePickerRow<T> {
+  collection: T;
+  /** The row can be chosen as the destination. */
+  selectable: boolean;
+  /** The row can be opened to browse its children. */
+  canOpen: boolean;
+}
+
+interface MovePickerContext {
+  /** The collection being moved; it and its descendants are never offered (no cycles). */
+  excludeId?: string;
+  /** Where the thing being moved lives now; shown, but not selectable. */
+  currentId?: string | null;
+  /** Depth of the collections being listed (root = 1). */
+  depth: number;
+  /** Levels in the moved subtree (collection = its height, item = 0). */
+  subtreeHeight: number;
+}
+
 /**
- * Collections that can receive a move: not the one being moved, and not where it already is.
- * Full descendant exclusion and the depth cap are enforced by the backend (Phase 7 adds the
- * nested picker); the root-only list used here cannot create a cycle.
+ * Rows for one level of the nested move picker. The backend stays the source of truth for cycles
+ * and the depth cap; this mirrors it so invalid destinations are never offered.
  */
-export function getMoveTargets<T extends Pick<CollectionDAO, "id">>(
+export function buildMovePickerRows<T extends Pick<CollectionDAO, "id">>(
   collections: T[],
-  excludeId: string,
-  currentParentId: string | null,
-): T[] {
-  return collections.filter((c) => c.id !== excludeId && c.id !== currentParentId);
+  { excludeId = "", currentId = null, depth, subtreeHeight }: MovePickerContext,
+): MovePickerRow<T>[] {
+  return collections
+    .filter((c) => c.id !== excludeId)
+    .map((collection) => ({
+      collection,
+      selectable: collection.id !== currentId && canNestUnder(depth, subtreeHeight),
+      canOpen: canNestUnder(depth + 1, subtreeHeight),
+    }));
 }
 
 interface PrivacyDraft {

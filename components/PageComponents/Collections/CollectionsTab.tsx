@@ -44,14 +44,16 @@ export function CollectionsTab({ collections, isPending, isError, onRetry }: Col
       }
     >
       <View className="gap-4">
-        <LocalNotesButton
-          label={t("collections.tab.create")}
-          onPress={openCreate}
-          variant="light"
-          size="sm"
-          isWidthFull={false}
-          leftIcon={<Plus size={16} color="#6B7280" />}
-        />
+        <View className="w-full flex-row justify-end">
+          <LocalNotesButton
+            label={t("collections.tab.create")}
+            onPress={openCreate}
+            variant="light"
+            size="sm"
+            isWidthFull={false}
+            leftIcon={<Plus size={16} color="#6B7280" />}
+          />
+        </View>
         <CollectionsGrid collections={collections} />
       </View>
     </SavedSectionState>

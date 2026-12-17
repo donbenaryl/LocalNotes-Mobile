@@ -387,6 +387,7 @@ const en = {
       businessTitle: 'Business',
       businessDesc: 'List for your brand or venue',
       back: 'Back',
+      moveHere: 'Move into {{name}}',
       detailsKicker: 'Your details',
       individualDetailsTitle: 'Tell us about yourself.',
       businessDetailsTitle: 'Tell us about your business.',
@@ -1185,6 +1186,8 @@ const en = {
     },
     create: {
       title: 'Create new collection',
+      insideLabel: 'Inside {{name}}',
+      createdIn: 'Created in {{name}}',
       nameLabel: 'Name',
       namePlaceholder: 'Enter collection name',
       nameCounter: '{{count}}/{{max}}',
@@ -1204,7 +1207,7 @@ const en = {
     tab: {
       emptyTitle: 'Make collections to organize your saves.',
       emptyDescription: 'Group picks, lists and businesses into folders for quick revisits.',
-      create: 'New collection',
+      create: 'Collection',
     },
     detail: {
       emptyTitle: 'This collection is empty',
@@ -1212,6 +1215,11 @@ const en = {
       notFound: 'This collection is not available.',
       retry: 'Try again',
       by: 'By {{name}}',
+      breadcrumbA11y: 'Collection path',
+      hiddenAncestor: 'Private collection',
+      openAncestorA11y: 'Open {{name}}',
+      subCollections: 'Collections inside',
+      newInside: 'Collection',
     },
     menu: {
       open: 'Collection options',
@@ -1237,6 +1245,11 @@ const en = {
       topLevelSubtitle: 'Not inside another collection',
       empty: 'You have no other collections.',
       moved: 'Moved to {{name}}',
+      back: 'Back',
+      openA11y: 'Open {{name}}',
+      currentLocation: 'Current location',
+      emptyLevel: 'No collections here.',
+      tooDeep: 'Collections can be nested up to 3 levels deep.',
     },
     delete: {
       title: 'Delete collection?',

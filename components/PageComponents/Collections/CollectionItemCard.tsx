@@ -110,7 +110,7 @@ export function CollectionItemCard({
         <CollectionPickerSheet
           visible={moving}
           title={t("collections.move.itemTitle")}
-          excludeId={collectionId}
+          currentParentId={collectionId}
           onClose={() => setMoving(false)}
           onSelect={(target) => void handleMove(target)}
         />

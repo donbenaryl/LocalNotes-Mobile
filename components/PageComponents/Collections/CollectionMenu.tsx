@@ -16,12 +16,14 @@ type ActiveModal = "rename" | "privacy" | "move" | "delete" | null;
 
 interface CollectionMenuProps {
   collection: CollectionDAO;
+  /** Levels in this collection's subtree (detail `height`); bounds where it can be nested. */
+  height?: number;
   /** Called after a successful delete so the screen can leave. */
   onDeleted: () => void;
 }
 
 /** Owner menu for a collection: Rename, Privacy, Share (public only), Move, Delete. */
-export function CollectionMenu({ collection, onDeleted }: CollectionMenuProps) {
+export function CollectionMenu({ collection, height = 1, onDeleted }: CollectionMenuProps) {
   const { t } = useTranslation();
   const { updateCollection, deleteCollection, moveCollection } = useCollectionMutations();
   const [modal, setModal] = useState<ActiveModal>(null);
@@ -138,6 +140,7 @@ export function CollectionMenu({ collection, onDeleted }: CollectionMenuProps) {
         excludeId={collection.id}
         currentParentId={collection.parent_id}
         allowTopLevel
+        subtreeHeight={height}
         onClose={close}
         onSelect={(target) => void handleMove(target)}
       />

@@ -2,7 +2,9 @@ import {
   buildCollectionShareUrl,
   canSavePrivacy,
   canShareCollection,
-  getMoveTargets,
+  buildMovePickerRows,
+  canCreateInside,
+  canNestUnder,
 } from "./collectionMenu";
 
 describe("buildCollectionShareUrl", () => {
@@ -20,13 +22,48 @@ describe("canShareCollection", () => {
   });
 });
 
-describe("getMoveTargets", () => {
-  const all = [{ id: "a" }, { id: "b" }, { id: "c" }];
-  it("excludes the moved collection and its current parent", () => {
-    expect(getMoveTargets(all, "a", "b")).toEqual([{ id: "c" }]);
+describe("canNestUnder", () => {
+  it("allows a subtree only while depth + height stays within 3", () => {
+    expect(canNestUnder(1, 1)).toBe(true);
+    expect(canNestUnder(2, 1)).toBe(true);
+    expect(canNestUnder(3, 1)).toBe(false);
+    expect(canNestUnder(2, 2)).toBe(false);
+    expect(canNestUnder(1, 3)).toBe(false);
+    expect(canNestUnder(3, 0)).toBe(true);
   });
-  it("keeps everything else when there is no parent", () => {
-    expect(getMoveTargets(all, "a", null)).toEqual([{ id: "b" }, { id: "c" }]);
+});
+
+describe("canCreateInside", () => {
+  it("is allowed at depth 1 and 2, not at the depth-3 cap", () => {
+    expect(canCreateInside(1)).toBe(true);
+    expect(canCreateInside(2)).toBe(true);
+    expect(canCreateInside(3)).toBe(false);
+  });
+});
+
+describe("buildMovePickerRows", () => {
+  const all = [{ id: "a" }, { id: "b" }, { id: "c" }];
+
+  it("hides the moved collection so it and its descendants are unreachable", () => {
+    const rows = buildMovePickerRows(all, { excludeId: "a", depth: 1, subtreeHeight: 1 });
+    expect(rows.map((r) => r.collection.id)).toEqual(["b", "c"]);
+  });
+
+  it("shows where it lives now but does not let it be chosen", () => {
+    const rows = buildMovePickerRows(all, { currentId: "b", depth: 1, subtreeHeight: 1 });
+    expect(rows.find((r) => r.collection.id === "b")).toMatchObject({ selectable: false, canOpen: true });
+    expect(rows.find((r) => r.collection.id === "c")).toMatchObject({ selectable: true });
+  });
+
+  it("blocks targets that would make depth 4", () => {
+    // A collection with one child level (height 2) cannot go under a depth-2 target.
+    const rows = buildMovePickerRows(all, { depth: 2, subtreeHeight: 2 });
+    expect(rows.every((r) => !r.selectable && !r.canOpen)).toBe(true);
+  });
+
+  it("lets items go into depth-3 collections but not browse deeper", () => {
+    const rows = buildMovePickerRows(all, { depth: 3, subtreeHeight: 0 });
+    expect(rows.every((r) => r.selectable && !r.canOpen)).toBe(true);
   });
 });
 

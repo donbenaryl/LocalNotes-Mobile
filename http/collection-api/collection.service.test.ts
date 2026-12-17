@@ -24,6 +24,13 @@ describe("collectionService", () => {
     });
   });
 
+  it("lists the visible children of a collection", async () => {
+    await collectionService.fetchChildren("c1", { page: 2 });
+    expect(mockSendRequest).toHaveBeenCalledWith({
+      base: "/collections", method: "get", path: "/c1/children/", query: { page: 2 },
+    });
+  });
+
   it("fetches profile collections under /accounts", async () => {
     await collectionService.fetchProfileCollections("u1", { page: 1 });
     expect(mockSendRequest).toHaveBeenCalledWith({
