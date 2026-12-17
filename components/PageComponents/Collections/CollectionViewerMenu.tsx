@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Share2 } from "lucide-react-native";
+import { Send } from "lucide-react-native";
 import { CardOptionsMenu } from "@/components/ui/CardOptionsMenu";
 import { useShareCollection } from "@/hooks/useShareCollection";
 import type { CollectionDAO } from "@/http/collection-api/types";
@@ -20,7 +20,7 @@ export function CollectionViewerMenu({ collection }: CollectionViewerMenuProps) 
           kind: "action",
           key: "share",
           label: t("collections.menu.share"),
-          icon: Share2,
+          icon: Send,
           onPress: share,
         },
       ]}
