@@ -58,6 +58,8 @@ interface ListCardDetailedProps {
   viewOrigin?: ViewOrigin;
   /** When set, replaces the default list-detail open (for example to dismiss a parent sheet first). */
   onOpen?: () => void;
+  /** Appended to the options menu (e.g. collection Move / Remove). */
+  extraMenuItems?: CardOptionsMenuItem[];
 }
 
 function stripHtml(html: string): string {
@@ -185,6 +187,7 @@ function ListCardDetailedImpl({
   onCollapse,
   viewOrigin: viewOriginProp,
   onOpen,
+  extraMenuItems,
 }: ListCardDetailedProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -324,6 +327,7 @@ function ListCardDetailedImpl({
           variant: "destructive",
           onPress: handleDeletePress,
         },
+        ...(extraMenuItems ?? []),
       ];
     }
 
@@ -356,8 +360,9 @@ function ListCardDetailedImpl({
         variant: "destructive",
         onPress: handleReport,
       },
+      ...(extraMenuItems ?? []),
     ];
-  }, [t, isOwnList, handleEdit, handleDeletePress, handleReport]);
+  }, [t, isOwnList, extraMenuItems, handleEdit, handleDeletePress, handleReport]);
 
   const isDark = theme === "dark";
   const iconDim = isDark ? "#8F877C" : "#9EA4AF";

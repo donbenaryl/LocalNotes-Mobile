@@ -2,7 +2,6 @@ import { memo, useMemo, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { WindowedBlock } from "@/components/ui/WindowedBlock";
 import { chunk } from "@/utils/feedWindow";
-import { pickCoverImageUrl } from "@/utils/pickVideoMedia";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import type { ListItemPublic } from "@/http/list-api/types";
 
@@ -34,8 +33,7 @@ const MATCH_OVERLAY_PADDING = 40; // pt-10 applied when there's no hero image
  * are the same height, which real onLayout measurement can't resolve before paint.
  */
 function estimatePickHeight(item: ListItemPublic, columnWidth: number): number {
-  // PickCard shows a hero for a photo or a video thumbnail.
-  const hasImage = pickCoverImageUrl(item) !== null;
+  const hasImage = (item.images?.length ?? 0) > 0;
   let height = hasImage ? columnWidth * HERO_ASPECT_RATIO : 0;
 
   let bodyHeight = BODY_BASE_HEIGHT;

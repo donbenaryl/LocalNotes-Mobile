@@ -5,6 +5,7 @@ import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { CardHero } from "@/components/ui/CardHero";
+import { CardOptionsMenu, type CardOptionsMenuItem } from "@/components/ui/CardOptionsMenu";
 import { FollowButton } from "@/components/ui/FollowButton";
 import { ListAuthorRow } from "@/components/ui/ListAuthorRow";
 import { ScrollableContainer } from "@/components/ui/ScrollableContainer";
@@ -30,6 +31,8 @@ interface BusinessCardDetailedProps {
   business: BusinessItemDAO;
   viewOrigin?: ViewOrigin;
   onFollowChange?: (id: string, isFollowed: boolean) => void;
+  /** Shows an options menu with these items (e.g. collection Move / Remove). */
+  extraMenuItems?: CardOptionsMenuItem[];
 }
 
 function getPrimaryLocation(business: BusinessItemDAO): BusinessLocation | null {
@@ -84,6 +87,7 @@ export function BusinessCardDetailed({
   business,
   viewOrigin = "discovery",
   onFollowChange,
+  extraMenuItems,
 }: BusinessCardDetailedProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -152,6 +156,11 @@ export function BusinessCardDetailed({
   return (
     <>
     <WhiteBox className="overflow-hidden p-0">
+      {extraMenuItems && extraMenuItems.length > 0 ? (
+        <View className="absolute right-2 top-2 z-10 rounded-full bg-white/90 dark:bg-dk-page/80">
+          <CardOptionsMenu items={extraMenuItems} />
+        </View>
+      ) : null}
       <Pressable
         onPress={handleOpen}
         accessibilityRole="button"

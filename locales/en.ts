@@ -1222,6 +1222,13 @@ const en = {
       openAncestorA11y: 'Open {{name}}',
       subCollections: 'Collections inside',
       newInside: 'New collection',
+      sections: {
+        picks: 'Picks',
+        lists: 'Lists',
+        businesses: 'Businesses',
+      },
+      showMore: 'Show {{count}} more',
+      showLess: 'Show less',
     },
     menu: {
       open: 'Collection options',
@@ -1266,6 +1273,9 @@ const en = {
       remove: 'Remove from collection',
       move: 'Move',
       removed: 'Removed from collection',
+      removeTitle: 'Remove from collection?',
+      removeMessage: 'It stays in your Saved. Only this collection no longer includes it.',
+      removeConfirm: 'Remove',
     },
     errors: {
       share: 'Could not share this collection. Try again.',

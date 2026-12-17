@@ -49,6 +49,8 @@ interface PickCardProps {
   onRefresh?: () => void;
   readOnly?: boolean;
   viewOrigin?: ViewOrigin;
+  /** Appended to the options menu (e.g. collection Move / Remove). */
+  extraMenuItems?: CardOptionsMenuItem[];
 }
 
 function PickCardCategoriesScroll({
@@ -340,6 +342,7 @@ function PickCardImpl({
   onRefresh,
   readOnly = false,
   viewOrigin,
+  extraMenuItems,
 }: PickCardProps) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
@@ -473,6 +476,7 @@ function PickCardImpl({
               onConfirm: handleDelete,
             }),
         },
+        ...(extraMenuItems ?? []),
       ];
     }
 
@@ -497,10 +501,11 @@ function PickCardImpl({
       });
     }
 
-    return items;
+    return extraMenuItems ? [...items, ...extraMenuItems] : items;
   }, [
     canManage,
     data,
+    extraMenuItems,
     handleDelete,
     onRefresh,
     t,

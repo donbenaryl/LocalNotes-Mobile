@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Lock, Plus } from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -22,7 +22,14 @@ import { useCollectionItems } from "@/hooks/useCollectionItems";
 import { useCreateCollectionStore } from "@/stores/useCreateCollectionStore";
 import type { CollectionItemDAO } from "@/http/collection-api/types";
 import { CollectionBreadcrumb } from "./CollectionBreadcrumb";
+import { BusinessCardDetailed } from "@/components/ui/BusinessCardDetailed";
+import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
+import { HomePicksGrid } from "@/components/ui/HomePicksGrid";
+import type { ListItemPublic } from "@/http/list-api/types";
 import { CollectionItemCard } from "./CollectionItemCard";
+import { CollectionPickEntry } from "./CollectionPickEntry";
+import { CollectionSection } from "./CollectionSection";
+import { useCollectionItemMenu } from "./useCollectionItemMenu";
 import { CollectionsEmptyState } from "./CollectionsEmptyState";
 import { CollectionsGrid } from "./CollectionsGrid";
 import { CollectionMenu } from "./CollectionMenu";
@@ -32,6 +39,56 @@ import {
   canShareCollection,
   type CollectionOrigin,
 } from "@/utils/collectionMenu";
+import {
+  CHILDREN_ROW_SIZE,
+  COLLECTION_SECTION_ROW_SIZE,
+  groupCollectionItems,
+  hiddenCount,
+  visibleEntries,
+  type CollectionSectionKey,
+} from "@/utils/collectionSections";
+
+type SectionRow =
+  | { key: CollectionSectionKey; entries: CollectionItemDAO[] }
+  | { key: "collections"; entries: CollectionItemDAO[] }
+  | { key: "children" };
+
+type ExpandedKey = CollectionSectionKey | "children";
+
+type EntryOf<T extends CollectionItemDAO["item_type"]> = Extract<
+  CollectionItemDAO,
+  { item_type: T }
+>;
+
+/** A list or business row: owns its menu hook so Move/Remove state stays per item. */
+function MemberRow({
+  collectionId,
+  entry,
+  canManage,
+}: {
+  collectionId: string;
+  entry: EntryOf<"list"> | EntryOf<"business">;
+  canManage: boolean;
+}) {
+  const { menuItems, pickerSheet } = useCollectionItemMenu({
+    collectionId,
+    entryId: entry.id,
+    canManage,
+  });
+  return (
+    <View>
+      {entry.item_type === "list" ? (
+        <ListCardDetailed list={entry.item} extraMenuItems={menuItems} />
+      ) : (
+        <BusinessCardDetailed
+          business={entry.item}
+          extraMenuItems={menuItems}
+        />
+      )}
+      {pickerSheet}
+    </View>
+  );
+}
 
 /** Collection detail: header (name, lock, count, owner menu) and the mixed feed of members. */
 export function CollectionDetailScreen() {
@@ -74,6 +131,41 @@ export function CollectionDetailScreen() {
   const isEmpty =
     !itemsPending && !itemsError && items.length === 0 && children.length === 0;
 
+  const [expanded, setExpanded] = useState<Record<ExpandedKey, boolean>>({
+    picks: false,
+    lists: false,
+    businesses: false,
+    children: false,
+  });
+  const [expandedFor, setExpandedFor] = useState(collectionId);
+  if (expandedFor !== collectionId) {
+    setExpandedFor(collectionId);
+    setExpanded({
+      picks: false,
+      lists: false,
+      businesses: false,
+      children: false,
+    });
+  }
+  const toggleSection = useCallback((key: ExpandedKey) => {
+    setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  const sections = useMemo((): SectionRow[] => {
+    const grouped = groupCollectionItems(items);
+    const rows: SectionRow[] = [];
+    if (grouped.picks.length > 0)
+      rows.push({ key: "picks", entries: grouped.picks });
+    if (grouped.lists.length > 0)
+      rows.push({ key: "lists", entries: grouped.lists });
+    if (grouped.businesses.length > 0)
+      rows.push({ key: "businesses", entries: grouped.businesses });
+    if (children.length > 0) rows.push({ key: "children" });
+    if (grouped.collections.length > 0)
+      rows.push({ key: "collections", entries: grouped.collections });
+    return rows;
+  }, [items, children.length]);
+
   const handleRefresh = useCallback(() => {
     void detail.refetch();
     void refetch();
@@ -81,16 +173,103 @@ export function CollectionDetailScreen() {
   }, [detail, refetch, childrenQuery]);
 
   const renderItem = useCallback(
-    ({ item }: { item: CollectionItemDAO }) => (
-      <CollectionItemCard
-        collectionId={collectionId}
-        entry={item}
-        canManage={isOwner}
-        onRefresh={handleRefresh}
-        origin={origin}
-      />
-    ),
-    [collectionId, isOwner, handleRefresh, origin],
+    ({ item: section }: { item: SectionRow }) => {
+      if (section.key === "children") {
+        return (
+          <CollectionSection
+            title={t("collections.detail.subCollections")}
+            hiddenCount={hiddenCount(children.length, CHILDREN_ROW_SIZE)}
+            expanded={expanded.children}
+            onToggle={() => toggleSection("children")}
+          >
+            <CollectionsGrid
+              collections={visibleEntries(
+                children,
+                CHILDREN_ROW_SIZE,
+                expanded.children,
+              )}
+              origin={origin}
+            />
+          </CollectionSection>
+        );
+      }
+
+      if (section.key === "collections") {
+        return (
+          <View className="gap-4">
+            {section.entries.map((entry) => (
+              <CollectionItemCard
+                key={entry.id}
+                collectionId={collectionId}
+                entry={entry}
+                canManage={isOwner}
+                onRefresh={handleRefresh}
+                origin={origin}
+              />
+            ))}
+          </View>
+        );
+      }
+
+      const key = section.key;
+      const rowSize = COLLECTION_SECTION_ROW_SIZE[key];
+      const isExpanded = expanded[key];
+      const shown = visibleEntries(section.entries, rowSize, isExpanded);
+
+      return (
+        <CollectionSection
+          title={t(`collections.detail.sections.${key}`)}
+          hiddenCount={hiddenCount(section.entries.length, rowSize)}
+          expanded={isExpanded}
+          onToggle={() => toggleSection(key)}
+        >
+          {key === "picks" ? (
+            <HomePicksGrid
+              picks={(shown as EntryOf<"pick">[]).map((entry) => entry.item)}
+              onRefresh={handleRefresh}
+              windowed={false}
+              renderPick={(pick: ListItemPublic) => {
+                const entry = (section.entries as EntryOf<"pick">[]).find(
+                  (candidate) => candidate.item.id === pick.id,
+                );
+                return entry ? (
+                  <CollectionPickEntry
+                    key={entry.id}
+                    collectionId={collectionId}
+                    entry={entry}
+                    canManage={isOwner}
+                    onRefresh={handleRefresh}
+                  />
+                ) : null;
+              }}
+            />
+          ) : (
+            <View className="gap-4">
+              {(shown as (EntryOf<"list"> | EntryOf<"business">)[]).map(
+                (entry) => (
+                  <MemberRow
+                    key={entry.id}
+                    collectionId={collectionId}
+                    entry={entry}
+                    canManage={isOwner}
+                  />
+                ),
+              )}
+            </View>
+          )}
+        </CollectionSection>
+      );
+    },
+    [
+      collectionId,
+      isOwner,
+      handleRefresh,
+      origin,
+      expanded,
+      t,
+      toggleSection,
+      children,
+    ],
   );
 
   if (detail.isPending) {
@@ -143,10 +322,10 @@ export function CollectionDetailScreen() {
         }
       />
       <FlatList
-        data={items}
-        keyExtractor={(entry) => entry.id}
+        data={sections}
+        keyExtractor={(section) => section.key}
         renderItem={renderItem}
-        ItemSeparatorComponent={() => <View className="h-4" />}
+        ItemSeparatorComponent={() => <View className="h-6" />}
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingBottom: contentBottomInset,
@@ -164,42 +343,28 @@ export function CollectionDetailScreen() {
         }}
         ListHeaderComponent={
           <View className="mb-4">
+            {!isEmpty && canAddInside ? (
+              <View className="mt-2 flex-row justify-end">
+                <LocalNotesButton
+                  label={t("collections.detail.newInside")}
+                  onPress={() =>
+                    openCreate({
+                      parentId: collection.id,
+                      parentName: collection.name,
+                    })
+                  }
+                  variant="light"
+                  size="sm"
+                  isWidthFull={false}
+                  leftIcon={<Plus size={16} color={iconColor} />}
+                />
+              </View>
+            ) : null}
             <CollectionBreadcrumb
               ancestors={collection.breadcrumb}
               currentName={collection.name}
               origin={origin}
             />
-            {!isEmpty && (canAddInside || children.length > 0) ? (
-              <View className="mt-2 gap-2">
-                <View className="flex-row items-center justify-between">
-                  {children.length > 0 ? (
-                    <Text className="font-geist-semibold text-sm text-ink dark:text-dk-text">
-                      {t("collections.detail.subCollections")}
-                    </Text>
-                  ) : (
-                    <View />
-                  )}
-                  {canAddInside ? (
-                    <LocalNotesButton
-                      label={t("collections.detail.newInside")}
-                      onPress={() =>
-                        openCreate({
-                          parentId: collection.id,
-                          parentName: collection.name,
-                        })
-                      }
-                      variant="light"
-                      size="sm"
-                      isWidthFull={false}
-                      leftIcon={<Plus size={16} color={iconColor} />}
-                    />
-                  ) : null}
-                </View>
-                {children.length > 0 ? (
-                  <CollectionsGrid collections={children} origin={origin} />
-                ) : null}
-              </View>
-            ) : null}
           </View>
         }
         ListEmptyComponent={
