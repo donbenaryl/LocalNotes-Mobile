@@ -30,7 +30,7 @@ function OwnerOptionsMenu({
 
 /**
  * The three-dot menu for a collection, shared by the grid card and the detail header.
- * Owner: Rename, Privacy, Share, Move, Delete. Not owner: only `extraMenuItems`; renders
+ * Owner: Edit, Privacy, Share, Move, Delete. Not owner: only `extraMenuItems`; renders
  * nothing when there are none.
  */
 export function CollectionOptionsMenu({

@@ -9,7 +9,7 @@ interface CollectionMenuProps {
   onDeleted: () => void;
 }
 
-/** Owner menu for a collection on the detail header: Rename, Privacy, Share, Move, Delete. */
+/** Owner menu for a collection on the detail header: Edit, Privacy, Share, Move, Delete. */
 export function CollectionMenu({ collection, height, onDeleted }: CollectionMenuProps) {
   return <CollectionOptionsMenu collection={collection} height={height} onDeleted={onDeleted} />;
 }

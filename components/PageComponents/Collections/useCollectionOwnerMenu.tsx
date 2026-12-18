@@ -10,9 +10,9 @@ import { canShareCollection } from "@/utils/collectionMenu";
 import type { CollectionDAO, CollectionPrivacy } from "@/http/collection-api/types";
 import { CollectionPickerSheet } from "./CollectionPickerSheet";
 import { CollectionPrivacyModal } from "./CollectionPrivacyModal";
-import { RenameCollectionModal } from "./RenameCollectionModal";
+import { EditCollectionModal, type EditCollectionValues } from "./EditCollectionModal";
 
-type ActiveModal = "rename" | "privacy" | "move" | "delete" | null;
+type ActiveModal = "edit" | "privacy" | "move" | "delete" | null;
 
 interface UseCollectionOwnerMenuArgs {
   /** Levels in this collection's subtree (detail `height`); bounds where it can be nested. */
@@ -22,7 +22,7 @@ interface UseCollectionOwnerMenuArgs {
 }
 
 /**
- * Owner actions for a collection: Rename, Privacy, Share (public only), Move, Delete, plus the
+ * Owner actions for a collection: Edit, Privacy, Share (public only), Move, Delete, plus the
  * modals/sheets they open. Render `modals` next to the menu that shows `items`.
  */
 export function useCollectionOwnerMenu(
@@ -45,9 +45,9 @@ export function useCollectionOwnerMenu(
 
   const handleShare = useOpenCollectionShare(collection);
 
-  const handleRename = async (name: string) => {
+  const handleEdit = async ({ name, description }: EditCollectionValues) => {
     try {
-      await updateCollection.mutateAsync({ id: collection.id, name });
+      await updateCollection.mutateAsync({ id: collection.id, name, description });
       close();
     } catch (error) {
       toast.error(errorMessage(error, t("collections.errors.update")));
@@ -94,7 +94,7 @@ export function useCollectionOwnerMenu(
   // CardOptionsMenu freezes `items` when the menu opens, so rebuilding per render is cheap.
   const items = ((): CardOptionsMenuItem[] => {
     const list: CardOptionsMenuItem[] = [
-      { kind: "action", key: "rename", label: t("collections.menu.rename"), icon: Edit, onPress: () => open("rename") },
+      { kind: "action", key: "edit", label: t("collections.menu.edit"), icon: Edit, onPress: () => open("edit") },
       { kind: "action", key: "privacy", label: t("collections.menu.privacy"), icon: Lock, onPress: () => open("privacy") },
     ];
     if (canShareCollection(collection)) {
@@ -122,13 +122,14 @@ export function useCollectionOwnerMenu(
 
   const modals = (
     <>
-      <RenameCollectionModal
-        key={`rename-${openCount}`}
-        visible={modal === "rename"}
+      <EditCollectionModal
+        key={`edit-${openCount}`}
+        visible={modal === "edit"}
         initialName={collection.name}
+        initialDescription={collection.description ?? ""}
         isSaving={updateCollection.isPending}
         onClose={close}
-        onSave={(name) => void handleRename(name)}
+        onSave={(values) => void handleEdit(values)}
       />
       <CollectionPrivacyModal
         key={`privacy-${openCount}`}

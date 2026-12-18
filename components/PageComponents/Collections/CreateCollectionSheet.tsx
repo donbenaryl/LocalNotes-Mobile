@@ -12,9 +12,17 @@ import { TextInput } from "@/components/ui/TextInput";
 import { toast } from "@/components/ui/Toast";
 import { COLLECTION_VISIBILITY_OPTIONS } from "@/constants/visibility";
 import { useCollectionMutations } from "@/hooks/useCollectionMutations";
-import { COLLECTION_NAME_MAX_LENGTH, type CollectionPrivacy } from "@/http/collection-api/types";
+import {
+  COLLECTION_DESCRIPTION_MAX_LENGTH,
+  COLLECTION_NAME_MAX_LENGTH,
+  type CollectionPrivacy,
+} from "@/http/collection-api/types";
 import type { searchUserDAO } from "@/http/account-api/types";
-import { canSaveCollection, normalizeCollectionName } from "@/utils/collectionName";
+import {
+  canSaveCollection,
+  normalizeCollectionDescription,
+  normalizeCollectionName,
+} from "@/utils/collectionName";
 import type { CreateCollectionRequest } from "@/stores/useCreateCollectionStore";
 import { saveErrorMessage } from "@/utils/saveToast";
 import { showSavedToCollectionToast } from "@/utils/savedToast";
@@ -41,6 +49,7 @@ export function CreateCollectionSheet({ request, onClose, onCreated }: CreateCol
   const visible = request !== null;
 
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [privacy, setPrivacy] = useState<CollectionPrivacy>("Private");
   const [users, setUsers] = useState<searchUserDAO[]>([]);
   const nameInputRef = useRef<TextInputInstance>(null);
@@ -67,6 +76,7 @@ export function CreateCollectionSheet({ request, onClose, onCreated }: CreateCol
   /** Every close path clears the form, so the next opening starts blank. */
   const handleClose = () => {
     setName("");
+    setDescription("");
     setPrivacy("Private");
     setUsers([]);
     onClose();
@@ -83,9 +93,11 @@ export function CreateCollectionSheet({ request, onClose, onCreated }: CreateCol
   const handleSave = async () => {
     if (!canSave) return;
     const trimmed = normalizeCollectionName(name);
+    const trimmedDescription = normalizeCollectionDescription(description);
     try {
       await createCollection.mutateAsync({
         name: trimmed,
+        ...(trimmedDescription ? { description: trimmedDescription } : {}),
         privacy,
         shared_with: privacy === "Specific People" ? users.map((u) => u.id) : [],
         ...(parentId ? { parent: parentId } : {}),
@@ -153,6 +165,22 @@ export function CreateCollectionSheet({ request, onClose, onCreated }: CreateCol
               {t("collections.create.nameCounter", {
                 count: name.length,
                 max: COLLECTION_NAME_MAX_LENGTH,
+              })}
+            </Text>
+          </View>
+          <View>
+            <FieldLabel label={t("collections.create.descriptionLabel")} />
+            <TextInput
+              placeholder={t("collections.create.descriptionPlaceholder")}
+              value={description}
+              onChangeText={setDescription}
+              maxLength={COLLECTION_DESCRIPTION_MAX_LENGTH}
+              multiline
+            />
+            <Text className="mt-1 text-right font-geist text-xs text-gray-500 dark:text-dk-muted">
+              {t("collections.create.descriptionCounter", {
+                count: description.length,
+                max: COLLECTION_DESCRIPTION_MAX_LENGTH,
               })}
             </Text>
           </View>

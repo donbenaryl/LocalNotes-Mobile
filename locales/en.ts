@@ -1191,6 +1191,9 @@ const en = {
       nameLabel: 'Name',
       namePlaceholder: 'Enter collection name',
       nameCounter: '{{count}}/{{max}}',
+      descriptionLabel: 'Description',
+      descriptionPlaceholder: 'What is this collection about?',
+      descriptionCounter: '{{count}}/{{max}}',
       privacyLabel: 'Privacy',
       save: 'Save',
     },
@@ -1239,14 +1242,14 @@ const en = {
     },
     menu: {
       open: 'Collection options',
-      rename: 'Rename',
+      edit: 'Edit',
       privacy: 'Privacy',
       share: 'Share',
       move: 'Move',
       delete: 'Delete',
     },
-    rename: {
-      title: 'Rename collection',
+    edit: {
+      title: 'Edit collection',
       save: 'Save',
     },
     privacy: {

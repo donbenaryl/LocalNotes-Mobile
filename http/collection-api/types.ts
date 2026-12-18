@@ -10,6 +10,9 @@ export type CollectionItemType = "pick" | "list" | "business" | "collection";
 /** Max name length enforced by the backend (and the create/rename forms). */
 export const COLLECTION_NAME_MAX_LENGTH = 30;
 
+/** Max description length; matches the list intro note. */
+export const COLLECTION_DESCRIPTION_MAX_LENGTH = 280;
+
 /** Max nesting depth (Phase 0.3): root = 1. */
 export const COLLECTION_MAX_DEPTH = 3;
 
@@ -24,6 +27,7 @@ export interface CollectionOwner {
 export interface CollectionDAO {
   id: string;
   name: string;
+  description: string;
   privacy: CollectionPrivacy;
   parent_id: string | null;
   owner: CollectionOwner;
@@ -97,6 +101,7 @@ export interface DiscoverCollectionsQuery extends CollectionPageQuery {
 
 export interface CreateCollectionDTO {
   name: string;
+  description?: string;
   privacy?: CollectionPrivacy;
   shared_with?: string[];
   parent?: string | null;
@@ -107,6 +112,7 @@ export interface CreateCollectionDTO {
 
 export interface UpdateCollectionDTO {
   name?: string;
+  description?: string;
   privacy?: CollectionPrivacy;
   shared_with?: string[];
 }
