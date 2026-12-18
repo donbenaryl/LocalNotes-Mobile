@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import accountService from "@/http/account-api/account.services";
 import listService from "@/http/list-api/list.service";
 import searchService from "@/http/search-api/search.service";
@@ -83,6 +83,8 @@ export function useSearchFocusSuggestions(options?: {
     },
     enabled,
     staleTime: FEED_STALE_TIME_MS,
+    // Keep the old rows visible while the next prefix loads so the list doesn't blank and jump.
+    placeholderData: keepPreviousData,
   });
 
   const suggestions: SearchSuggestion[] = useMemo(() => {

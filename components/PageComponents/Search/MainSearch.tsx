@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Keyboard,
-  Pressable,
-  Text,
-  View,
-  type LayoutChangeEvent,
-} from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { Building2, FolderOpen, LayoutGrid, List, Users } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -14,10 +8,8 @@ import {
   SectionPager,
   type SectionPagerPage,
 } from "@/components/ui/SectionPager";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { SearchBar } from "@/components/ui/SearchBar";
 import { SearchFilterHeader } from "@/components/PageComponents/Search/SearchFilterHeader";
-import { SearchFocusDropdown } from "@/components/PageComponents/Search/SearchFocusDropdown";
+import { SearchHeaderInput } from "@/components/PageComponents/Search/SearchHeaderInput";
 import { SearchAll } from "@/components/PageComponents/Search/SearchAll/SearchAll";
 import { SearchPicks } from "@/components/PageComponents/Search/SearchPicks/SearchPicks";
 import { SearchLists } from "@/components/PageComponents/Search/SearchLists/SearchLists";
@@ -31,8 +23,6 @@ import { useSectionRouteStore } from "@/stores/useSectionRouteStore";
 import { resolveSectionTabFromPathname } from "@/utils/sectionTabSync";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import { useInitializeSearchLocation } from "@/hooks/useInitializeSearchLocation";
-import type { SearchFollowPick } from "@/constants/searchSuggestions";
-import { useSearchFocusSuggestions } from "@/hooks/useSearchFocusSuggestions";
 import { HOME_HREF } from "@/constants/swipeNavigation";
 import type {
   ListItemPublic,
@@ -99,9 +89,6 @@ export default function MainSearch() {
     setActiveTab("all");
   }, [resetToken]);
 
-  const query = useSearchStore((s) => s.query);
-  const setQuery = useSearchStore((s) => s.setQuery);
-  const commitQuery = useSearchStore((s) => s.commitQuery);
   const locationMode = useSearchStore((s) => s.locationMode);
   const setLocationMode = useSearchStore((s) => s.setLocationMode);
   const manualLocation = useSearchStore((s) => s.manualLocation);
@@ -112,9 +99,6 @@ export default function MainSearch() {
   const resultCounts = useSearchChromeStore((s) => s.resultCounts);
   const returnTo = useSearchChromeStore((s) => s.returnTo);
   const setReturnTo = useSearchChromeStore((s) => s.setReturnTo);
-  const setIsClearingSearch = useSearchChromeStore(
-    (s) => s.setIsClearingSearch,
-  );
 
   const allResultCount =
     resultCounts.picks +
@@ -135,110 +119,8 @@ export default function MainSearch() {
   const { cityLabel: detectedCityLabel, isLoading: isLocationLoading } =
     useHomeLocationLabel();
 
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [selectedFollowPick, setSelectedFollowPick] =
     useState<ListItemPublic | null>(null);
-  const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const {
-    recentQueries,
-    suggestions,
-    followingPicks,
-    followingPickItems,
-    rememberQuery,
-    removeQuery,
-    clearQueries,
-    refreshLocal,
-  } = useSearchFocusSuggestions({ enabled: isSearchFocused, query });
-
-  const dismissFocusDropdown = useCallback(() => {
-    if (blurTimeoutRef.current) {
-      clearTimeout(blurTimeoutRef.current);
-      blurTimeoutRef.current = null;
-    }
-    setIsSearchFocused(false);
-  }, []);
-
-  const handleSearchFocus = useCallback(() => {
-    if (blurTimeoutRef.current) {
-      clearTimeout(blurTimeoutRef.current);
-      blurTimeoutRef.current = null;
-    }
-    setIsSearchFocused(true);
-    void refreshLocal();
-  }, [refreshLocal]);
-
-  const handleSearchBlur = useCallback(() => {
-    blurTimeoutRef.current = setTimeout(() => {
-      setIsSearchFocused(false);
-      blurTimeoutRef.current = null;
-    }, 180);
-  }, []);
-
-  const handleQueryChange = useCallback(
-    (text: string) => {
-      if (blurTimeoutRef.current) {
-        clearTimeout(blurTimeoutRef.current);
-        blurTimeoutRef.current = null;
-      }
-      setQuery(text);
-      setIsSearchFocused(true);
-    },
-    [setQuery],
-  );
-
-  const handleCommitQuery = useCallback(
-    (next?: string) => {
-      Keyboard.dismiss();
-      const value = typeof next === "string" ? next : query;
-      // Clearing sets this flag itself; any other commit must not leave it on.
-      if (value.trim()) setIsClearingSearch(false);
-      commitQuery(value);
-      if (value.trim()) {
-        void rememberQuery(value);
-      }
-      dismissFocusDropdown();
-    },
-    [commitQuery, dismissFocusDropdown, query, rememberQuery, setIsClearingSearch],
-  );
-
-  const handleClearQuery = useCallback(() => {
-    Keyboard.dismiss();
-    dismissFocusDropdown();
-    // Show loading now; the empty-query commit and refetch land a few frames later.
-    // Skip if nothing was committed: clearing then triggers no new search.
-    if (useSearchStore.getState().committedQuery !== "") {
-      setIsClearingSearch(true);
-    }
-  }, [dismissFocusDropdown, setIsClearingSearch]);
-
-  const handleSelectSuggestion = useCallback(
-    (label: string) => {
-      Keyboard.dismiss();
-      setQuery(label);
-      commitQuery(label);
-      void rememberQuery(label);
-      dismissFocusDropdown();
-    },
-    [commitQuery, dismissFocusDropdown, rememberQuery, setQuery],
-  );
-
-  const handleSelectFollowPick = useCallback(
-    (pick: SearchFollowPick) => {
-      Keyboard.dismiss();
-      dismissFocusDropdown();
-      const full = followingPickItems.find((item) => item.id === pick.id);
-      if (full) setSelectedFollowPick(full);
-    },
-    [dismissFocusDropdown, followingPickItems],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (blurTimeoutRef.current) {
-        clearTimeout(blurTimeoutRef.current);
-      }
-    };
-  }, []);
 
   const tabs: SearchTabItem[] = useMemo(
     () => [
@@ -353,17 +235,6 @@ export default function MainSearch() {
     setLocationMode("all");
   }, [setManualLocation, setLocationMode]);
 
-  const handleRemoveRecent = useCallback(
-    (q: string) => {
-      void removeQuery(q);
-    },
-    [removeQuery],
-  );
-
-  const handleClearRecent = useCallback(() => {
-    void clearQueries();
-  }, [clearQueries]);
-
   const handleBack = useCallback(() => {
     const destination = returnTo ?? HOME_HREF;
     setReturnTo(null);
@@ -376,49 +247,10 @@ export default function MainSearch() {
         sectionId="search"
         chrome={
           <>
-            <View className="relative z-30">
-              <PageHeader
-                borderless
-                includeSafeArea={false}
-                onBack={handleBack}
-                rightChild={
-                  <Pressable
-                    onPress={() => {
-                      handleCommitQuery(query);
-                      dismissFocusDropdown();
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("common.search")}
-                    className="cursor-pointer py-2"
-                  >
-                    <Text className="font-geist-semibold text-sm text-brand dark:text-dk-text">
-                      {t("common.search")}
-                    </Text>
-                  </Pressable>
-                }
-              >
-                <SearchBar
-                  value={query}
-                  onChangeText={handleQueryChange}
-                  onCommit={handleCommitQuery}
-                  onClear={handleClearQuery}
-                  onFocus={handleSearchFocus}
-                  onBlur={handleSearchBlur}
-                />
-              </PageHeader>
-
-              <SearchFocusDropdown
-                visible={isSearchFocused}
-                recentQueries={recentQueries}
-                suggestions={suggestions}
-                followingPicks={followingPicks}
-                onSelect={handleSelectSuggestion}
-                onRemoveRecent={handleRemoveRecent}
-                onClearRecent={handleClearRecent}
-                onSelectFollowPick={handleSelectFollowPick}
-                onDismiss={dismissFocusDropdown}
-              />
-            </View>
+            <SearchHeaderInput
+              onBack={handleBack}
+              onOpenFollowPick={setSelectedFollowPick}
+            />
 
             <View className="gap-3 px-4">
               <View onLayout={handleTabsLayout}>

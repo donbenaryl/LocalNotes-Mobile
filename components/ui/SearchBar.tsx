@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from "react";
+import { memo, useCallback, useRef, useState, type ComponentRef } from "react";
 import {
   Pressable,
   TextInput as RNTextInput,
@@ -23,7 +23,7 @@ interface SearchBarProps {
   autoFocus?: boolean;
 }
 
-export function SearchBar({
+export const SearchBar = memo(function SearchBar({
   value,
   onChangeText,
   onCommit,
@@ -41,7 +41,7 @@ export function SearchBar({
 
   const inputRef = useRef<ComponentRef<typeof RNTextInput>>(null);
 
-  const handleClear = () => {
+  const handleClear = useCallback(() => {
     clearSearchInput({
       clearText: () => onChangeText(""),
       afterClear: () => {
@@ -50,7 +50,19 @@ export function SearchBar({
       },
       commit: () => onCommit(""),
     });
-  };
+  }, [onChangeText, onClear, onCommit]);
+
+  const handleFocus = useCallback(() => {
+    setIsFocused(true);
+    onFocus?.();
+  }, [onFocus]);
+
+  const handleBlur = useCallback(() => {
+    setIsFocused(false);
+    onBlur?.();
+  }, [onBlur]);
+
+  const handleSubmit = useCallback(() => onCommit(value), [onCommit, value]);
 
   return (
     <View className={cn("flex-row items-center gap-2", className)}>
@@ -67,21 +79,15 @@ export function SearchBar({
           ref={inputRef}
           value={value}
           onChangeText={onChangeText}
-          onFocus={() => {
-            setIsFocused(true);
-            onFocus?.();
-          }}
-          onBlur={() => {
-            setIsFocused(false);
-            onBlur?.();
-          }}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
           placeholder={placeholder ?? t("search.placeholder")}
           placeholderTextColor="#6B7280"
           returnKeyType="search"
           autoCapitalize="none"
           autoCorrect={false}
           autoFocus={autoFocus}
-          onSubmitEditing={() => onCommit(value)}
+          onSubmitEditing={handleSubmit}
           className="flex-1 py-3 text-[16px] font-geist text-ink dark:text-dk-text"
         />
         {value.length > 0 ? (
@@ -98,4 +104,4 @@ export function SearchBar({
       </View>
     </View>
   );
-}
+});

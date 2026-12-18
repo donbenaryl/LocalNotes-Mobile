@@ -1,22 +1,23 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type ViewInstance,
+import {
+  type ViewInstance,
   Pressable,
   ScrollView,
   Text,
   View,
   useWindowDimensions,
 } from "react-native";
-import { Clock, Search, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useColorScheme } from "nativewind";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import { PickPreviewImage } from "@/components/ui/PickPreviewImage";
+import { FollowPickRow } from "@/components/PageComponents/Search/FollowPickRow";
+import { RecentQueryRow } from "@/components/PageComponents/Search/RecentQueryRow";
+import { SuggestionRow } from "@/components/PageComponents/Search/SuggestionRow";
 import type {
   SearchFollowPick,
   SearchSuggestion,
 } from "@/constants/searchSuggestions";
-
-const MIN_DROPDOWN_HEIGHT = 200;
+import { computeDropdownMaxHeight } from "@/utils/searchDropdownLayout";
 
 type SearchFocusDropdownProps = {
   visible: boolean;
@@ -29,26 +30,6 @@ type SearchFocusDropdownProps = {
   onSelectFollowPick: (pick: SearchFollowPick) => void;
   onDismiss: () => void;
 };
-
-function reasonForSource(
-  t: (key: string, options?: Record<string, string>) => string,
-  row: SearchSuggestion,
-): string {
-  switch (row.source) {
-    case "vibe_answers":
-      return t("search.fromYourVibeAnswers");
-    case "vibe_often":
-      return t("search.vibeYouUseOften");
-    case "popular_city":
-      return t("search.popularIn", { city: row.city ?? "" });
-    case "trending":
-      return t("search.trendingNow");
-    case "your_searches":
-      return t("search.fromYourSearches");
-    default:
-      return "";
-  }
-}
 
 export const SearchFocusDropdown = memo(function SearchFocusDropdown({
   visible,
@@ -70,10 +51,11 @@ export const SearchFocusDropdown = memo(function SearchFocusDropdown({
   const iconColor = colorScheme === "dark" ? "#A79E92" : "#6C727F";
   const mutedIcon = colorScheme === "dark" ? "#8F877C" : "#9EA4AF";
 
+  // Measured only when the dropdown opens or the window resizes, not on every layout pass.
   const measureTop = useCallback(() => {
     requestAnimationFrame(() => {
       hostRef.current?.measureInWindow((_x, y) => {
-        setDropdownTopY(y);
+        setDropdownTopY((prev) => (prev === y ? prev : y));
       });
     });
   }, []);
@@ -84,10 +66,11 @@ export const SearchFocusDropdown = memo(function SearchFocusDropdown({
 
   const maxHeight = useMemo(
     () =>
-      Math.max(
-        MIN_DROPDOWN_HEIGHT,
-        windowHeight - dropdownTopY - keyboardHeight,
-      ),
+      computeDropdownMaxHeight({
+        windowHeight,
+        topY: dropdownTopY,
+        keyboardHeight,
+      }),
     [windowHeight, dropdownTopY, keyboardHeight],
   );
 
@@ -106,7 +89,6 @@ export const SearchFocusDropdown = memo(function SearchFocusDropdown({
       ref={hostRef}
       pointerEvents="box-none"
       className="absolute left-0 right-0 top-full z-50"
-      onLayout={measureTop}
     >
       <View
         className="border-b border-gray-100 bg-page dark:border-dk-line dark:bg-dk-page"
@@ -138,34 +120,14 @@ export const SearchFocusDropdown = memo(function SearchFocusDropdown({
                   </Pressable>
                 </View>
                 {recentQueries.map((query) => (
-                  <View
+                  <RecentQueryRow
                     key={query}
-                    className="flex-row items-center gap-3 py-2"
-                  >
-                    <Pressable
-                      onPress={() => onSelect(query)}
-                      className="min-w-0 flex-1 flex-row items-center gap-3"
-                      accessibilityRole="button"
-                      accessibilityLabel={query}
-                    >
-                      <Clock size={18} color={iconColor} />
-                      <Text
-                        numberOfLines={1}
-                        className="min-w-0 flex-1 font-geist text-base text-ink dark:text-dk-text"
-                      >
-                        {query}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => onRemoveRecent(query)}
-                      hitSlop={10}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("search.removeRecent", { query })}
-                      className="cursor-pointer p-1"
-                    >
-                      <X size={16} color={mutedIcon} />
-                    </Pressable>
-                  </View>
+                    query={query}
+                    iconColor={iconColor}
+                    mutedIcon={mutedIcon}
+                    onSelect={onSelect}
+                    onRemove={onRemoveRecent}
+                  />
                 ))}
               </View>
             ) : null}
@@ -176,27 +138,12 @@ export const SearchFocusDropdown = memo(function SearchFocusDropdown({
                   {t("search.suggestedForYou")}
                 </Text>
                 {suggestions.map((row) => (
-                  <Pressable
+                  <SuggestionRow
                     key={`${row.source}:${row.label}`}
-                    onPress={() => onSelect(row.label)}
-                    accessibilityRole="button"
-                    accessibilityLabel={row.label}
-                    className="flex-row items-center gap-3 py-3"
-                  >
-                    <Search size={18} color={iconColor} />
-                    <Text
-                      numberOfLines={1}
-                      className="min-w-0 flex-1 font-geist text-base text-ink dark:text-dk-text"
-                    >
-                      {row.label}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      className="max-w-[42%] text-right font-geist text-xs text-gray-400 dark:text-dk-faint"
-                    >
-                      {reasonForSource(t, row)}
-                    </Text>
-                  </Pressable>
+                    row={row}
+                    iconColor={iconColor}
+                    onSelect={onSelect}
+                  />
                 ))}
               </View>
             ) : null}
@@ -206,67 +153,15 @@ export const SearchFocusDropdown = memo(function SearchFocusDropdown({
                 <Text className="mb-2 font-geist-semibold text-base text-ink dark:text-dk-text">
                   {t("search.newFromPeopleYouFollow")}
                 </Text>
-                {followingPicks.map((pick, index) => {
-                  const isLast = index === followingPicks.length - 1;
-                  return (
-                    <Pressable
-                      key={pick.id}
-                      onPress={() => onSelectFollowPick(pick)}
-                      accessibilityRole="button"
-                      accessibilityLabel={pick.title}
-                      className="flex-row items-start gap-3 py-3"
-                    >
-                      <PickPreviewImage
-                        imageUrl={pick.imageUrl}
-                        index={index}
-                        size="md"
-                      />
-                      <View
-                        className={`min-w-0 flex-1 gap-0.5 pb-3 ${
-                          isLast
-                            ? ""
-                            : "border-b border-gray-100 dark:border-dk-line"
-                        }`}
-                      >
-                        <Text
-                          numberOfLines={1}
-                          className="font-geist-semibold text-base text-ink dark:text-dk-text"
-                        >
-                          {pick.title}
-                        </Text>
-                        <Text
-                          numberOfLines={1}
-                          className="font-geist text-sm text-gray-500 dark:text-dk-muted"
-                        >
-                          {[pick.category, pick.place].filter(Boolean).join(" · ")}
-                        </Text>
-                        <Text
-                          numberOfLines={1}
-                          className="font-geist text-sm text-gray-500 dark:text-dk-muted"
-                        >
-                          {pick.matchPercent !== undefined ? (
-                            <Text className="font-geist-medium text-brand dark:text-dk-text">
-                              {t("search.matchPercent", {
-                                percent: pick.matchPercent,
-                              })}
-                            </Text>
-                          ) : null}
-                          {t("search.matchByAuthor", {
-                            username: pick.username,
-                          })}
-                        </Text>
-                        {/* {pick.reason ? (
-                          <Text
-                            numberOfLines={2}
-                            className="mt-0.5 font-geist text-sm text-gray-500 dark:text-dk-muted"
-                          >
-                            {pick.reason}
-                          </Text>
-                        ) : null} */}
-                      </View>
-                    </Pressable>
-                  );
-                })}
+                {followingPicks.map((pick, index) => (
+                  <FollowPickRow
+                    key={pick.id}
+                    pick={pick}
+                    index={index}
+                    isLast={index === followingPicks.length - 1}
+                    onSelect={onSelectFollowPick}
+                  />
+                ))}
               </View>
             ) : null}
           </View>
@@ -278,7 +173,7 @@ export const SearchFocusDropdown = memo(function SearchFocusDropdown({
         accessibilityLabel={t("search.cancel")}
         onPress={onDismiss}
         className="bg-transparent"
-        style={{ minHeight: 800 }}
+        style={{ height: windowHeight }}
       />
     </View>
   );
