@@ -9,6 +9,7 @@ import Animated, {
 import { useColorScheme } from 'nativewind';
 import { BRAND, BRAND_ON_DARK } from '@/constants/colors';
 import { cn } from '@/utils/cn';
+import { formatTabBadge } from '@/utils/tabBadge';
 
 export interface TabItem {
   id: string;
@@ -31,13 +32,26 @@ interface TabsProps {
    * and the active underline spans the full tab width.
    */
   equalWidth?: boolean;
+  /** Render the stat as a badge at the top-right of the label instead of inline. */
+  statBadge?: boolean;
 }
 
 const MUTED_ICON = '#6B7280';
 
-function tabItemClassName(equalWidth: boolean, isActive?: boolean) {
+/** Absolute badges get no intrinsic width from Yoga, so size them explicitly. */
+function badgeBox(badge: string) {
+  const width = Math.max(16, badge.length * 7 + 6);
+  return { width, right: -(width - 4), top: -5 } as const;
+}
+
+function tabItemClassName(
+  equalWidth: boolean,
+  isActive?: boolean,
+  statBadge?: boolean,
+) {
   return cn(
     'flex-row items-center gap-2 border-b-2 pb-2',
+    statBadge && 'pt-2',
     equalWidth
       ? 'flex-1 justify-center px-1'
       : 'relative mr-4 cursor-pointer px-1 pr-4',
@@ -56,6 +70,7 @@ function AnimatedTabButton({
   activeTextColor,
   inactiveTextColor,
   equalWidth,
+  statBadge,
 }: {
   tab: TabItem;
   index: number;
@@ -65,8 +80,10 @@ function AnimatedTabButton({
   activeTextColor: string;
   inactiveTextColor: string;
   equalWidth: boolean;
+  statBadge: boolean;
 }) {
   const Icon = tab.icon;
+  const badge = formatTabBadge(tab.stat);
 
   const tap = Gesture.Tap()
     .onBegin(() => {
@@ -105,7 +122,7 @@ function AnimatedTabButton({
     <GestureDetector gesture={tap}>
       <Animated.View
         style={borderStyle}
-        className={tabItemClassName(equalWidth)}
+        className={tabItemClassName(equalWidth, undefined, statBadge)}
       >
         {Icon ? (
           <View className="h-3 w-3">
@@ -113,7 +130,7 @@ function AnimatedTabButton({
               style={activeIconStyle}
               className="absolute inset-0 items-center justify-center"
             >
-              <Icon size={12} color={BRAND} />
+              <Icon size={12} color={activeTextColor} />
             </Animated.View>
             <Animated.View
               style={inactiveIconStyle}
@@ -123,7 +140,7 @@ function AnimatedTabButton({
             </Animated.View>
           </View>
         ) : null}
-        <View className="flex-row items-baseline gap-1">
+        <View className={statBadge ? undefined : 'flex-row items-baseline gap-1'}>
           <View>
             <Animated.Text
               style={[{ color: activeTextColor }, activeTextStyle]}
@@ -142,25 +159,46 @@ function AnimatedTabButton({
               {tab.label}
             </Animated.Text>
           </View>
-          {tab.stat != null && tab.stat !== '' ? (
-            <View>
-              <Animated.Text
-                style={[{ color: activeTextColor }, activeTextStyle]}
-                className="font-geist-bold text-[10px] leading-[14px]"
-              >
-                ({tab.stat})
-              </Animated.Text>
-              <Animated.Text
-                style={[
-                  { color: inactiveTextColor },
-                  inactiveTextStyle,
-                  { position: 'absolute', left: 0, top: 0 },
-                ]}
-                className="font-geist-semibold text-[10px] leading-[14px]"
-              >
-                ({tab.stat})
-              </Animated.Text>
-            </View>
+          {badge ? (
+            statBadge ? (
+              <View className="absolute h-[14px]" style={badgeBox(badge)}>
+                <Animated.View
+                  style={[{ backgroundColor: activeTextColor }, activeTextStyle]}
+                  className="items-center rounded-full"
+                >
+                  <Text numberOfLines={1} className="font-geist-bold text-[10px] leading-[14px] text-white dark:text-dk-page">
+                    {badge}
+                  </Text>
+                </Animated.View>
+                <Animated.View
+                  style={[inactiveTextStyle, { position: 'absolute', left: 0, right: 0, top: 0 }]}
+                  className="items-center rounded-full bg-gray-100 dark:bg-dk-card"
+                >
+                  <Text numberOfLines={1} className="font-geist-semibold text-[10px] leading-[14px] text-gray-500 dark:text-dk-muted">
+                    {badge}
+                  </Text>
+                </Animated.View>
+              </View>
+            ) : (
+              <View>
+                <Animated.Text
+                  style={[{ color: activeTextColor }, activeTextStyle]}
+                  className="font-geist-bold text-[10px] leading-[14px]"
+                >
+                  {`(${badge})`}
+                </Animated.Text>
+                <Animated.Text
+                  style={[
+                    { color: inactiveTextColor },
+                    inactiveTextStyle,
+                    { position: 'absolute', left: 0, top: 0 },
+                  ]}
+                  className="font-geist-semibold text-[10px] leading-[14px]"
+                >
+                  {`(${badge})`}
+                </Animated.Text>
+              </View>
+            )
           ) : null}
         </View>
       </Animated.View>
@@ -176,6 +214,7 @@ export function Tabs({
   textClassName,
   highlightIndex,
   equalWidth = false,
+  statBadge = false,
 }: TabsProps) {
   const { colorScheme } = useColorScheme();
   // Equal-width mode matches segmented controls: brand for active label.
@@ -200,22 +239,24 @@ export function Tabs({
           activeTextColor={activeTextColor}
           inactiveTextColor={inactiveTextColor}
           equalWidth={equalWidth}
+          statBadge={statBadge}
         />
       ))
     : tabs.map((tab) => {
         const isActive = tab.id === activeTab;
         const Icon = tab.icon;
+        const badge = formatTabBadge(tab.stat);
         return (
           <TouchableOpacity
             activeOpacity={0.6}
             key={tab.id}
             onPress={() => onTabChange(tab.id)}
-            className={tabItemClassName(equalWidth, isActive)}
+            className={tabItemClassName(equalWidth, isActive, statBadge)}
           >
             {Icon ? (
-              <Icon size={12} color={isActive ? BRAND : MUTED_ICON} />
+              <Icon size={12} color={isActive ? activeTextColor : MUTED_ICON} />
             ) : null}
-            <View className="flex-row items-baseline gap-1">
+            <View className={statBadge ? undefined : 'flex-row items-baseline gap-1'}>
               <Text
                 className={cn(
                   textClassName,
@@ -228,19 +269,44 @@ export function Tabs({
               >
                 {tab.label}
               </Text>
-              {tab.stat != null && tab.stat !== '' ? (
-                <Text
-                  className={cn(
-                    'text-[10px] leading-[14px]',
-                    isActive
-                      ? equalWidth
-                        ? 'font-geist-bold text-brand dark:text-dk-text'
-                        : 'font-geist-bold text-ink dark:text-dk-text'
-                      : 'font-geist-semibold text-gray-500 dark:text-dk-muted',
-                  )}
-                >
-                  ({tab.stat})
-                </Text>
+              {badge ? (
+                statBadge ? (
+                  <View
+                    style={[
+                      badgeBox(badge),
+                      isActive ? { backgroundColor: activeTextColor } : undefined,
+                    ]}
+                    className={cn(
+                      'absolute h-[14px] items-center rounded-full',
+                      !isActive && 'bg-gray-100 dark:bg-dk-card',
+                    )}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      className={cn(
+                        'text-[10px] leading-[14px]',
+                        isActive
+                          ? 'font-geist-bold text-white dark:text-dk-page'
+                          : 'font-geist-semibold text-gray-500 dark:text-dk-muted',
+                      )}
+                    >
+                      {badge}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text
+                    className={cn(
+                      'text-[10px] leading-[14px]',
+                      isActive
+                        ? equalWidth
+                          ? 'font-geist-bold text-brand dark:text-dk-text'
+                          : 'font-geist-bold text-ink dark:text-dk-text'
+                        : 'font-geist-semibold text-gray-500 dark:text-dk-muted',
+                    )}
+                  >
+                    {`(${badge})`}
+                  </Text>
+                )
               ) : null}
             </View>
           </TouchableOpacity>

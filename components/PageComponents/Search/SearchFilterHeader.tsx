@@ -10,8 +10,10 @@ import {
   type LayoutChangeEvent,
   Pressable,
   ScrollView,
+  type StyleProp,
   Text,
   View,
+  type ViewStyle,
 } from "react-native";
 import { ListFilter } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -56,6 +58,7 @@ interface SearchFilterHeaderProps {
   showMatchFilter?: boolean;
   showVibeFilter?: boolean;
   className?: string;
+  style?: StyleProp<ViewStyle>;
   onMeasuredBottomChange?: (bottom: number) => void;
 }
 
@@ -77,6 +80,7 @@ export function SearchFilterHeader({
   showMatchFilter = true,
   showVibeFilter = true,
   className = "",
+  style,
   onMeasuredBottomChange,
 }: SearchFilterHeaderProps) {
   const { t } = useTranslation();
@@ -232,6 +236,7 @@ export function SearchFilterHeader({
       ref={containerRef}
       collapsable={false}
       onLayout={handleLayout}
+      style={style}
       className={`gap-3 px-4 pt-3 ${className}`}
     >
       <View className="w-full flex-row items-center gap-1.5">

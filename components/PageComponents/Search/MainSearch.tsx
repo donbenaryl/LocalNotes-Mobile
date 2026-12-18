@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Pressable, Text, View } from "react-native";
+import {
+  Keyboard,
+  Pressable,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { Building2, LayoutGrid, List, Users } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -281,6 +287,12 @@ export default function MainSearch() {
         ? formatCity(manualLocation)
         : detectedCityLabel || t("home.unknownLocation");
 
+  // Filter header is overlaid below the tabs, so track their real height.
+  const [tabsHeight, setTabsHeight] = useState(40);
+  const handleTabsLayout = useCallback((e: LayoutChangeEvent) => {
+    setTabsHeight(e.nativeEvent.layout.height);
+  }, []);
+
   const handleTabChange = useCallback((tabId: string) => {
     setActiveTab(tabId);
   }, []);
@@ -367,13 +379,17 @@ export default function MainSearch() {
             </View>
 
             <View className="gap-3 px-4">
-              <Tabs
-                tabs={tabs}
-                activeTab={activeTab}
-                onTabChange={handleTabChange}
-              />
+              <View onLayout={handleTabsLayout}>
+                <Tabs
+                  tabs={tabs}
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  statBadge
+                />
+              </View>
               <SearchFilterHeader
-                className="-mt-2 mb-3 absolute left-0 right-0 top-10 z-20"
+                className="-mt-2 mb-3 absolute left-0 right-0 z-20"
+                style={{ top: tabsHeight + 8 }}
                 onMeasuredBottomChange={setFilterHeaderBottom}
                 cityLabel={cityLabel}
                 isAllLocations={effectiveLocationMode === "all"}
