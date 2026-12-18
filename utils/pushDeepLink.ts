@@ -75,3 +75,11 @@ export function resolveDeepLinkPath(rawLink: string | null | undefined): string 
   if (link.startsWith('/claim-business')) return '/(app)/(stack)/claim-business';
   return null;
 }
+
+/** Collection id from a `/collections/:id` deep link, or null for any other link. */
+export function extractCollectionIdFromDeepLink(rawLink: string | null | undefined): string | null {
+  const link = rawLink?.trim();
+  if (!link?.startsWith('/collections/')) return null;
+  const id = link.replace('/collections/', '').split('?')[0]?.split('/')[0];
+  return id || null;
+}

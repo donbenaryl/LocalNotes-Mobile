@@ -1,4 +1,5 @@
 import {
+  extractCollectionIdFromDeepLink,
   parseBusinessHomePage,
   parseBusinessHomeTab,
   resolveDeepLinkPath,
@@ -70,5 +71,18 @@ describe('parseBusinessHomePage', () => {
     expect(parseBusinessHomePage(['campaign'])).toBe('campaign');
     expect(parseBusinessHomePage('x')).toBe('profile');
     expect(parseBusinessHomePage(undefined)).toBe('profile');
+  });
+});
+
+describe('extractCollectionIdFromDeepLink', () => {
+  it('reads the id and ignores query and trailing segments', () => {
+    expect(extractCollectionIdFromDeepLink('/collections/c1')).toBe('c1');
+    expect(extractCollectionIdFromDeepLink('/collections/c1?x=1')).toBe('c1');
+    expect(extractCollectionIdFromDeepLink('/collections/c1/items')).toBe('c1');
+  });
+  it('returns null for other or empty links', () => {
+    expect(extractCollectionIdFromDeepLink('/collections/')).toBeNull();
+    expect(extractCollectionIdFromDeepLink('/lists/l1')).toBeNull();
+    expect(extractCollectionIdFromDeepLink(null)).toBeNull();
   });
 });

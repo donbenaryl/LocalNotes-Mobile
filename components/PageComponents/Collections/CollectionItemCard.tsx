@@ -16,6 +16,7 @@ interface CollectionItemCardProps {
   canManage: boolean;
   onRefresh: () => void;
   origin?: CollectionOrigin;
+  onOpenCollection?: (collectionId: string) => void;
 }
 
 /** One member of a collection, rendered with the existing card for its type. */
@@ -25,6 +26,7 @@ export function CollectionItemCard({
   canManage,
   onRefresh,
   origin,
+  onOpenCollection,
 }: CollectionItemCardProps) {
   const router = useRouter();
   const { menuItems, pickerSheet } = useCollectionItemMenu({
@@ -47,7 +49,11 @@ export function CollectionItemCard({
             <CollectionCard
               collection={entry.item}
               extraMenuItems={menuItems}
-              onPress={() => router.push(buildCollectionHref(entry.item.id, origin))}
+              onPress={() =>
+                onOpenCollection
+                  ? onOpenCollection(entry.item.id)
+                  : router.push(buildCollectionHref(entry.item.id, origin))
+              }
             />
           </View>
         </View>

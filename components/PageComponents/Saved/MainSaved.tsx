@@ -9,8 +9,9 @@ import {
   SectionPullToRefreshProvider,
 } from "@/components/ui/SectionPullToRefreshContext";
 import { DraftsTab } from "@/components/PageComponents/Saved/Drafts/DraftsTab";
-import { SavedTab } from "@/components/PageComponents/Saved/Saved/SavedTab";
+import { SavedTabContent } from "@/components/PageComponents/Saved/Saved/SavedTabContent";
 import { SharedWithMeTab } from "@/components/PageComponents/Saved/SharedWithMe/SharedWithMeTab";
+import { useSavedCollectionViewStore } from "@/stores/useSavedCollectionViewStore";
 import { useSectionRouteStore } from "@/stores/useSectionRouteStore";
 import { resolveSectionTabFromPathname } from "@/utils/sectionTabSync";
 
@@ -55,6 +56,7 @@ export default function MainSaved() {
       return;
     }
     setActiveTab("draft");
+    useSavedCollectionViewStore.getState().close();
   }, [resetToken]);
 
   const tabs: SavedTabItem[] = useMemo(
@@ -88,7 +90,7 @@ export default function MainSaved() {
   const pages: SectionPagerPage[] = useMemo(
     () => [
       { id: "draft", href: tabs[0].href, render: () => <DraftsTab /> },
-      { id: "saved", href: tabs[1].href, render: () => <SavedTab /> },
+      { id: "saved", href: tabs[1].href, render: () => <SavedTabContent /> },
       {
         id: "shared-with-me",
         href: tabs[2].href,

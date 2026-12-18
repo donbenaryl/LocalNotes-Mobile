@@ -9,10 +9,12 @@ interface CollectionsGridProps {
   collections: CollectionDAO[];
   /** Where the grid lives; forwarded so the detail screen can adapt its chrome. */
   origin?: CollectionOrigin;
+  /** Open in place (e.g. inside Saved) instead of pushing the detail route. */
+  onOpenCollection?: (collectionId: string) => void;
 }
 
 /** Two-column grid of collection tiles; tapping opens the detail screen. */
-export function CollectionsGrid({ collections, origin }: CollectionsGridProps) {
+export function CollectionsGrid({ collections, origin, onOpenCollection }: CollectionsGridProps) {
   const router = useRouter();
   const rows = useMemo(() => {
     const out: CollectionDAO[][] = [];
@@ -28,7 +30,11 @@ export function CollectionsGrid({ collections, origin }: CollectionsGridProps) {
             <CollectionCard
               key={collection.id}
               collection={collection}
-              onPress={() => router.push(buildCollectionHref(collection.id, origin))}
+              onPress={() =>
+                onOpenCollection
+                  ? onOpenCollection(collection.id)
+                  : router.push(buildCollectionHref(collection.id, origin))
+              }
             />
           ))}
           {row.length === 1 ? <View className="flex-1" /> : null}

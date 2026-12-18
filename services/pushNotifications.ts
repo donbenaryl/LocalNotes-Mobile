@@ -12,7 +12,9 @@ import { hydrateUserProfile } from '@/services/authBootstrap';
 import { useListDetailModalStore } from '@/stores/useListDetailModalStore';
 import { useOfferDetailModalStore } from '@/stores/useOfferDetailModalStore';
 import { parseRichPushData, type RichPushData } from '@/types/pushNotification';
-import { resolveDeepLinkPath } from '@/utils/pushDeepLink';
+import { extractCollectionIdFromDeepLink, resolveDeepLinkPath } from '@/utils/pushDeepLink';
+import { useSavedCollectionViewStore } from '@/stores/useSavedCollectionViewStore';
+import { useSectionRouteStore } from '@/stores/useSectionRouteStore';
 
 let categoriesRegistered = false;
 let responseListener: Notifications.EventSubscription | null = null;
@@ -122,6 +124,15 @@ export function navigateFromPushData(data: RichPushData): void {
       }
       router.push('/(app)/(stack)/notifications' as Href);
     });
+    return;
+  }
+
+  // Collections open in place inside Saved so the single (tabs) footer stays on screen.
+  const collectionId = extractCollectionIdFromDeepLink(link);
+  if (collectionId) {
+    useSavedCollectionViewStore.getState().open(collectionId);
+    useSectionRouteStore.getState().requestSection('saved');
+    router.navigate('/(app)/(tabs)/saved/saved' as Href);
     return;
   }
 

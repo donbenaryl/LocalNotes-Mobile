@@ -11,6 +11,7 @@ import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
 import { WindowedList } from "@/components/ui/WindowedList";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import { useProfile, useProfilePicks } from "@/hooks/useProfileList";
+import { useSavedCollectionViewStore } from "@/stores/useSavedCollectionViewStore";
 import { useSavedTabCollections } from "@/hooks/useSavedTabCollections";
 import { CollectionsTab } from "@/components/PageComponents/Collections/CollectionsTab";
 import { useSavedBusinesses } from "@/hooks/useSavedBusinesses";
@@ -32,6 +33,7 @@ const renderSavedBusiness = (business: SavedBusiness) => (
 export function SavedTab() {
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState<SavedSubTab>("collections");
+  const openCollection = useSavedCollectionViewStore((s) => s.open);
 
   const {
     collections,
@@ -156,6 +158,7 @@ export function SavedTab() {
           isPending={collectionsPending}
           isError={collectionsError}
           onRetry={() => void refetchCollections()}
+          onOpenCollection={openCollection}
         />
       ) : subTab === "lists" ? (
         <SavedSectionState

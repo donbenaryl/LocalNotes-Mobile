@@ -14,6 +14,7 @@ interface CollectionsTabProps {
   isPending: boolean;
   isError: boolean;
   onRetry: () => void;
+  onOpenCollection: (collectionId: string) => void;
 }
 
 /** Saved > Collections: root collections as a grid, with an inline create action. */
@@ -22,6 +23,7 @@ export function CollectionsTab({
   isPending,
   isError,
   onRetry,
+  onOpenCollection,
 }: CollectionsTabProps) {
   const { t } = useTranslation();
   const openCreate = () => useCreateCollectionStore.getState().open();
@@ -50,7 +52,7 @@ export function CollectionsTab({
               leftIcon={<Plus size={16} color="#6B7280" />}
             />
           </View>
-          <CollectionsGrid collections={collections} />
+          <CollectionsGrid collections={collections} onOpenCollection={onOpenCollection} />
         </View>
       )}
     </SavedSectionState>
