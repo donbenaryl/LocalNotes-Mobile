@@ -13,6 +13,7 @@ import {
 import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
 import { personalitySidesFromPriorities } from "@/utils/personalityQuiz";
 import { dedupeById } from "@/utils/dedupeById";
+import { resolveResultCount } from "@/utils/resolveResultCount";
 import {
   distanceMilesToRadiusKm,
   searchSortToApi,
@@ -136,7 +137,11 @@ export function usePeopleSearch() {
     [peopleQuery.data],
   );
 
-  const totalCount = peopleQuery.data?.pages[0]?.total ?? people.length;
+  const totalCount = resolveResultCount(
+    peopleQuery.data?.pages[0]?.total,
+    people.length,
+    peopleQuery.data?.pages.reduce((sum, page) => sum + page.items.length, 0) ?? 0,
+  );
 
   useEffect(() => {
     setResultCount("people", totalCount);

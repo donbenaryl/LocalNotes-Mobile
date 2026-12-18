@@ -2,7 +2,7 @@ import type { SearchSort } from "@/stores/useSearchStore";
 
 export const DEFAULT_SEARCH_RADIUS_KM = 15;
 export const MILES_TO_KM = 1.60934;
-export const DISTANCE_MILE_PRESETS: Array<number | null> = [null, 1, 5, 10, 25];
+export const DISTANCE_MILE_PRESETS: (number | null)[] = [null, 1, 5, 10, 25];
 
 export function distanceMilesToRadiusKm(
   distanceMiles: number | null,
@@ -25,12 +25,18 @@ export function searchSortToApi(sort: SearchSort): {
 }
 
 export function countActiveAdvancedFilters(filters: {
+  selectedVibes?: string[];
+  matchThreshold?: number | null;
+  matchPriorities?: Record<number, unknown>;
   distanceMiles: number | null;
   selectedCategories: string[];
   followingOnly: boolean;
   sort: SearchSort;
 }): number {
   let count = 0;
+  count += filters.selectedVibes?.length ?? 0;
+  if (filters.matchThreshold != null) count += 1;
+  count += Object.keys(filters.matchPriorities ?? {}).length;
   if (filters.distanceMiles != null) count += 1;
   count += filters.selectedCategories.length;
   if (filters.followingOnly) count += 1;

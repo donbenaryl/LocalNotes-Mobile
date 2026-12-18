@@ -12,6 +12,7 @@ import {
 import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
 import { personalitySidesFromPriorities } from "@/utils/personalityQuiz";
 import { dedupeById } from "@/utils/dedupeById";
+import { resolveResultCount } from "@/utils/resolveResultCount";
 import {
   distanceMilesToRadiusKm,
   searchSortToApi,
@@ -127,7 +128,11 @@ export function usePicksSearch() {
     [picksQuery.data],
   );
 
-  const totalCount = picksQuery.data?.pages[0]?.total ?? picks.length;
+  const totalCount = resolveResultCount(
+    picksQuery.data?.pages[0]?.total,
+    picks.length,
+    picksQuery.data?.pages.reduce((sum, page) => sum + page.items.length, 0) ?? 0,
+  );
 
   useEffect(() => {
     setResultCount("picks", totalCount);

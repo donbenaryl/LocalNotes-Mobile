@@ -71,6 +71,7 @@ export function pathnameMatchesTabId(pathname: string, tabId: string): boolean {
         pathname.includes("/search") &&
         !pathname.includes("/search/picks") &&
         !pathname.includes("/search/lists") &&
+        !pathname.includes("/search/collections") &&
         !pathname.includes("/search/people") &&
         !pathname.includes("/search/businesses")
       );
@@ -78,6 +79,8 @@ export function pathnameMatchesTabId(pathname: string, tabId: string): boolean {
       return pathname.includes("/search/picks");
     case "lists":
       return pathname.includes("/lists");
+    case "collections":
+      return pathname.includes("/search/collections");
     case "people":
       return pathname.includes("/people");
     default:

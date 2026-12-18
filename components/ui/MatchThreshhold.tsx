@@ -17,7 +17,7 @@ import {
 import { personalitySidesFromPriorities } from "@/utils/personalityQuiz";
 
 const EMPTY_BINS: number[] = Array.from({ length: 20 }, () => 0);
-const PRESETS: Array<number | null> = [null, 70, 85, 95];
+const PRESETS: (number | null)[] = [null, 70, 85, 95];
 const HISTOGRAM_MAX_HEIGHT = 60;
 const EMPTY_BAR_HEIGHT = 2;
 const MIN_DATA_BAR_HEIGHT = 6;
@@ -136,18 +136,24 @@ function matchHistogramEntityLabel(
   return useSingular ? "list" : "lists";
 }
 
-export function MatchThreshhold({
-  isVisible,
-  onClose,
-  onApply,
+export interface MatchDraftOptions {
+  isActive: boolean;
+  initialThreshold?: number | null;
+  initialPriorities?: MatchPriorities;
+  histogramSurface: MatchHistogramSurface;
+  histogramFilters?: Omit<MatchHistogramFilters, "personalitySides">;
+  matchingCount?: number;
+}
+
+/** Draft state + live histogram shared by the Match modal and the Filters sheet. */
+export function useMatchDraft({
+  isActive,
   initialThreshold,
   initialPriorities,
   histogramSurface,
   histogramFilters = {},
   matchingCount,
-}: MatchThreshholdProps) {
-  const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+}: MatchDraftOptions) {
   const [localThreshold, setLocalThreshold] = useState<number | null>(
     initialThreshold ?? null
   );
@@ -177,18 +183,30 @@ export function MatchThreshhold({
     [clearPriorityDebounce]
   );
 
-  useEffect(() => {
-    if (isVisible) {
+  // Re-seed the draft from the committed values each time the panel opens (or they change while open).
+  const [seed, setSeed] = useState({
+    isActive,
+    initialThreshold,
+    initialPriorities,
+  });
+  if (
+    seed.isActive !== isActive ||
+    seed.initialThreshold !== initialThreshold ||
+    seed.initialPriorities !== initialPriorities
+  ) {
+    setSeed({ isActive, initialThreshold, initialPriorities });
+    if (isActive) {
       const next = initialPriorities ?? {};
       setLocalThreshold(initialThreshold ?? null);
       setLocalPriorities(next);
       setDebouncedPriorities(next);
-      clearPriorityDebounce();
-    } else {
-      clearPriorityDebounce();
     }
+  }
+
+  useEffect(() => {
+    clearPriorityDebounce();
     return () => clearPriorityDebounce();
-  }, [isVisible, initialThreshold, initialPriorities, clearPriorityDebounce]);
+  }, [isActive, initialThreshold, initialPriorities, clearPriorityDebounce]);
 
   const personalitySides = useMemo(
     () => personalitySidesFromPriorities(debouncedPriorities),
@@ -204,14 +222,9 @@ export function MatchThreshhold({
   const { bins: histogramBins } = useMatchHistogram(
     histogramSurface,
     histogramQueryFilters,
-    isVisible
+    isActive
   );
 
-  const sliderValue = localThreshold ?? 0;
-  const histogramData =
-    histogramBins && histogramBins.length === 20 ? histogramBins : EMPTY_BINS;
-  const maxBarValue = Math.max(...histogramData, 1);
-  const displayValue = localThreshold ?? 0;
   const liveMatchingCount =
     countFromMatchHistogramBins(histogramBins, localThreshold) ?? matchingCount;
 
@@ -249,21 +262,238 @@ export function MatchThreshhold({
     });
   };
 
-  const handleReset = () => {
+  const reset = () => {
     setLocalThreshold(null);
     setLocalPriorities({});
     scheduleHistogramRefresh({});
   };
 
-  const handleApply = () => {
-    const threshold = localThreshold === 0 ? null : localThreshold;
-    onApply(threshold, localPriorities);
-    onClose();
+  return {
+    localThreshold,
+    setLocalThreshold,
+    localPriorities,
+    histogramBins,
+    liveMatchingCount,
+    selectedPriorityIds,
+    handleSliderChange,
+    handleTogglePriority,
+    handleRemovePriority,
+    reset,
   };
+}
+
+export type MatchDraft = ReturnType<typeof useMatchDraft>;
+
+/** Threshold slider, histogram and priorities; no modal chrome. */
+export function MatchThresholdBody({
+  draft,
+  showHeader = true,
+}: {
+  draft: MatchDraft;
+  showHeader?: boolean;
+}) {
+  const { t } = useTranslation();
+  const {
+    localThreshold,
+    setLocalThreshold,
+    localPriorities,
+    histogramBins,
+    selectedPriorityIds,
+    handleSliderChange,
+    handleTogglePriority,
+    handleRemovePriority,
+  } = draft;
+
+  const sliderValue = localThreshold ?? 0;
+  const histogramData =
+    histogramBins && histogramBins.length === 20 ? histogramBins : EMPTY_BINS;
+  const maxBarValue = Math.max(...histogramData, 1);
+  const displayValue = localThreshold ?? 0;
 
   const isPresetActive = (preset: number | null) => {
     if (preset === null) return localThreshold === null || localThreshold === 0;
     return localThreshold === preset;
+  };
+
+  return (
+    <>
+    {showHeader ? (
+      <FilterHeader
+        title="Match"
+        accentTitle="threshold."
+        actionLabel="Clear"
+        onAction={draft.reset}
+      />
+    ) : null}
+
+    <SectionLabel label="Overall match" />
+
+    {/* Big number display */}
+    <View className="items-center mb-5 mt-1">
+      <View className="flex-row items-end">
+        <Text className="font-geist-bold text-7xl pt-1 text-brand dark:text-dk-text leading-none">
+          {displayValue}
+        </Text>
+        <Text className="font-geist text-2xl text-gray-400 mb-2 ml-0.5">%</Text>
+      </View>
+      <Text className="italic text-sm text-gray-500 dark:text-dk-muted mt-1">
+        match or higher
+      </Text>
+    </View>
+
+    {/* Preset chips */}
+    <View className="flex-row gap-2 justify-center mb-6">
+      {PRESETS.map((preset) => {
+        const label = preset === null ? "Any" : `${preset}%+`;
+        return (
+          <PresetChip
+            key={label}
+            label={label}
+            isActive={isPresetActive(preset)}
+            onPress={() => setLocalThreshold(preset)}
+          />
+        );
+      })}
+    </View>
+
+    {/* Histogram */}
+    <View
+      className="flex-row items-end gap-0.5 mb-1"
+      style={{ height: HISTOGRAM_MAX_HEIGHT }}
+    >
+      {histogramData.map((value, index) => {
+        const bucketStart = index * 5;
+        const isActive = bucketStart >= sliderValue && sliderValue > 0;
+        const barHeight =
+          value <= 0
+            ? EMPTY_BAR_HEIGHT
+            : Math.max(
+                Math.round((value / maxBarValue) * HISTOGRAM_MAX_HEIGHT),
+                MIN_DATA_BAR_HEIGHT,
+              );
+        return (
+          <View
+            key={index}
+            className={`flex-1 rounded-sm ${isActive ? "bg-brand" : "bg-gray-200 dark:bg-dk-elevated"}`}
+            style={{ height: barHeight }}
+          />
+        );
+      })}
+    </View>
+
+    {/* Slider */}
+    <Slider
+      value={sliderValue}
+      onChange={handleSliderChange}
+      colors={["#D1D5DB", "#1A1714"]}
+      min={0}
+      max={100}
+      step={5}
+      thumbBorderColor="#1A1714"
+      containerClassName="mb-1"
+    />
+
+    {/* Axis labels */}
+    <View className="flex-row justify-between mb-3">
+      {AXIS_LABELS.map((label) => (
+        <Text key={label} className="text-xs text-gray-400 dark:text-dk-faint">
+          {label}
+        </Text>
+      ))}
+    </View>
+
+    {/* Helper text */}
+    <Text className="italic text-xs text-gray-400 dark:text-dk-faint text-center mb-4">
+      Drag to set any threshold. Snaps to every 5%.
+    </Text>
+
+    <View className="h-px bg-gray-200 dark:bg-dk-elevated mb-1" />
+
+    {/* Priorities */}
+    <View className="flex-row items-baseline justify-between mt-3 mb-1">
+      <SectionLabel label="Priorities" />
+      <Text className="text-[11px] font-geist-medium text-gray-400 dark:text-dk-faint">
+        optional
+      </Text>
+    </View>
+    <Text className="text-[12.5px] leading-5 text-gray-500 dark:text-dk-muted mb-3">
+      Also require they lean the same way on the things you care about — even
+      at a low overall match. Tap a side.
+    </Text>
+
+    {selectedPriorityIds.length > 0 ? (
+      <View className="flex-row flex-wrap gap-1.5 mb-3">
+        {selectedPriorityIds.map((id) => (
+          <PriorityChip
+            key={id}
+            label={getPriorityLabel(id, localPriorities[id])}
+            onRemove={() => handleRemovePriority(id)}
+          />
+        ))}
+      </View>
+    ) : null}
+
+    {QUESTION_GROUPS.map((group) => (
+      <View key={group.sectionKey} className="mb-1">
+        <Text className="font-geist-bold text-[10px] uppercase tracking-[0.14em] text-gray-400 dark:text-dk-faint mt-3 mb-2">
+          {t(`personality.sections.${group.sectionKey}`)}
+        </Text>
+        {group.items.map((item) => {
+          const selected = localPriorities[item.id];
+          return (
+            <View
+              key={item.id}
+              className="mb-2 overflow-hidden rounded-xl border border-gray-200 dark:border-dk-border bg-gray-50 dark:bg-dk-card/60"
+            >
+              <View className="flex-row">
+                <PrioritySegment
+                  label={item.leftLabel}
+                  isActive={selected === "left"}
+                  onPress={() => handleTogglePriority(item.id, "left")}
+                  isFirst
+                />
+                <PrioritySegment
+                  label={item.rightLabel}
+                  isActive={selected === "right"}
+                  onPress={() => handleTogglePriority(item.id, "right")}
+                />
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    ))}
+    </>
+  );
+}
+
+export function MatchThreshhold({
+  isVisible,
+  onClose,
+  onApply,
+  initialThreshold,
+  initialPriorities,
+  histogramSurface,
+  histogramFilters = {},
+  matchingCount,
+}: MatchThreshholdProps) {
+  const insets = useSafeAreaInsets();
+  const draft = useMatchDraft({
+    isActive: isVisible,
+    initialThreshold,
+    initialPriorities,
+    histogramSurface,
+    histogramFilters,
+    matchingCount,
+  });
+  const { localThreshold, localPriorities, liveMatchingCount, selectedPriorityIds } =
+    draft;
+  const displayValue = localThreshold ?? 0;
+
+  const handleApply = () => {
+    const threshold = localThreshold === 0 ? null : localThreshold;
+    onApply(threshold, localPriorities);
+    onClose();
   };
 
   const priorityNames = selectedPriorityIds.map((id) =>
@@ -314,150 +544,7 @@ export function MatchThreshhold({
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <FilterHeader
-          title="Match"
-          accentTitle="threshold."
-          actionLabel="Clear"
-          onAction={handleReset}
-        />
-
-        <SectionLabel label="Overall match" />
-
-        {/* Big number display */}
-        <View className="items-center mb-5 mt-1">
-          <View className="flex-row items-end">
-            <Text className="font-geist-bold text-7xl pt-1 text-brand dark:text-dk-text leading-none">
-              {displayValue}
-            </Text>
-            <Text className="font-geist text-2xl text-gray-400 mb-2 ml-0.5">%</Text>
-          </View>
-          <Text className="italic text-sm text-gray-500 dark:text-dk-muted mt-1">
-            match or higher
-          </Text>
-        </View>
-
-        {/* Preset chips */}
-        <View className="flex-row gap-2 justify-center mb-6">
-          {PRESETS.map((preset) => {
-            const label = preset === null ? "Any" : `${preset}%+`;
-            return (
-              <PresetChip
-                key={label}
-                label={label}
-                isActive={isPresetActive(preset)}
-                onPress={() => setLocalThreshold(preset)}
-              />
-            );
-          })}
-        </View>
-
-        {/* Histogram */}
-        <View
-          className="flex-row items-end gap-0.5 mb-1"
-          style={{ height: HISTOGRAM_MAX_HEIGHT }}
-        >
-          {histogramData.map((value, index) => {
-            const bucketStart = index * 5;
-            const isActive = bucketStart >= sliderValue && sliderValue > 0;
-            const barHeight =
-              value <= 0
-                ? EMPTY_BAR_HEIGHT
-                : Math.max(
-                    Math.round((value / maxBarValue) * HISTOGRAM_MAX_HEIGHT),
-                    MIN_DATA_BAR_HEIGHT,
-                  );
-            return (
-              <View
-                key={index}
-                className={`flex-1 rounded-sm ${isActive ? "bg-brand" : "bg-gray-200 dark:bg-dk-elevated"}`}
-                style={{ height: barHeight }}
-              />
-            );
-          })}
-        </View>
-
-        {/* Slider */}
-        <Slider
-          value={sliderValue}
-          onChange={handleSliderChange}
-          colors={["#D1D5DB", "#1A1714"]}
-          min={0}
-          max={100}
-          step={5}
-          thumbBorderColor="#1A1714"
-          containerClassName="mb-1"
-        />
-
-        {/* Axis labels */}
-        <View className="flex-row justify-between mb-3">
-          {AXIS_LABELS.map((label) => (
-            <Text key={label} className="text-xs text-gray-400 dark:text-dk-faint">
-              {label}
-            </Text>
-          ))}
-        </View>
-
-        {/* Helper text */}
-        <Text className="italic text-xs text-gray-400 dark:text-dk-faint text-center mb-4">
-          Drag to set any threshold. Snaps to every 5%.
-        </Text>
-
-        <View className="h-px bg-gray-200 dark:bg-dk-elevated mb-1" />
-
-        {/* Priorities */}
-        <View className="flex-row items-baseline justify-between mt-3 mb-1">
-          <SectionLabel label="Priorities" />
-          <Text className="text-[11px] font-geist-medium text-gray-400 dark:text-dk-faint">
-            optional
-          </Text>
-        </View>
-        <Text className="text-[12.5px] leading-5 text-gray-500 dark:text-dk-muted mb-3">
-          Also require they lean the same way on the things you care about — even
-          at a low overall match. Tap a side.
-        </Text>
-
-        {selectedPriorityIds.length > 0 ? (
-          <View className="flex-row flex-wrap gap-1.5 mb-3">
-            {selectedPriorityIds.map((id) => (
-              <PriorityChip
-                key={id}
-                label={getPriorityLabel(id, localPriorities[id])}
-                onRemove={() => handleRemovePriority(id)}
-              />
-            ))}
-          </View>
-        ) : null}
-
-        {QUESTION_GROUPS.map((group) => (
-          <View key={group.sectionKey} className="mb-1">
-            <Text className="font-geist-bold text-[10px] uppercase tracking-[0.14em] text-gray-400 dark:text-dk-faint mt-3 mb-2">
-              {t(`personality.sections.${group.sectionKey}`)}
-            </Text>
-            {group.items.map((item) => {
-              const selected = localPriorities[item.id];
-              return (
-                <View
-                  key={item.id}
-                  className="mb-2 overflow-hidden rounded-xl border border-gray-200 dark:border-dk-border bg-gray-50 dark:bg-dk-card/60"
-                >
-                  <View className="flex-row">
-                    <PrioritySegment
-                      label={item.leftLabel}
-                      isActive={selected === "left"}
-                      onPress={() => handleTogglePriority(item.id, "left")}
-                      isFirst
-                    />
-                    <PrioritySegment
-                      label={item.rightLabel}
-                      isActive={selected === "right"}
-                      onPress={() => handleTogglePriority(item.id, "right")}
-                    />
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        ))}
+        <MatchThresholdBody draft={draft} />
       </ScrollView>
     </Modal>
   );

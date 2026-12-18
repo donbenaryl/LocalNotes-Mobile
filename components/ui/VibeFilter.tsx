@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Search } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -57,6 +57,8 @@ interface VibeFilterProps {
   onVibesChange: (vibes: string[]) => void;
   onClear: () => void;
   contentBottomPad?: number;
+  /** Hide the "Pick a vibe." header when embedded in another sheet. */
+  showHeader?: boolean;
 }
 
 export function VibeFilter({
@@ -64,6 +66,7 @@ export function VibeFilter({
   onVibesChange,
   onClear,
   contentBottomPad = FOOTER_CONTENT_PAD,
+  showHeader = true,
 }: VibeFilterProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -84,12 +87,14 @@ export function VibeFilter({
 
   return (
     <View>
-      <FilterHeader
-        title="Pick a"
-        accentTitle="vibe."
-        actionLabel="Clear"
-        onAction={onClear}
-      />
+      {showHeader ? (
+        <FilterHeader
+          title="Pick a"
+          accentTitle="vibe."
+          actionLabel="Clear"
+          onAction={onClear}
+        />
+      ) : null}
 
       <View className="relative mb-5">
         <TextInput
@@ -109,6 +114,7 @@ export function VibeFilter({
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
         style={{ maxHeight: 300 }}
       >
         {filteredMostPicked.length > 0 && (
@@ -170,11 +176,11 @@ export function VibeFilterModal({
   const insets = useSafeAreaInsets();
   const [localVibes, setLocalVibes] = useState<string[]>(selectedVibes);
 
-  useEffect(() => {
-    if (isVisible) {
-      setLocalVibes(selectedVibes);
-    }
-  }, [isVisible, selectedVibes]);
+  const [seed, setSeed] = useState({ isVisible, selectedVibes });
+  if (seed.isVisible !== isVisible || seed.selectedVibes !== selectedVibes) {
+    setSeed({ isVisible, selectedVibes });
+    if (isVisible) setLocalVibes(selectedVibes);
+  }
 
   function handleApply() {
     onVibesChange(localVibes);

@@ -23,6 +23,14 @@ export interface CollectionOwner {
   profile_image?: string | null;
 }
 
+/** Search only: the contained item that explains why a collection matched. */
+export interface CollectionMatchedItem {
+  item_type: CollectionItemType;
+  id: string;
+  name: string | null;
+  image_url: string | null;
+}
+
 /** Card payload from `CollectionSerializer`. `cover_images` entries may be null (use NoImage). */
 export interface CollectionDAO {
   id: string;
@@ -39,6 +47,8 @@ export interface CollectionDAO {
   shared_with: string[];
   cover_images: (string | null)[];
   item_count: number;
+  /** Set by discover search when the match came from an item inside the collection. */
+  matched_item?: CollectionMatchedItem | null;
   created_at: string;
   updated_at: string;
 }

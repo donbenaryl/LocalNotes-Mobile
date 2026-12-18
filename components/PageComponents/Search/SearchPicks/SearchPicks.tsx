@@ -121,6 +121,7 @@ export function SearchPicks() {
       renderBody={(data, { onScroll, listFooter }) =>
         data.length === 0 ? (
           <EmptyScreen
+            className="flex-1 justify-center"
             title={t("search.empty.picks")}
             description={t("search.empty.description")}
           />

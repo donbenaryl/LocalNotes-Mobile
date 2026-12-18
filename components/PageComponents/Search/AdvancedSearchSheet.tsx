@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,22 +12,37 @@ import {
   useSearchStore,
 } from "@/stores/useSearchStore";
 import { DISTANCE_MILE_PRESETS } from "@/utils/searchAdvancedFilters";
+import { VibeFilter } from "@/components/ui/VibeFilter";
+import {
+  MatchThresholdBody,
+  useMatchDraft,
+  type MatchPriorities,
+} from "@/components/ui/MatchThreshhold";
+import type { MatchHistogramFilters, MatchHistogramSurface } from "@/hooks/useMatchHistogram";
+import { recordVibeUsage } from "@/utils/searchRecents";
 import { FilterHeader } from "@/components/ui/FilterHeader";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 
 const SHEET_HEIGHT_RATIO = 0.85;
-const FOOTER_CONTENT_PAD = 88;
 
 interface AdvancedSearchSheetProps {
   isVisible: boolean;
   onClose: () => void;
   matchingCount?: number;
+  /** Which surface the Match histogram describes (follows the active search tab). */
+  histogramSurface?: MatchHistogramSurface;
+  histogramFilters?: Omit<MatchHistogramFilters, "personalitySides">;
+  /** Vibes apply to picks and lists only; hidden on the People tab. */
+  showVibeFilter?: boolean;
 }
 
 export function AdvancedSearchSheet({
   isVisible,
   onClose,
   matchingCount,
+  histogramSurface = "lists",
+  histogramFilters,
+  showVibeFilter = true,
 }: AdvancedSearchSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -37,30 +52,76 @@ export function AdvancedSearchSheet({
   const selectedCategories = useSearchStore((s) => s.selectedCategories);
   const followingOnly = useSearchStore((s) => s.followingOnly);
   const sort = useSearchStore((s) => s.sort);
+  const selectedVibes = useSearchStore((s) => s.selectedVibes);
+  const matchThreshold = useSearchStore((s) => s.matchThreshold);
+  const matchPriorities = useSearchStore((s) => s.matchPriorities);
 
+  const [draftVibes, setDraftVibes] = useState<string[]>(selectedVibes);
+  const matchDraft = useMatchDraft({
+    isActive: isVisible,
+    initialThreshold: matchThreshold,
+    initialPriorities: matchPriorities,
+    histogramSurface,
+    histogramFilters: { ...histogramFilters, vibes: draftVibes },
+    matchingCount,
+  });
   const [draftDistance, setDraftDistance] = useState<number | null>(distanceMiles);
   const [draftCategories, setDraftCategories] = useState<string[]>(selectedCategories);
   const [draftFollowingOnly, setDraftFollowingOnly] = useState(followingOnly);
   const [draftSort, setDraftSort] = useState<SearchSort>(sort);
 
-  useEffect(() => {
-    if (!isVisible) return;
-    setDraftDistance(distanceMiles);
-    setDraftCategories(selectedCategories);
-    setDraftFollowingOnly(followingOnly);
-    setDraftSort(sort);
-  }, [isVisible, distanceMiles, selectedCategories, followingOnly, sort]);
+  // Re-seed the drafts from the store each time the sheet opens or the store changes underneath it.
+  const [seed, setSeed] = useState({
+    isVisible,
+    distanceMiles,
+    selectedCategories,
+    followingOnly,
+    sort,
+    selectedVibes,
+  });
+  if (
+    seed.isVisible !== isVisible ||
+    seed.distanceMiles !== distanceMiles ||
+    seed.selectedCategories !== selectedCategories ||
+    seed.followingOnly !== followingOnly ||
+    seed.sort !== sort ||
+    seed.selectedVibes !== selectedVibes
+  ) {
+    setSeed({
+      isVisible,
+      distanceMiles,
+      selectedCategories,
+      followingOnly,
+      sort,
+      selectedVibes,
+    });
+    if (isVisible) {
+      setDraftDistance(distanceMiles);
+      setDraftCategories(selectedCategories);
+      setDraftFollowingOnly(followingOnly);
+      setDraftSort(sort);
+      setDraftVibes(selectedVibes);
+    }
+  }
 
+  const { reset: resetMatchDraft } = matchDraft;
   const handleReset = useCallback(() => {
+    setDraftVibes([]);
+    resetMatchDraft();
     setDraftDistance(null);
     setDraftCategories([]);
     setDraftFollowingOnly(false);
     setDraftSort("best");
-  }, []);
+  }, [resetMatchDraft]);
 
   const handleApply = useCallback(() => {
     // Single store write avoids cascading header/query re-renders mid-modal dismiss.
+    const nextPriorities: MatchPriorities = matchDraft.localPriorities;
+    if (showVibeFilter) void recordVibeUsage(draftVibes);
     useSearchStore.setState({
+      ...(showVibeFilter ? { selectedVibes: draftVibes } : {}),
+      matchThreshold: matchDraft.localThreshold,
+      matchPriorities: nextPriorities,
       distanceMiles: draftDistance,
       selectedCategories: draftCategories,
       followingOnly: draftFollowingOnly,
@@ -68,6 +129,10 @@ export function AdvancedSearchSheet({
     });
     onClose();
   }, [
+    draftVibes,
+    showVibeFilter,
+    matchDraft.localThreshold,
+    matchDraft.localPriorities,
     draftDistance,
     draftCategories,
     draftFollowingOnly,
@@ -97,7 +162,7 @@ export function AdvancedSearchSheet({
                 {" · "}
               </>
             ) : null}
-            {t("search.filters.advanced")}
+            {t("search.filters.title")}
           </Text>
           <View className="flex-row items-center gap-3">
             <LocalNotesButton
@@ -112,7 +177,7 @@ export function AdvancedSearchSheet({
       }
     >
       <FilterHeader
-        title={t("search.filters.advanced")}
+        title={t("search.filters.title")}
         accentTitle=""
         actionLabel="Clear"
         onAction={handleReset}
@@ -126,6 +191,23 @@ export function AdvancedSearchSheet({
         }}
         keyboardShouldPersistTaps="handled"
       >
+        {showVibeFilter ? (
+          <View className="mb-6">
+            <SectionLabel label={t("search.filters.vibe")} className="mb-3" />
+            <VibeFilter
+              selectedVibes={draftVibes}
+              onVibesChange={setDraftVibes}
+              onClear={() => setDraftVibes([])}
+              showHeader={false}
+              contentBottomPad={0}
+            />
+          </View>
+        ) : null}
+
+        <View className="mb-6">
+          <MatchThresholdBody draft={matchDraft} showHeader={false} />
+        </View>
+
         <SectionLabel label={t("search.filters.distance")} className="mb-3" />
         <View className="mb-6 flex-row flex-wrap gap-2">
           {DISTANCE_MILE_PRESETS.map((miles) => {

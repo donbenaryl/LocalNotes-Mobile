@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { FolderOpen } from 'lucide-react-native';
+import { Folder } from 'lucide-react-native';
 import { cn } from '@/utils/cn';
-
-const DEFAULT_ICON_COLOR = '#D1D5DB';
+import { useColorScheme } from 'nativewind';
+import { LNText } from './LNText';
 
 interface EmptyScreenProps {
   title: string;
@@ -18,16 +18,22 @@ export function EmptyScreen({
   icon,
   className,
 }: EmptyScreenProps) {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
+
   return (
-    <View className={cn('items-center gap-2 py-8', className)}>
-      {icon ?? <FolderOpen size={40} color={DEFAULT_ICON_COLOR} />}
-      <Text className="font-geist-medium text-sm text-gray-500 dark:text-dk-muted">
+    <View className={cn('items-center py-8', className)}>
+      {icon ??
+        <View className="mb-4 h-[72px] w-[72px] items-center justify-center rounded-2xl bg-soft dark:bg-dk-card">
+          <Folder size={32} color={isDark ? "#F7F3EC" : "#1A1714"} strokeWidth={1.75} />
+        </View>}
+      <LNText className="mb-2 text-center font-geist-bold text-2xl text-ink dark:text-dk-body">
         {title}
-      </Text>
+      </LNText>
       {description ? (
-        <Text className="text-center font-geist text-xs text-gray-400 dark:text-dk-faint">
+        <LNText className="mb-8 text-center font-geist text-base leading-6 text-gray-500 dark:text-dk-body">
           {description}
-        </Text>
+        </LNText>
       ) : null}
     </View>
   );

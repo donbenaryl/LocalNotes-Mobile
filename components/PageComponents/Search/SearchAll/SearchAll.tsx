@@ -12,17 +12,19 @@ import { EmptyScreen } from "@/components/ui/EmptyScreen";
 import { AppRefreshControl } from "@/components/ui/AppRefreshControl";
 import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
 import { PicksMasonryGrid } from "@/components/ui/PicksMasonryGrid";
+import { CollectionsGrid } from "@/components/PageComponents/Collections/CollectionsGrid";
 import { PeopleCard } from "@/components/PageComponents/People/PeopleCard";
 import { SearchResultsLayout } from "@/components/PageComponents/Search/SearchResultsLayout";
 import { usePicksSearch } from "@/hooks/usePicksSearch";
 import { useListSearch } from "@/hooks/useListSearch";
+import { useCollectionSearch } from "@/hooks/useCollectionSearch";
 import { usePeopleSearch } from "@/hooks/usePeopleSearch";
 import { useSearchStore } from "@/stores/useSearchStore";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import { formatCity } from "@/utils/location";
 import { getPreviewItems, shouldShowSeeAll } from "@/utils/searchPreview";
 
-type SearchAllTabId = "picks" | "lists" | "people";
+type SearchAllTabId = "picks" | "lists" | "collections" | "people";
 
 interface SearchAllProps {
   onSeeAll: (tabId: SearchAllTabId) => void;
@@ -66,6 +68,7 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
   const { t } = useTranslation();
   const picksSearch = usePicksSearch();
   const listsSearch = useListSearch();
+  const collectionsSearch = useCollectionSearch();
   const peopleSearch = usePeopleSearch();
 
   const locationMode = useSearchStore((s) => s.locationMode);
@@ -87,38 +90,55 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
     () => getPreviewItems(listsSearch.lists),
     [listsSearch.lists],
   );
+  const previewCollections = useMemo(
+    () => getPreviewItems(collectionsSearch.collections),
+    [collectionsSearch.collections],
+  );
   const previewPeople = useMemo(
     () => getPreviewItems(peopleSearch.people),
     [peopleSearch.people],
   );
 
   const totalCount =
-    picksSearch.totalCount + listsSearch.totalCount + peopleSearch.totalCount;
+    picksSearch.totalCount +
+    listsSearch.totalCount +
+    collectionsSearch.totalCount +
+    peopleSearch.totalCount;
 
   const isPending =
-    (picksSearch.isPending || listsSearch.isPending || peopleSearch.isPending) &&
+    (picksSearch.isPending ||
+      listsSearch.isPending ||
+      collectionsSearch.isPending ||
+      peopleSearch.isPending) &&
     picksSearch.picks.length === 0 &&
     listsSearch.lists.length === 0 &&
+    collectionsSearch.collections.length === 0 &&
     peopleSearch.people.length === 0;
 
   const isRefetching =
     picksSearch.isRefetching ||
     listsSearch.isRefetching ||
+    collectionsSearch.isRefetching ||
     peopleSearch.isRefetching;
 
   const error =
-    picksSearch.error && listsSearch.error && peopleSearch.error
+    picksSearch.error &&
+    listsSearch.error &&
+    collectionsSearch.error &&
+    peopleSearch.error
       ? picksSearch.error
       : null;
 
   const hasAnyResults =
     picksSearch.picks.length > 0 ||
     listsSearch.lists.length > 0 ||
+    collectionsSearch.collections.length > 0 ||
     peopleSearch.people.length > 0;
 
   const handleRetry = () => {
     void picksSearch.refetch();
     void listsSearch.refetch();
+    void collectionsSearch.refetch();
     void peopleSearch.refetch();
   };
 
@@ -146,6 +166,7 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
       renderBody={(_data, { listFooter }) =>
         !hasAnyResults ? (
           <EmptyScreen
+            className="flex-1 justify-center"
             title={t("search.empty.all")}
             description={t("search.empty.description")}
           />
@@ -187,6 +208,17 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
                 {previewLists.map((list) => (
                   <ListCardDetailed key={list.id} list={list} />
                 ))}
+              </View>
+            ) : null}
+
+            {previewCollections.length > 0 ? (
+              <View>
+                <SectionHeader
+                  title={t("search.tabs.collections")}
+                  totalCount={collectionsSearch.totalCount}
+                  onSeeAll={() => onSeeAll("collections")}
+                />
+                <CollectionsGrid collections={previewCollections} />
               </View>
             ) : null}
 

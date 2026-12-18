@@ -38,7 +38,13 @@ import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
 import { useScrollToTopControl } from "@/hooks/useScrollToTopControl";
 import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
 
-type SearchResultsKind = "all" | "lists" | "places" | "people" | "picks";
+type SearchResultsKind =
+  | "all"
+  | "lists"
+  | "collections"
+  | "places"
+  | "people"
+  | "picks";
 const SHEET_HEADER_CLEARANCE = 12;
 
 interface SearchResultsLayoutProps<T> {
@@ -271,6 +277,9 @@ export function SearchResultsLayout<T>({
                     data={data}
                     keyExtractor={keyExtractor}
                     contentContainerClassName="gap-3 px-4 pb-28"
+                    contentContainerStyle={
+                      data.length === 0 ? styles.emptyContent : undefined
+                    }
                     showsVerticalScrollIndicator={false}
                     scrollEnabled={!isSheetCollapsed}
                     scrollEventThrottle={16}
@@ -295,6 +304,7 @@ export function SearchResultsLayout<T>({
                     ListFooterComponent={listFooter}
                     ListEmptyComponent={
                       <EmptyScreen
+                        className="flex-1 justify-center"
                         title={emptyTitle}
                         description={
                           emptyDescription ?? t("search.empty.description")
@@ -319,6 +329,7 @@ export function SearchResultsLayout<T>({
 const styles = StyleSheet.create({
   host: { flex: 1, minHeight: 0, backgroundColor: "transparent" },
   fill: { flex: 1, minHeight: 0, backgroundColor: "transparent" },
+  emptyContent: { flexGrow: 1, justifyContent: "center" },
   /**
    * Flex band above the sheet. On Android, live marginBottom keeps the sheet
    * from overlapping the TextureView (that blanks the map). On iOS the map

@@ -13,6 +13,7 @@ const SAVED_SHARED = "/(app)/(tabs)/saved/shared-with-me" as const;
 export const SEARCH_ALL = "/(app)/(tabs)/search/all" as const;
 export const SEARCH_PICKS = "/(app)/(tabs)/search/picks" as const;
 const SEARCH_LISTS = "/(app)/(tabs)/search/lists" as const;
+const SEARCH_COLLECTIONS = "/(app)/(tabs)/search/collections" as const;
 const SEARCH_PLACES = "/(app)/(tabs)/search/businesses" as const;
 const SEARCH_PEOPLE = "/(app)/(tabs)/search/people" as const;
 
@@ -44,6 +45,7 @@ export function pathnameToAppHref(pathname: string): Href {
 
   if (pathname.includes("/search/people")) return SEARCH_PEOPLE;
   if (pathname.includes("/search/businesses")) return SEARCH_PLACES;
+  if (pathname.includes("/search/collections")) return SEARCH_COLLECTIONS;
   if (pathname.includes("/search/lists")) return SEARCH_LISTS;
   if (pathname.includes("/search/picks")) return SEARCH_PICKS;
   if (pathname.includes("/search")) return SEARCH_ALL;

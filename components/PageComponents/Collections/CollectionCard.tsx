@@ -85,6 +85,14 @@ export function CollectionCard({
           >
             {collection.name}
           </Text>
+          {collection.matched_item?.name ? (
+            <Text
+              numberOfLines={1}
+              className="mt-0.5 font-geist-semibold text-xs text-brand dark:text-dk-muted"
+            >
+              {t("search.matchedItem", { name: collection.matched_item.name })}
+            </Text>
+          ) : null}
           <View className="mt-1 mb-1 flex-row items-center gap-1">
             <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
               {count} ·

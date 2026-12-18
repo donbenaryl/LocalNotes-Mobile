@@ -482,6 +482,7 @@ function ListCardDetailedImpl({
                 personalityColor={list.account.personality_color}
                 fallbackCity={cityLabel}
                 onPickPress={handlePickPress}
+                matchedItemId={list.matched_item_id}
               />
 
               {/* Like Comment and Bookmark */}

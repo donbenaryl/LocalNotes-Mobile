@@ -158,6 +158,8 @@ export interface CreateListDTO {
 }
 export interface ListItemDAO {
   id:string;
+  /** Search only: id of the pick inside this list that explains the match (sorted first in `items`). */
+  matched_item_id?: string | null;
   name: string;
   location: Location;
   categories: string[];

@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import type { Href } from "expo-router";
 
-export type SearchResultCountKind = "picks" | "lists" | "people";
+export type SearchResultCountKind = "picks" | "lists" | "collections" | "people";
 
 interface SearchResultCounts {
   picks: number;
   lists: number;
+  collections: number;
   people: number;
 }
 
@@ -26,6 +27,7 @@ interface SearchChromeStore {
 const EMPTY_COUNTS: SearchResultCounts = {
   picks: 0,
   lists: 0,
+  collections: 0,
   people: 0,
 };
 

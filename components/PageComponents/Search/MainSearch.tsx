@@ -7,7 +7,7 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
-import { Building2, LayoutGrid, List, Users } from "lucide-react-native";
+import { Building2, FolderOpen, LayoutGrid, List, Users } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Tabs, type TabItem } from "@/components/ui/Tabs";
 import {
@@ -21,6 +21,7 @@ import { SearchFocusDropdown } from "@/components/PageComponents/Search/SearchFo
 import { SearchAll } from "@/components/PageComponents/Search/SearchAll/SearchAll";
 import { SearchPicks } from "@/components/PageComponents/Search/SearchPicks/SearchPicks";
 import { SearchLists } from "@/components/PageComponents/Search/SearchLists/SearchLists";
+import { SearchCollections } from "@/components/PageComponents/Search/SearchCollections/SearchCollections";
 import { SearchPeople } from "@/components/PageComponents/Search/SearchPeople/SearchPeople";
 import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
 import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
@@ -32,12 +33,10 @@ import { useInitializeSearchLocation } from "@/hooks/useInitializeSearchLocation
 import type { SearchFollowPick } from "@/constants/searchSuggestions";
 import { useSearchFocusSuggestions } from "@/hooks/useSearchFocusSuggestions";
 import { HOME_HREF } from "@/constants/swipeNavigation";
-import { recordVibeUsage } from "@/utils/searchRecents";
 import type {
   ListItemPublic,
   Location as GeoLocation,
 } from "@/http/list-api/types";
-import type { MatchPriorities } from "@/components/ui/MatchThreshhold";
 import { formatCity } from "@/utils/location";
 
 interface SearchTabItem extends TabItem {
@@ -46,6 +45,7 @@ interface SearchTabItem extends TabItem {
 
 function getActiveTab(pathname: string): string {
   if (pathname.includes("/people")) return "people";
+  if (pathname.includes("/collections")) return "collections";
   if (pathname.includes("/lists")) return "lists";
   if (pathname.includes("/picks")) return "picks";
   return "all";
@@ -92,12 +92,6 @@ export default function MainSearch() {
   const query = useSearchStore((s) => s.query);
   const setQuery = useSearchStore((s) => s.setQuery);
   const commitQuery = useSearchStore((s) => s.commitQuery);
-  const matchThreshold = useSearchStore((s) => s.matchThreshold);
-  const setMatchThreshold = useSearchStore((s) => s.setMatchThreshold);
-  const matchPriorities = useSearchStore((s) => s.matchPriorities);
-  const setMatchPriorities = useSearchStore((s) => s.setMatchPriorities);
-  const selectedVibes = useSearchStore((s) => s.selectedVibes);
-  const setSelectedVibes = useSearchStore((s) => s.setSelectedVibes);
   const locationMode = useSearchStore((s) => s.locationMode);
   const setLocationMode = useSearchStore((s) => s.setLocationMode);
   const manualLocation = useSearchStore((s) => s.manualLocation);
@@ -110,7 +104,10 @@ export default function MainSearch() {
   const setReturnTo = useSearchChromeStore((s) => s.setReturnTo);
 
   const allResultCount =
-    resultCounts.picks + resultCounts.lists + resultCounts.people;
+    resultCounts.picks +
+    resultCounts.lists +
+    resultCounts.collections +
+    resultCounts.people;
   const activeResultCount =
     activeTab === "all"
       ? allResultCount
@@ -118,7 +115,9 @@ export default function MainSearch() {
         ? resultCounts.picks
         : activeTab === "lists"
           ? resultCounts.lists
-          : resultCounts.people;
+          : activeTab === "collections"
+            ? resultCounts.collections
+            : resultCounts.people;
 
   const { cityLabel: detectedCityLabel, isLoading: isLocationLoading } =
     useHomeLocationLabel();
@@ -208,14 +207,6 @@ export default function MainSearch() {
     [dismissFocusDropdown, followingPickItems],
   );
 
-  const handleVibesChange = useCallback(
-    (vibes: string[]) => {
-      setSelectedVibes(vibes);
-      void recordVibeUsage(vibes);
-    },
-    [setSelectedVibes],
-  );
-
   useEffect(() => {
     return () => {
       if (blurTimeoutRef.current) {
@@ -248,6 +239,13 @@ export default function MainSearch() {
         href: "/(app)/(tabs)/search/lists",
       },
       {
+        id: "collections",
+        label: t("search.tabs.collections"),
+        stat: resultCounts.collections,
+        icon: FolderOpen,
+        href: "/(app)/(tabs)/search/collections",
+      },
+      {
         id: "people",
         label: t("search.tabs.people"),
         stat: resultCounts.people,
@@ -255,10 +253,17 @@ export default function MainSearch() {
         href: "/(app)/(tabs)/search/people",
       },
     ],
-    [t, allResultCount, resultCounts.picks, resultCounts.lists, resultCounts.people],
+    [
+      t,
+      allResultCount,
+      resultCounts.picks,
+      resultCounts.lists,
+      resultCounts.collections,
+      resultCounts.people,
+    ],
   );
 
-  const handleSeeAll = useCallback((tabId: "picks" | "lists" | "people") => {
+  const handleSeeAll = useCallback((tabId: "picks" | "lists" | "collections" | "people") => {
     setActiveTab(tabId);
   }, []);
 
@@ -271,7 +276,12 @@ export default function MainSearch() {
       },
       { id: "picks", href: tabs[1].href, render: () => <SearchPicks /> },
       { id: "lists", href: tabs[2].href, render: () => <SearchLists /> },
-      { id: "people", href: tabs[3].href, render: () => <SearchPeople /> },
+      {
+        id: "collections",
+        href: tabs[3].href,
+        render: () => <SearchCollections />,
+      },
+      { id: "people", href: tabs[4].href, render: () => <SearchPeople /> },
     ],
     [tabs, handleSeeAll],
   );
@@ -309,14 +319,6 @@ export default function MainSearch() {
   const handleAllSelected = () => {
     setManualLocation(null);
     setLocationMode("all");
-  };
-
-  const handleMatchApply = (
-    threshold: number | null,
-    priorities: MatchPriorities
-  ) => {
-    setMatchThreshold(threshold);
-    setMatchPriorities(priorities);
   };
 
   const handleBack = useCallback(() => {
@@ -397,13 +399,7 @@ export default function MainSearch() {
                 onCitySelected={handleCitySelected}
                 onAllSelected={handleAllSelected}
                 onCurrentLocationEnabled={handleCurrentLocationEnabled}
-                matchThreshold={matchThreshold}
-                matchPriorities={matchPriorities}
-                onMatchApply={handleMatchApply}
                 matchingCount={activeResultCount}
-                selectedVibes={selectedVibes}
-                onVibesChange={handleVibesChange}
-                vibeMatchCount={activeResultCount}
                 histogramSurface={
                   activeTab === "people"
                     ? "people"

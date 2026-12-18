@@ -25,13 +25,13 @@ export function CollectionsEmptyState({
 
   return (
     <View className="w-full items-center px-6 py-16">
-      <View className="mb-8 h-[72px] w-[72px] items-center justify-center rounded-2xl bg-soft dark:bg-dk-card">
+      <View className="mb-4 h-[72px] w-[72px] items-center justify-center rounded-2xl bg-soft dark:bg-dk-card">
         <Folder size={32} color={isDark ? "#F7F3EC" : "#1A1714"} strokeWidth={1.75} />
       </View>
-      <LNText className="mb-3 text-center font-geist-bold text-2xl text-ink dark:text-dk-body">
+      <LNText className="mb-2 text-center font-geist-bold text-2xl text-ink dark:text-dk-body">
         {title ?? t("collections.tab.emptyTitle")}
       </LNText>
-      <LNText className="mb-8 text-center font-geist text-base leading-6 text-gray-500 dark:text-dk-body">
+      <LNText className="mb-4 text-center font-geist text-base leading-6 text-gray-500 dark:text-dk-body">
         {description ?? t("collections.tab.emptyDescription")}
       </LNText>
       {onCreate ? (

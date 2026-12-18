@@ -15,16 +15,10 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import { ListFilter } from "lucide-react-native";
+import { SlidersHorizontal } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useColorScheme } from "nativewind";
 import { LocationInputModalTrigger } from "@/components/ui/LocationInputModal";
-import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
-import {
-  MatchThreshhold,
-  type MatchPriorities,
-} from "@/components/ui/MatchThreshhold";
-import { VibeFilterModal } from "@/components/ui/VibeFilter";
 import { AdvancedSearchSheet } from "@/components/PageComponents/Search/AdvancedSearchSheet";
 import type { Location as GeoLocation } from "@/http/list-api/types";
 import { type MatchHistogramSurface } from "@/hooks/useMatchHistogram";
@@ -42,20 +36,11 @@ interface SearchFilterHeaderProps {
   onCitySelected: (location: GeoLocation) => void;
   onAllSelected?: () => void;
   onCurrentLocationEnabled?: () => void;
-  matchThreshold: number | null;
-  matchPriorities?: MatchPriorities;
-  onMatchApply: (
-    threshold: number | null,
-    priorities: MatchPriorities
-  ) => void;
+  /** Fallback result count shown in the Filters sheet footer. */
   matchingCount?: number;
-  selectedVibes: string[];
-  onVibesChange: (vibes: string[]) => void;
-  vibeMatchCount?: number;
   /** Active search tab that owns the match sheet histogram. */
   histogramSurface?: MatchHistogramSurface;
-  /** Hide match/vibe chips on Places tab (handoff uses Open now there). */
-  showMatchFilter?: boolean;
+  /** Vibes apply to picks and lists only; hidden on the People tab. */
   showVibeFilter?: boolean;
   className?: string;
   style?: StyleProp<ViewStyle>;
@@ -69,15 +54,8 @@ export function SearchFilterHeader({
   onCitySelected,
   onAllSelected,
   onCurrentLocationEnabled,
-  matchThreshold,
-  matchPriorities,
-  onMatchApply,
   matchingCount,
-  selectedVibes,
-  onVibesChange,
-  vibeMatchCount,
   histogramSurface = "lists",
-  showMatchFilter = true,
   showVibeFilter = true,
   className = "",
   style,
@@ -85,18 +63,20 @@ export function SearchFilterHeader({
 }: SearchFilterHeaderProps) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
-  const [isMatchModalOpen, setIsMatchModalOpen] = useState(false);
-  const [isVibeModalOpen, setIsVibeModalOpen] = useState(false);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const containerRef = useRef<ComponentRef<typeof View>>(null);
   const rafRef = useRef<number | null>(null);
   const interactionHandleRef = useRef<{ cancel: () => void } | null>(null);
-  const anyModalOpen =
-    isMatchModalOpen || isVibeModalOpen || isAdvancedOpen;
+  const anyModalOpen = isAdvancedOpen;
   const anyModalOpenRef = useRef(anyModalOpen);
-  anyModalOpenRef.current = anyModalOpen;
+  useEffect(() => {
+    anyModalOpenRef.current = anyModalOpen;
+  }, [anyModalOpen]);
 
   const committedQuery = useSearchStore((s) => s.committedQuery);
+  const selectedVibes = useSearchStore((s) => s.selectedVibes);
+  const matchThreshold = useSearchStore((s) => s.matchThreshold);
+  const matchPriorities = useSearchStore((s) => s.matchPriorities);
   const distanceMiles = useSearchStore((s) => s.distanceMiles);
   const selectedCategories = useSearchStore((s) => s.selectedCategories);
   const followingOnly = useSearchStore((s) => s.followingOnly);
@@ -104,6 +84,9 @@ export function SearchFilterHeader({
   const coordinates = useEffectiveSearchLocation();
 
   const advancedActiveCount = countActiveAdvancedFilters({
+    selectedVibes: showVibeFilter ? selectedVibes : [],
+    matchThreshold,
+    matchPriorities,
     distanceMiles,
     selectedCategories,
     followingOnly,
@@ -214,21 +197,6 @@ export function SearchFilterHeader({
     };
   }, [cancelPendingMeasure]);
 
-  const hasMatchPriorities = Object.keys(matchPriorities ?? {}).length > 0;
-  const isMatchActive = matchThreshold !== null || hasMatchPriorities;
-
-  const matchLabel =
-    matchThreshold !== null
-      ? t("search.filters.matchValue", { percent: matchThreshold })
-      : t("search.filters.match");
-
-  const vibeLabel =
-    selectedVibes.length > 0
-      ? t("search.filters.vibeValue", {
-          labels: selectedVibes.slice(0, 2).join(", "),
-        })
-      : t("search.filters.vibe");
-
   const iconColor = colorScheme === "dark" ? "#F5F1E8" : "#1A1714";
 
   return (
@@ -255,26 +223,6 @@ export function SearchFilterHeader({
             onCurrentLocationEnabled={onCurrentLocationEnabled}
             citiesOnly
           />
-          {showVibeFilter ? (
-            <LocalNotesButton
-              label={vibeLabel}
-              onPress={() => setIsVibeModalOpen(true)}
-              variant={selectedVibes.length > 0 ? "dark" : "light"}
-              size="xs"
-              isRounded
-              isWidthFull={false}
-            />
-          ) : null}
-          {showMatchFilter ? (
-            <LocalNotesButton
-              label={matchLabel}
-              onPress={() => setIsMatchModalOpen(true)}
-              variant={isMatchActive ? "dark" : "light"}
-              size="xs"
-              isRounded
-              isWidthFull={false}
-            />
-          ) : null}
         </ScrollView>
 
         <Pressable
@@ -287,16 +235,19 @@ export function SearchFilterHeader({
                 })
               : t("search.filters.advancedA11y")
           }
-          className={`relative h-8 w-9 shrink-0 items-center justify-center rounded-lg border cursor-pointer ${
+          className={`relative h-9 shrink-0 flex-row items-center gap-2 rounded-full px-4 cursor-pointer ${
             advancedActiveCount > 0
-              ? "border-brand bg-brand/10 dark:border-dk-text dark:bg-dk-elevated"
-              : "border-gray-200 bg-card dark:border-dk-border dark:bg-dk-card"
+              ? "bg-brand/10 dark:bg-dk-elevated"
+              : "bg-soft dark:bg-dk-card"
           }`}
         >
-          <ListFilter size={17} color={iconColor} />
+          <SlidersHorizontal size={16} color={iconColor} />
+          <Text className="font-geist-medium text-sm text-ink dark:text-dk-text">
+            {t("search.filters.title")}
+          </Text>
           {advancedActiveCount > 0 ? (
-            <View className="absolute -right-1.5 -top-1.5 min-w-[16px] items-center rounded-full bg-brand px-1 dark:bg-gray-100">
-              <Text className="font-geist-bold text-[10px] text-white dark:text-ink">
+            <View className="min-w-[18px] items-center rounded-full bg-brand px-1 dark:bg-gray-100">
+              <Text className="font-geist-bold text-[11px] text-white dark:text-ink">
                 {advancedActiveCount}
               </Text>
             </View>
@@ -304,33 +255,15 @@ export function SearchFilterHeader({
         </Pressable>
       </View>
 
-      <MatchThreshhold
-        isVisible={isMatchModalOpen}
-        onClose={() => setIsMatchModalOpen(false)}
-        initialThreshold={matchThreshold}
-        initialPriorities={matchPriorities}
-        histogramSurface={histogramSurface}
-        histogramFilters={histogramFilters}
-        matchingCount={matchingCount}
-        onApply={(threshold, priorities) => {
-          onMatchApply(threshold, priorities);
-          setIsMatchModalOpen(false);
-        }}
-      />
-
       <AdvancedSearchSheet
         isVisible={isAdvancedOpen}
         onClose={() => setIsAdvancedOpen(false)}
         matchingCount={matchingCount}
+        histogramSurface={histogramSurface}
+        histogramFilters={histogramFilters}
+        showVibeFilter={showVibeFilter}
       />
 
-      <VibeFilterModal
-        isVisible={isVibeModalOpen}
-        onClose={() => setIsVibeModalOpen(false)}
-        selectedVibes={selectedVibes}
-        onVibesChange={onVibesChange}
-        matchCount={vibeMatchCount}
-      />
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ChevronUp } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -6,6 +6,7 @@ import { NoImage } from "@/components/ui/NoImage";
 import { PickPreviewImage } from "@/components/ui/PickPreviewImage";
 import { ScrollableContainer } from "@/components/ui/ScrollableContainer";
 import { useThemeStore } from "@/stores/useThemeStore";
+import { moveMatchedFirst } from "@/utils/searchMatchedItem";
 import { cn } from "@/utils/cn";
 import { pickCoverIsVideo, pickPreviewImageUrl } from "@/utils/pickVideoMedia";
 import { isOthersCategoryName } from "@/utils/listCategories";
@@ -91,6 +92,8 @@ interface ListPickSectionProps {
   personalityColor?: PersonalityColor;
   fallbackCity?: string;
   onPickPress: (item: Item) => void;
+  /** Search: the pick that explains why the list matched; shown first with a label. */
+  matchedItemId?: string | null;
   /** Outer spacing only; the shell styling stays internal. */
   className?: string;
 }
@@ -101,6 +104,7 @@ export function ListPickSection({
   personalityColor,
   fallbackCity,
   onPickPress,
+  matchedItemId,
   className = "mx-4 mb-3",
 }: ListPickSectionProps) {
   const { t } = useTranslation();
@@ -108,9 +112,11 @@ export function ListPickSection({
   const showLessIconColor = isDark ? "#A79E92" : "#6C727F";
   const [expanded, setExpanded] = useState(false);
 
-  useEffect(() => {
+  const [expandedListId, setExpandedListId] = useState(listId);
+  if (expandedListId !== listId) {
+    setExpandedListId(listId);
     setExpanded(false);
-  }, [listId]);
+  }
 
   const namedPicks = useMemo(() => {
     const named = (items ?? []).filter((item) => Boolean(getPickName(item)));
@@ -123,12 +129,16 @@ export function ListPickSection({
         withoutImage.push(item);
       }
     }
-    return [...withImage, ...withoutImage];
-  }, [items]);
+    return moveMatchedFirst([...withImage, ...withoutImage], matchedItemId);
+  }, [items, matchedItemId]);
 
   const featuredPick = namedPicks[0];
   if (!featuredPick) return null;
 
+  const matchedPickName =
+    matchedItemId && String(featuredPick.id) === String(matchedItemId)
+      ? getPickName(featuredPick)
+      : null;
   const featuredPickImageUrl = getPickImageUrl(featuredPick);
   const featuredPickSubtitle = formatPickSubtitle(featuredPick, fallbackCity);
   const extraPickCount = Math.max(0, namedPicks.length - 1);
@@ -142,6 +152,14 @@ export function ListPickSection({
         className,
       )}
     >
+      {matchedPickName ? (
+        <Text
+          numberOfLines={1}
+          className="mb-2 font-geist-semibold text-xs text-brand dark:text-dk-muted"
+        >
+          {t("search.matchedItem", { name: matchedPickName })}
+        </Text>
+      ) : null}
       {showAll ? (
         <>
           <ScrollableContainer className="max-h-44">
