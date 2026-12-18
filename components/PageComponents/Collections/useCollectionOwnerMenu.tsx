@@ -55,13 +55,15 @@ export function useCollectionOwnerMenu(
   };
 
   const handlePrivacy = async (privacy: CollectionPrivacy, sharedWith: string[]) => {
+    // Close right away: the mutation patches the caches optimistically (and rolls back on
+    // error), so the privacy chip reflects the change immediately instead of after the request.
+    close();
     try {
       await updateCollection.mutateAsync({
         id: collection.id,
         privacy,
         ...(privacy === "Specific People" ? { shared_with: sharedWith } : {}),
       });
-      close();
       toast.success(t("collections.privacy.updated"));
     } catch (error) {
       toast.error(errorMessage(error, t("collections.errors.update")));
@@ -162,5 +164,5 @@ export function useCollectionOwnerMenu(
     </>
   );
 
-  return { items, modals };
+  return { items, modals, openPrivacy: () => open("privacy") };
 }

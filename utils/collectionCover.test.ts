@@ -1,4 +1,4 @@
-import { compactCoverImages, isSingleCover, toCoverSlots, toSplitSlots } from "@/utils/collectionCover";
+import { compactCoverImages, latestCoverImage, isSingleCover, toCoverSlots, toSplitSlots } from "@/utils/collectionCover";
 
 describe("isSingleCover", () => {
   it("is true only for exactly one entry", () => {
@@ -48,5 +48,16 @@ describe("toSplitSlots", () => {
     expect(toSplitSlots(["a"])).toEqual(["a", null]);
     expect(toSplitSlots(["a", "", "c", "d"])).toEqual(["a", "c"]);
     expect(toSplitSlots([null, "b"])).toEqual(["b", null]);
+  });
+});
+
+describe("latestCoverImage", () => {
+  it("returns the first real image, skipping gaps", () => {
+    expect(latestCoverImage([null, "", "b", "c"])).toBe("b");
+  });
+
+  it("returns null when there is none", () => {
+    expect(latestCoverImage([null, null])).toBeNull();
+    expect(latestCoverImage(undefined)).toBeNull();
   });
 });

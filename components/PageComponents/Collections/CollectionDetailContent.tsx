@@ -13,6 +13,7 @@ import type { CollectionDetailModel } from "@/hooks/useCollectionDetailModel";
 import type { CollectionItemDAO } from "@/http/collection-api/types";
 import type { ListItemPublic } from "@/http/list-api/types";
 import { CollectionBreadcrumb } from "./CollectionBreadcrumb";
+import { CollectionHeader } from "./CollectionHeader";
 import { CollectionItemCard } from "./CollectionItemCard";
 import { CollectionPickEntry } from "./CollectionPickEntry";
 import { CollectionSection } from "./CollectionSection";
@@ -262,6 +263,8 @@ export function CollectionDetailContent({
           />
         ) : null}
       </View>
+
+      <CollectionHeader collection={collection} />
 
       {sections.length > 0 ? (
         <View className="gap-6">

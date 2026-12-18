@@ -36,3 +36,10 @@ export function toSplitSlots(
 ): (string | null)[] {
   return toCoverSlots(images).slice(0, 2);
 }
+
+/** The newest member image (the backend lists covers newest first), or null when none. */
+export function latestCoverImage(
+  images: readonly (string | null | undefined)[] | null | undefined,
+): string | null {
+  return compactCoverImages(images)[0] ?? null;
+}

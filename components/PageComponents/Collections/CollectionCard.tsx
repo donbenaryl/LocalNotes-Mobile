@@ -1,5 +1,4 @@
 import { Pressable, Text, View } from "react-native";
-import { Globe, Lock, UserCheck, Users } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useColorScheme } from "nativewind";
 import { CollectionCover } from "./CollectionCover";
@@ -17,6 +16,7 @@ import {
 } from "@/utils/collectionMenu";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { CollectionOptionsMenu } from "./CollectionOptionsMenu";
+import { PRIVACY_ICONS } from "./collectionPrivacyIcons";
 
 interface CollectionCardProps {
   collection: CollectionDAO;
@@ -25,13 +25,6 @@ interface CollectionCardProps {
   /** Menu items for a collection you don't own (e.g. Move / Remove from the holding collection). */
   extraMenuItems?: CardOptionsMenuItem[];
 }
-
-const PRIVACY_ICONS = {
-  globe: Globe,
-  users: Users,
-  lock: Lock,
-  "user-check": UserCheck,
-} as const;
 
 const CARD_PRESSABLE_STYLE = { flex: 1, minWidth: 0 } as const;
 const CARD_SURFACE_STYLE = {

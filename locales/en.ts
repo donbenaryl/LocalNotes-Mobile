@@ -1232,6 +1232,11 @@ const en = {
       openAncestorA11y: 'Open {{name}}',
       subCollections: 'Collections',
       newInside: 'New collection',
+      meta: {
+        updated: 'Updated {{when}}',
+        created: 'Created {{when}}',
+        privacyA11y: 'Change privacy, currently {{privacy}}',
+      },
       sections: {
         picks: 'Picks',
         lists: 'Lists',
