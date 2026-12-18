@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import Animated, {
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
@@ -32,6 +33,8 @@ interface SearchResultsStageProps {
   activeTab: string;
   pages: SectionPagerPage[];
   onActiveIdChange: (id: string) => void;
+  /** UI-thread tab highlight shared with the chrome's `Tabs`. */
+  highlightIndex: SharedValue<number>;
 }
 
 /**
@@ -43,6 +46,7 @@ export function SearchResultsStage({
   activeTab,
   pages,
   onActiveIdChange,
+  highlightIndex,
 }: SearchResultsStageProps) {
   const { height: windowHeight } = useWindowDimensions();
   const [isSheetCollapsed, setIsSheetCollapsed] = useState(false);
@@ -160,6 +164,7 @@ export function SearchResultsStage({
               fill
               activeId={activeTab}
               onActiveIdChange={onActiveIdChange}
+              highlightIndex={highlightIndex}
             />
           </View>
         </SearchSheetProvider>

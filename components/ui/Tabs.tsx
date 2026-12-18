@@ -37,6 +37,8 @@ interface TabsProps {
 }
 
 const MUTED_ICON = '#6B7280';
+/** Active underline in dark mode — matches the static `dark:border-dk-body`. */
+const DK_BODY = '#CFC7BB';
 
 /** Absolute badges get no intrinsic width from Yoga, so size them explicitly. */
 function badgeBox(badge: string) {
@@ -68,6 +70,7 @@ function AnimatedTabButton({
   onTabChange,
   textClassName,
   activeTextColor,
+  activeBorderColor,
   inactiveTextColor,
   equalWidth,
   statBadge,
@@ -78,6 +81,7 @@ function AnimatedTabButton({
   onTabChange: (tabId: string) => void;
   textClassName?: string;
   activeTextColor: string;
+  activeBorderColor: string;
   inactiveTextColor: string;
   equalWidth: boolean;
   statBadge: boolean;
@@ -85,21 +89,19 @@ function AnimatedTabButton({
   const Icon = tab.icon;
   const badge = formatTabBadge(tab.stat);
 
-  const tap = Gesture.Tap()
-    .onBegin(() => {
-      'worklet';
-      highlightIndex.value = index;
-    })
-    .onEnd((_event, success) => {
-      'worklet';
-      if (success) {
-        runOnJS(onTabChange)(tab.id);
-      }
-    });
+  // Highlight on a successful tap only (still on the UI thread): writing it in
+  // onBegin left the wrong tab lit when the touch became a tab-bar scroll.
+  const tap = Gesture.Tap().onEnd((_event, success) => {
+    'worklet';
+    if (success) {
+      highlightIndex.set(index);
+      runOnJS(onTabChange)(tab.id);
+    }
+  });
 
   const borderStyle = useAnimatedStyle(() => ({
     borderBottomColor:
-      highlightIndex.value === index ? activeTextColor : 'transparent',
+      highlightIndex.value === index ? activeBorderColor : 'transparent',
   }));
 
   const activeIconStyle = useAnimatedStyle(() => ({
@@ -226,6 +228,7 @@ export function Tabs({
       ? BRAND_ON_DARK
       : BRAND;
   const inactiveTextColor = colorScheme === 'dark' ? '#A79E92' : '#6C727F';
+  const activeBorderColor = colorScheme === 'dark' ? DK_BODY : BRAND;
 
   const items = highlightIndex
     ? tabs.map((tab, index) => (
@@ -237,6 +240,7 @@ export function Tabs({
           onTabChange={onTabChange}
           textClassName={textClassName}
           activeTextColor={activeTextColor}
+          activeBorderColor={activeBorderColor}
           inactiveTextColor={inactiveTextColor}
           equalWidth={equalWidth}
           statBadge={statBadge}

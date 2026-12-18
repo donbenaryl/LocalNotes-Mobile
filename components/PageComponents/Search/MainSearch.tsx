@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { Building2, FolderOpen, LayoutGrid, List, Users } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,13 @@ interface SearchTabItem extends TabItem {
   href: Href;
 }
 
+/** Sub-tab order — shared by the tab bar, the pager and the highlight index. */
+const TAB_ORDER = ["all", "picks", "lists", "collections", "people"] as const;
+
+function tabIndex(tabId: string): number {
+  return Math.max(0, TAB_ORDER.findIndex((id) => id === tabId));
+}
+
 // Constant so `pages` does not change identity when result counts update.
 const TAB_HREFS: Record<string, Href> = {
   all: "/(app)/(tabs)/search/all",
@@ -60,6 +68,12 @@ export default function MainSearch() {
   // Local state, not the router — see MainHome for why navigating per tab
   // produces a second slide-in on top of the pager's own animation.
   const [activeTab, setActiveTab] = useState(() => getActiveTab(pathname));
+  // The tab bar highlight lives on the UI thread so swipes move it in the same
+  // frame as the page; `activeTab` commits once the page settles.
+  const highlightIndex = useSharedValue(tabIndex(activeTab));
+  useEffect(() => {
+    highlightIndex.set(tabIndex(activeTab));
+  }, [activeTab, highlightIndex]);
 
   useEffect(() => {
     const lastHref = useSectionRouteStore.getState().lastHrefBySection.search;
@@ -256,6 +270,7 @@ export default function MainSearch() {
               tabs={tabs}
               activeTab={activeTab}
               onTabChange={handleTabChange}
+              highlightIndex={highlightIndex}
               statBadge
             />
           </View>
@@ -290,6 +305,7 @@ export default function MainSearch() {
         activeTab={activeTab}
         pages={pages}
         onActiveIdChange={handleTabChange}
+        highlightIndex={highlightIndex}
       />
 
       {selectedFollowPick ? (

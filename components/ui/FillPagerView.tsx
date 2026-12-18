@@ -6,6 +6,13 @@ import {
   type ViewStyle,
 } from "react-native";
 import PagerView from "react-native-pager-view";
+import Animated from "react-native-reanimated";
+
+/**
+ * Animated so callers can pass a Reanimated worklet (useEvent) as
+ * `onPageScroll`. The ref still resolves to the PagerView instance.
+ */
+const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 
 type PagerViewProps = ComponentProps<typeof PagerView>;
 
@@ -34,17 +41,17 @@ export const FillPagerView = forwardRef<PagerView, FillPagerViewProps>(
   function FillPagerView({ style, children, ...props }, ref) {
     if (hasExplicitNumericHeight(style)) {
       return (
-        <PagerView ref={ref} style={style} {...props}>
+        <AnimatedPagerView ref={ref} style={style} {...props}>
           {children}
-        </PagerView>
+        </AnimatedPagerView>
       );
     }
 
     return (
       <View collapsable={false} style={[styles.measureHost, style]}>
-        <PagerView ref={ref} style={styles.absoluteFill} {...props}>
+        <AnimatedPagerView ref={ref} style={styles.absoluteFill} {...props}>
           {children}
-        </PagerView>
+        </AnimatedPagerView>
       </View>
     );
   },

@@ -48,6 +48,7 @@ import {
 import { useSectionPullToRefresh } from "@/components/ui/SectionPullToRefreshContext";
 import { useContentBottomInset } from "@/hooks/useContentBottomInset";
 import { useFeedViewportPublisher } from "@/hooks/useFeedViewportPublisher";
+import { usePagerHighlightScroll } from "@/hooks/usePagerHighlightScroll";
 import {
   createFeedViewportStore,
   FeedViewportContext,
@@ -107,6 +108,13 @@ interface SectionPagerProps {
   contentInsetTop?: number;
   /** Scrollable mode: receives the active page's scroll Y (0 = top, inset removed). */
   scrollY?: SharedValue<number>;
+  /**
+   * Tab-bar highlight (pass the same value to `Tabs`). When set, swipes move it
+   * on the UI thread in step with the content, and `onActiveIdChange` fires
+   * once when the page settles instead of mid-drag — so the heavy re-render a
+   * tab change triggers never competes with the gesture.
+   */
+  highlightIndex?: SharedValue<number>;
 }
 
 /** Stable boundary so feed trees bail out when only `isActive` changes. */
@@ -211,7 +219,7 @@ function SectionScrollablePage({
       onScroll: (event) => {
         const rawY = event.contentOffset.y;
         if (scrollY && isActive) {
-          scrollY.value = rawY + insetTop;
+          scrollY.set(rawY + insetTop);
         }
         runOnJS(handleScrollJS)(
           rawY,
@@ -231,7 +239,7 @@ function SectionScrollablePage({
         scrollRef.current?.scrollTo({ y: y - insetTop, animated }),
     });
     scrollRef.current?.scrollTo({ y: -insetTop, animated: false });
-    if (scrollY) scrollY.value = 0;
+    if (scrollY) scrollY.set(0);
     onScrollYRef.current?.(0);
     return () => onActiveScrollRefStable.current?.(null);
   }, [isActive, pageId, insetTop, scrollY]);
@@ -289,6 +297,7 @@ export function SectionPager({
   onScrollY,
   contentInsetTop,
   scrollY,
+  highlightIndex,
 }: SectionPagerProps) {
   const { height: screenHeight } = useWindowDimensions();
   const pagerRef = useRef<PagerView>(null);
@@ -332,6 +341,21 @@ export function SectionPager({
   const lastSyncedHrefRef = useRef<string | null>(null);
   const pageHeightsRef = useRef(pageHeights);
   pageHeightsRef.current = pageHeights;
+
+  const highlightAnchor = useSharedValue(activeIndex);
+  const highlightPageCount = useSharedValue(pages.length);
+  const pagerHighlightScroll = usePagerHighlightScroll({
+    highlightIndex,
+    anchorIndex: highlightAnchor,
+    pageCount: highlightPageCount,
+  });
+
+  // Committed tab changes (taps, "See all", resets, settled swipes) re-anchor
+  // the UI-thread highlight logic.
+  useEffect(() => {
+    highlightAnchor.set(activeIndex);
+    highlightPageCount.set(pages.length);
+  }, [activeIndex, highlightAnchor, highlightPageCount, pages.length]);
 
   const syncNativePage = useCallback((index: number) => {
     nativePageRef.current = index;
@@ -456,17 +480,36 @@ export function SectionPager({
     [navigateToProfile],
   );
 
-  const handlePageSelected = useCallback(
-    (event: PagerViewOnPageSelectedEvent) => {
-      if (!isSectionActive) return;
-      const index = event.nativeEvent.position;
-      nativePageRef.current = index;
+  /** Page selected mid-gesture, committed once the pager comes to rest. */
+  const pendingSelectedIndexRef = useRef<number | null>(null);
+
+  const commitSelectedIndex = useCallback(
+    (index: number) => {
       const page = pages[index];
       if (page && page.id !== activeId) {
         onActiveIdChange(page.id);
       }
     },
-    [activeId, isSectionActive, onActiveIdChange, pages],
+    [activeId, onActiveIdChange, pages],
+  );
+
+  const handlePageSelected = useCallback(
+    (event: PagerViewOnPageSelectedEvent) => {
+      if (!isSectionActive) return;
+      const index = event.nativeEvent.position;
+      nativePageRef.current = index;
+      // iOS selects the page partway through the drag. A tab change re-renders
+      // and lazily mounts pages, and mutating the pager's children mid-gesture
+      // makes it snap back. The highlight is already live on the UI thread, so
+      // hold the commit until the pager is idle.
+      if (highlightIndex && !isPagerIdleRef.current) {
+        pendingSelectedIndexRef.current = index;
+        return;
+      }
+      pendingSelectedIndexRef.current = null;
+      commitSelectedIndex(index);
+    },
+    [commitSelectedIndex, highlightIndex, isSectionActive],
   );
 
   const handlePageScroll = useCallback(
@@ -503,10 +546,15 @@ export function SectionPager({
       const isIdle = event.nativeEvent.pageScrollState === "idle";
       isPagerIdleRef.current = isIdle;
       if (isIdle) {
+        const pendingIndex = pendingSelectedIndexRef.current;
+        pendingSelectedIndexRef.current = null;
+        if (pendingIndex !== null && isSectionActive) {
+          commitSelectedIndex(pendingIndex);
+        }
         setHeightPageId(pages[activeIndexRef.current]?.id ?? null);
       }
     },
-    [pages],
+    [commitSelectedIndex, isSectionActive, pages],
   );
 
   // Tab-bar taps jump without a gesture, so the height can follow immediately.
@@ -630,10 +678,7 @@ export function SectionPager({
         .failOffsetY([-FAIL_OFFSET_Y, FAIL_OFFSET_Y])
         .onEnd((event) => {
           "worklet";
-          runOnJS(handlePrevSectionPanEnd)(
-            event.translationX,
-            event.velocityX,
-          );
+          runOnJS(handlePrevSectionPanEnd)(event.translationX, event.velocityX);
         }),
     [handlePrevSectionPanEnd, showPrevSectionStrip],
   );
@@ -647,10 +692,7 @@ export function SectionPager({
         .failOffsetY([-FAIL_OFFSET_Y, FAIL_OFFSET_Y])
         .onEnd((event) => {
           "worklet";
-          runOnJS(handleProfilePanEnd)(
-            event.translationX,
-            event.velocityX,
-          );
+          runOnJS(handleProfilePanEnd)(event.translationX, event.velocityX);
         }),
     [handleProfilePanEnd, showProfileStrip],
   );
@@ -702,7 +744,7 @@ export function SectionPager({
           "worklet";
           const dx = event.translationX;
           const allowed = dx > 0 ? canGoPrevious : canGoNext;
-          slideX.value = allowed ? dx : 0;
+          slideX.set(allowed ? dx : 0);
         })
         .onEnd((event) => {
           "worklet";
@@ -714,35 +756,47 @@ export function SectionPager({
             (Math.abs(dx) > SWIPE_DISTANCE_THRESHOLD ||
               Math.abs(event.velocityX) > SWIPE_VELOCITY_THRESHOLD);
           if (!committed) {
-            slideX.value = withTiming(0, { duration: SLIDE_IN_MS });
+            slideX.set(withTiming(0, { duration: SLIDE_IN_MS }));
             return;
           }
-          slideX.value = withTiming(
-            dir * screenWidth,
-            { duration: SLIDE_OUT_MS },
-            (finished) => {
-              if (!finished) return;
-              runOnJS(commitAndroidSwipe)(dir);
-              // Content swaps on the JS thread; enter from the opposite side
-              // after a short fade so the old page never flashes back in.
-              slideOpacity.value = 0;
-              slideX.value = -dir * screenWidth * 0.25;
-              slideOpacity.value = withDelay(
-                40,
-                withTiming(1, { duration: SLIDE_IN_MS }),
-              );
-              slideX.value = withDelay(
-                40,
-                withTiming(0, { duration: SLIDE_IN_MS }),
-              );
-            },
+          // Highlight the target tab on release, not after the slide-out and
+          // the JS commit.
+          if (highlightIndex) {
+            if (dir > 0 && activeIndex > 0) {
+              highlightIndex.set(activeIndex - 1);
+            } else if (dir < 0 && activeIndex < lastIndex) {
+              highlightIndex.set(activeIndex + 1);
+            }
+          }
+          slideX.set(
+            withTiming(
+              dir * screenWidth,
+              { duration: SLIDE_OUT_MS },
+              (finished) => {
+                if (!finished) return;
+                runOnJS(commitAndroidSwipe)(dir);
+                // Content swaps on the JS thread; enter from the opposite side
+                // after a short fade so the old page never flashes back in.
+                slideOpacity.set(0);
+                slideX.set(-dir * screenWidth * 0.25);
+                slideOpacity.set(
+                  withDelay(40, withTiming(1, { duration: SLIDE_IN_MS })),
+                );
+                slideX.set(
+                  withDelay(40, withTiming(0, { duration: SLIDE_IN_MS })),
+                );
+              },
+            ),
           );
         }),
     [
+      activeIndex,
       canGoNext,
       canGoPrevious,
       commitAndroidSwipe,
+      highlightIndex,
       isSectionActive,
+      lastIndex,
       screenWidth,
       slideOpacity,
       slideX,
@@ -766,8 +820,7 @@ export function SectionPager({
       activePage != null && (!lazy || mountedIds.has(activePage.id));
     // Search passes chrome into this pager; Home/Saved Android keep chrome as
     // siblings in KeyboardAwareScrollView and omit the chrome prop.
-    const fillRemaining =
-      !embedded && (scrollable || chrome != null || fill);
+    const fillRemaining = !embedded && (scrollable || chrome != null || fill);
 
     let activeBody: ReactNode = null;
     if (activePage != null) {
@@ -836,16 +889,12 @@ export function SectionPager({
       {chrome}
       <FillPagerView
         ref={pagerRef}
-        style={
-          isEmbeddedHeight
-            ? { height: embeddedPagerHeight }
-            : styles.fill
-        }
+        style={isEmbeddedHeight ? { height: embeddedPagerHeight } : styles.fill}
         initialPage={activeIndex}
         scrollEnabled={isSectionActive}
         overdrag={false}
         offscreenPageLimit={lazy ? 1 : Math.max(pages.length - 1, 1)}
-        onPageScroll={handlePageScroll}
+        onPageScroll={highlightIndex ? pagerHighlightScroll : handlePageScroll}
         onPageSelected={handlePageSelected}
         onPageScrollStateChanged={handlePageScrollStateChanged}
       >
