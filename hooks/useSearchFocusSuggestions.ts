@@ -24,7 +24,7 @@ import {
 } from "@/utils/searchRecents";
 import type { ListItemPublic } from "@/http/list-api/types";
 
-const QUERY_DEBOUNCE_MS = 200;
+const QUERY_DEBOUNCE_MS = 300;
 const FOLLOWING_PICKS_LIMIT = 3;
 
 export function useSearchFocusSuggestions(options?: {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import accountService from "@/http/account-api/account.services";
 import type { peopleDiscoverySearchDTO } from "@/http/account-api/types";
 import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
@@ -129,6 +129,7 @@ export function usePeopleSearch() {
       return nextOffset;
     },
     staleTime: FEED_STALE_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 
   const people = useMemo(

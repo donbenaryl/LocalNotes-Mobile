@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import collectionService from "@/http/collection-api/collection.service";
 import type {
   CollectionDAO,
@@ -65,6 +65,7 @@ export function useCollectionSearch() {
     initialPageParam: 1,
     getNextPageParam: (lastPage) => lastPage.next ?? undefined,
     staleTime: FEED_STALE_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 
   const collections = useMemo(

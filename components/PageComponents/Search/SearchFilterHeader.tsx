@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  memo,
   useRef,
   useState,
 } from "react";
@@ -47,7 +48,7 @@ interface SearchFilterHeaderProps {
   onMeasuredBottomChange?: (bottom: number) => void;
 }
 
-export function SearchFilterHeader({
+export const SearchFilterHeader = memo(function SearchFilterHeader({
   cityLabel,
   isAllLocations = true,
   isLocationLoading = false,
@@ -266,4 +267,4 @@ export function SearchFilterHeader({
 
     </View>
   );
-}
+});

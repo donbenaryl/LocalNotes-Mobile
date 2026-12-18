@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import listService from "@/http/list-api/list.service";
 import type { ListItemPublic } from "@/http/list-api/types";
 import { useSearchStore } from "@/stores/useSearchStore";
@@ -120,6 +120,7 @@ export function usePicksSearch() {
       return nextOffset;
     },
     staleTime: FEED_STALE_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 
   const picks = useMemo(

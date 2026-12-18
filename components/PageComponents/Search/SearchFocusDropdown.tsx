@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type ViewInstance,
   Pressable,
   ScrollView,
@@ -50,7 +50,7 @@ function reasonForSource(
   }
 }
 
-export function SearchFocusDropdown({
+export const SearchFocusDropdown = memo(function SearchFocusDropdown({
   visible,
   recentQueries,
   suggestions,
@@ -282,4 +282,4 @@ export function SearchFocusDropdown({
       />
     </View>
   );
-}
+});

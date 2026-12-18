@@ -22,6 +22,7 @@ import { SearchAll } from "@/components/PageComponents/Search/SearchAll/SearchAl
 import { SearchPicks } from "@/components/PageComponents/Search/SearchPicks/SearchPicks";
 import { SearchLists } from "@/components/PageComponents/Search/SearchLists/SearchLists";
 import { SearchCollections } from "@/components/PageComponents/Search/SearchCollections/SearchCollections";
+import { SearchResultCountsSync } from "@/components/PageComponents/Search/SearchResultCountsSync";
 import { SearchPeople } from "@/components/PageComponents/Search/SearchPeople/SearchPeople";
 import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
 import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
@@ -42,6 +43,15 @@ import { formatCity } from "@/utils/location";
 interface SearchTabItem extends TabItem {
   href: Href;
 }
+
+// Constant so `pages` does not change identity when result counts update.
+const TAB_HREFS: Record<string, Href> = {
+  all: "/(app)/(tabs)/search/all",
+  picks: "/(app)/(tabs)/search/picks",
+  lists: "/(app)/(tabs)/search/lists",
+  collections: "/(app)/(tabs)/search/collections",
+  people: "/(app)/(tabs)/search/people",
+};
 
 function getActiveTab(pathname: string): string {
   if (pathname.includes("/people")) return "people";
@@ -237,35 +247,35 @@ export default function MainSearch() {
         label: t("search.tabs.all"),
         stat: allResultCount,
         icon: LayoutGrid,
-        href: "/(app)/(tabs)/search/all",
+        href: TAB_HREFS.all,
       },
       {
         id: "picks",
         label: t("search.tabs.picks"),
         stat: resultCounts.picks,
         icon: Building2,
-        href: "/(app)/(tabs)/search/picks",
+        href: TAB_HREFS.picks,
       },
       {
         id: "lists",
         label: t("search.tabs.lists"),
         stat: resultCounts.lists,
         icon: List,
-        href: "/(app)/(tabs)/search/lists",
+        href: TAB_HREFS.lists,
       },
       {
         id: "collections",
         label: t("search.tabs.collections"),
         stat: resultCounts.collections,
         icon: FolderOpen,
-        href: "/(app)/(tabs)/search/collections",
+        href: TAB_HREFS.collections,
       },
       {
         id: "people",
         label: t("search.tabs.people"),
         stat: resultCounts.people,
         icon: Users,
-        href: "/(app)/(tabs)/search/people",
+        href: TAB_HREFS.people,
       },
     ],
     [
@@ -286,19 +296,23 @@ export default function MainSearch() {
     () => [
       {
         id: "all",
-        href: tabs[0].href,
+        href: TAB_HREFS.all,
         render: () => <SearchAll onSeeAll={handleSeeAll} />,
       },
-      { id: "picks", href: tabs[1].href, render: () => <SearchPicks /> },
-      { id: "lists", href: tabs[2].href, render: () => <SearchLists /> },
+      { id: "picks", href: TAB_HREFS.picks, render: () => <SearchPicks /> },
+      { id: "lists", href: TAB_HREFS.lists, render: () => <SearchLists /> },
       {
         id: "collections",
-        href: tabs[3].href,
+        href: TAB_HREFS.collections,
         render: () => <SearchCollections />,
       },
-      { id: "people", href: tabs[4].href, render: () => <SearchPeople /> },
+      {
+        id: "people",
+        href: TAB_HREFS.people,
+        render: () => <SearchPeople />,
+      },
     ],
-    [tabs, handleSeeAll],
+    [handleSeeAll],
   );
 
   // Stay on "all" / choose-location until default resolves so we don't flash "Unknown".
@@ -322,19 +336,33 @@ export default function MainSearch() {
     setActiveTab(tabId);
   }, []);
 
-  const handleCitySelected = (location: GeoLocation) => {
-    setManualLocation(location);
-    setLocationMode("city");
-  };
+  const handleCitySelected = useCallback(
+    (location: GeoLocation) => {
+      setManualLocation(location);
+      setLocationMode("city");
+    },
+    [setManualLocation, setLocationMode],
+  );
 
-  const handleCurrentLocationEnabled = () => {
+  const handleCurrentLocationEnabled = useCallback(() => {
     setLocationMode("auto");
-  };
+  }, [setLocationMode]);
 
-  const handleAllSelected = () => {
+  const handleAllSelected = useCallback(() => {
     setManualLocation(null);
     setLocationMode("all");
-  };
+  }, [setManualLocation, setLocationMode]);
+
+  const handleRemoveRecent = useCallback(
+    (q: string) => {
+      void removeQuery(q);
+    },
+    [removeQuery],
+  );
+
+  const handleClearRecent = useCallback(() => {
+    void clearQueries();
+  }, [clearQueries]);
 
   const handleBack = useCallback(() => {
     const destination = returnTo ?? HOME_HREF;
@@ -385,12 +413,8 @@ export default function MainSearch() {
                 suggestions={suggestions}
                 followingPicks={followingPicks}
                 onSelect={handleSelectSuggestion}
-                onRemoveRecent={(q) => {
-                  void removeQuery(q);
-                }}
-                onClearRecent={() => {
-                  void clearQueries();
-                }}
+                onRemoveRecent={handleRemoveRecent}
+                onClearRecent={handleClearRecent}
                 onSelectFollowPick={handleSelectFollowPick}
                 onDismiss={dismissFocusDropdown}
               />
@@ -433,9 +457,12 @@ export default function MainSearch() {
           </>
         }
         pages={pages}
+        lazy
         activeId={activeTab}
         onActiveIdChange={handleTabChange}
       />
+
+      <SearchResultCountsSync />
 
       {selectedFollowPick ? (
         <PickDetailModal
