@@ -11,6 +11,15 @@ describe("collectionKeys", () => {
     for (const key of keys) expect(key[0]).toBe("collections");
   });
 
+  it("keys membership per parent level under the membership root", () => {
+    expect(collectionKeys.membership("pick", "p")).toEqual(
+      ["collections", "membership", "pick", "p", "root"],
+    );
+    expect(collectionKeys.membership("pick", "p", "c1").slice(0, 2)).toEqual(
+      collectionKeys.membershipRoot(),
+    );
+  });
+
   it("invalidates all collection queries but not others", async () => {
     const qc = new QueryClient();
     // Inactive queries are refetched too (refetchType "all"), so they need a queryFn.

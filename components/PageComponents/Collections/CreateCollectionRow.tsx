@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text } from "react-native";
 import { Plus } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useColorScheme } from "nativewind";
@@ -8,7 +8,7 @@ interface CreateCollectionRowProps {
   onPress: () => void;
 }
 
-/** Last row of the sheet: "Create new collection". */
+/** First row of the sheet: dashed "New collection" button. */
 export function CreateCollectionRow({ onPress }: CreateCollectionRowProps) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
@@ -17,19 +17,12 @@ export function CreateCollectionRow({ onPress }: CreateCollectionRowProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      className="flex-row cursor-pointer items-center gap-3 py-2.5 active:opacity-70"
+      className="mb-3 flex-row cursor-pointer items-center gap-4 rounded-2xl border border-dashed border-gray-300 px-5 py-5 active:opacity-70 dark:border-dk-border"
     >
-      <View className="h-14 w-14 items-center justify-center rounded-xl bg-gray-100 dark:bg-dk-elevated">
-        <Plus size={24} color={iconColor} />
-      </View>
-      <View className="min-w-0 flex-1">
-        <Text className="font-geist-semibold text-[15px] text-ink dark:text-dk-text">
-          {t("collections.sheet.createTitle")}
-        </Text>
-        <Text className="font-geist text-xs text-gray-500 dark:text-dk-muted">
-          {t("collections.sheet.createSubtitle")}
-        </Text>
-      </View>
+      <Plus size={22} color={iconColor} />
+      <Text className="font-geist-semibold text-lg text-ink dark:text-dk-text">
+        {t("collections.sheet.createTitle")}
+      </Text>
     </Pressable>
   );
 }

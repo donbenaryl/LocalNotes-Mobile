@@ -75,6 +75,11 @@ export interface CollectionPageQuery {
   page?: number;
 }
 
+export interface MembershipQuery extends CollectionPageQuery {
+  /** A collection id for its children, or `root` for top-level only. */
+  parent?: string;
+}
+
 export interface MyCollectionsQuery extends CollectionPageQuery {
   /** A collection id for its children, or `root` for top-level only. */
   parent?: string;

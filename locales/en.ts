@@ -1175,12 +1175,13 @@ const en = {
       addToCollectionA11y: 'Add this item to a collection',
     },
     sheet: {
-      title: 'Save to collection',
+      title: 'Add to collection',
       add: 'Add to {{name}}',
       added: 'Added to {{name}}',
-      createTitle: 'Create new collection',
-      createSubtitle: 'Organize your saves for quick revisits.',
+      createTitle: 'New collection',
       empty: 'You have no collections yet.',
+      emptyLevel: 'No collections inside {{name}} yet.',
+      openA11y: 'Open {{name}}',
       private: 'Private collection',
     },
     create: {
@@ -1226,7 +1227,7 @@ const en = {
       breadcrumbA11y: 'Collection path',
       hiddenAncestor: 'Private collection',
       openAncestorA11y: 'Open {{name}}',
-      subCollections: 'Collections inside',
+      subCollections: 'Collections',
       newInside: 'New collection',
       sections: {
         picks: 'Picks',

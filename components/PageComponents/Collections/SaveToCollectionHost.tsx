@@ -15,10 +15,15 @@ export function SaveToCollectionHost() {
     <SaveToCollectionSheet
       item={pending}
       onClose={close}
-      onCreateNew={() => {
+      onCreateNew={(parent) => {
         if (!pending) return;
         close();
-        openCreate({ itemType: pending.type, itemId: pending.id });
+        openCreate({
+          itemType: pending.type,
+          itemId: pending.id,
+          parentId: parent?.id,
+          parentName: parent?.name,
+        });
       }}
       onAdded={(collection) => {
         close();

@@ -54,6 +54,14 @@ describe("collectionService", () => {
     });
   });
 
+  it("passes the parent level through to membership", async () => {
+    await collectionService.fetchMembership("pick", "p1", { parent: "root", page: 2 });
+    expect(mockSendRequest).toHaveBeenLastCalledWith({
+      base: "/collections", method: "get", path: "/membership/",
+      query: { parent: "root", page: 2, item_type: "pick", item_id: "p1" },
+    });
+  });
+
   it("removes and moves items by CollectionItem id", async () => {
     await collectionService.removeItem("c1", "row1");
     expect(mockSendRequest).toHaveBeenLastCalledWith({

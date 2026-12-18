@@ -13,8 +13,8 @@ export const collectionKeys = {
   detail: (id: string) => ["collections", "detail", id] as const,
   children: (id: string) => ["collections", "children", id] as const,
   items: (id: string) => ["collections", "items", id] as const,
-  membership: (type: CollectionItemType, id: string) =>
-    ["collections", "membership", type, id] as const,
+  membership: (type: CollectionItemType, id: string, parent: string = ROOT_PARENT) =>
+    ["collections", "membership", type, id, parent] as const,
   membershipRoot: () => ["collections", "membership"] as const,
   profile: (userId: string) => ["collections", "profile", userId] as const,
   discover: (query: string) => ["collections", "discover", query] as const,

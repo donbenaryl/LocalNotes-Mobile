@@ -10,6 +10,7 @@ import type {
   CollectionPageQuery,
   CollectionShareDAO,
   CreateCollectionDTO,
+  MembershipQuery,
   DiscoverCollectionsQuery,
   MoveCollectionItemDTO,
   MyCollectionsQuery,
@@ -78,7 +79,7 @@ class CollectionService extends AppHttpService {
   async fetchMembership(
     itemType: CollectionItemType,
     itemId: string,
-    query: CollectionPageQuery = {},
+    query: MembershipQuery = {},
   ) {
     return await this.SendRequest<CollectionMembershipDAO[]>({
       method: "get",
