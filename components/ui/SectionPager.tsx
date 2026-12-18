@@ -74,6 +74,12 @@ interface SectionPagerProps {
    */
   sectionId?: SectionId;
   /**
+   * Fill the remaining height of the parent even without `chrome` (Android
+   * single-page branch). Use when the pager is hosted inside another
+   * flex container, e.g. Search's shared results sheet.
+   */
+  fill?: boolean;
+  /**
    * When true, sizes to measured page content for use inside a parent
    * ScrollView instead of filling the remaining viewport height.
    */
@@ -274,6 +280,7 @@ export function SectionPager({
   activeId,
   onActiveIdChange,
   chrome,
+  fill = false,
   sectionId,
   embedded = false,
   scrollable = false,
@@ -759,7 +766,8 @@ export function SectionPager({
       activePage != null && (!lazy || mountedIds.has(activePage.id));
     // Search passes chrome into this pager; Home/Saved Android keep chrome as
     // siblings in KeyboardAwareScrollView and omit the chrome prop.
-    const fillRemaining = !embedded && (scrollable || chrome != null);
+    const fillRemaining =
+      !embedded && (scrollable || chrome != null || fill);
 
     let activeBody: ReactNode = null;
     if (activePage != null) {

@@ -4,17 +4,14 @@ import { usePathname, useRouter, type Href } from "expo-router";
 import { Building2, FolderOpen, LayoutGrid, List, Users } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Tabs, type TabItem } from "@/components/ui/Tabs";
-import {
-  SectionPager,
-  type SectionPagerPage,
-} from "@/components/ui/SectionPager";
+import { type SectionPagerPage } from "@/components/ui/SectionPager";
 import { SearchFilterHeader } from "@/components/PageComponents/Search/SearchFilterHeader";
 import { SearchHeaderInput } from "@/components/PageComponents/Search/SearchHeaderInput";
 import { SearchAll } from "@/components/PageComponents/Search/SearchAll/SearchAll";
 import { SearchPicks } from "@/components/PageComponents/Search/SearchPicks/SearchPicks";
 import { SearchLists } from "@/components/PageComponents/Search/SearchLists/SearchLists";
 import { SearchCollections } from "@/components/PageComponents/Search/SearchCollections/SearchCollections";
-import { SearchResultCountsSync } from "@/components/PageComponents/Search/SearchResultCountsSync";
+import { SearchResultsStage } from "@/components/PageComponents/Search/SearchResultsStage";
 import { SearchPeople } from "@/components/PageComponents/Search/SearchPeople/SearchPeople";
 import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
 import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
@@ -42,6 +39,9 @@ const TAB_HREFS: Record<string, Href> = {
   collections: "/(app)/(tabs)/search/collections",
   people: "/(app)/(tabs)/search/people",
 };
+
+/** Stacks the chrome above the map/sheet stage so its overlays are not covered. */
+const CHROME_STYLE = { zIndex: 10 } as const;
 
 function getActiveTab(pathname: string): string {
   if (pathname.includes("/people")) return "people";
@@ -243,58 +243,54 @@ export default function MainSearch() {
 
   return (
     <View className="bg-page dark:bg-dk-page" style={{ flex: 1 }}>
-      <SectionPager
-        sectionId="search"
-        chrome={
-          <>
-            <SearchHeaderInput
-              onBack={handleBack}
-              onOpenFollowPick={setSelectedFollowPick}
-            />
+      {/* Above the stage so the filter header and focus dropdown overlay the map. */}
+      <View className="bg-page dark:bg-dk-page" style={CHROME_STYLE}>
+        <SearchHeaderInput
+          onBack={handleBack}
+          onOpenFollowPick={setSelectedFollowPick}
+        />
 
-            <View className="gap-3 px-4">
-              <View onLayout={handleTabsLayout}>
-                <Tabs
-                  tabs={tabs}
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                  statBadge
-                />
-              </View>
-              <SearchFilterHeader
-                className="-mt-2 mb-3 absolute left-0 right-0 z-20"
-                style={{ top: tabsHeight + 8 }}
-                onMeasuredBottomChange={setFilterHeaderBottom}
-                cityLabel={cityLabel}
-                isAllLocations={effectiveLocationMode === "all"}
-                isLocationLoading={isLocationInitializing || isLocationLoading}
-                onCitySelected={handleCitySelected}
-                onAllSelected={handleAllSelected}
-                onCurrentLocationEnabled={handleCurrentLocationEnabled}
-                matchingCount={activeResultCount}
-                histogramSurface={
-                  activeTab === "people"
-                    ? "people"
-                    : activeTab === "lists"
-                      ? "lists"
-                      : "picks"
-                }
-                showVibeFilter={
-                  activeTab === "all" ||
-                  activeTab === "lists" ||
-                  activeTab === "picks"
-                }
-              />
-            </View>
-          </>
-        }
+        <View className="gap-3 px-4">
+          <View onLayout={handleTabsLayout}>
+            <Tabs
+              tabs={tabs}
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              statBadge
+            />
+          </View>
+          <SearchFilterHeader
+            className="-mt-2 mb-3 absolute left-0 right-0 z-20"
+            style={{ top: tabsHeight + 8 }}
+            onMeasuredBottomChange={setFilterHeaderBottom}
+            cityLabel={cityLabel}
+            isAllLocations={effectiveLocationMode === "all"}
+            isLocationLoading={isLocationInitializing || isLocationLoading}
+            onCitySelected={handleCitySelected}
+            onAllSelected={handleAllSelected}
+            onCurrentLocationEnabled={handleCurrentLocationEnabled}
+            matchingCount={activeResultCount}
+            histogramSurface={
+              activeTab === "people"
+                ? "people"
+                : activeTab === "lists"
+                  ? "lists"
+                  : "picks"
+            }
+            showVibeFilter={
+              activeTab === "all" ||
+              activeTab === "lists" ||
+              activeTab === "picks"
+            }
+          />
+        </View>
+      </View>
+
+      <SearchResultsStage
+        activeTab={activeTab}
         pages={pages}
-        lazy
-        activeId={activeTab}
         onActiveIdChange={handleTabChange}
       />
-
-      <SearchResultCountsSync />
 
       {selectedFollowPick ? (
         <PickDetailModal

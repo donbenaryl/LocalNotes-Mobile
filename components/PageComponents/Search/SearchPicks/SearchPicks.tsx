@@ -19,10 +19,7 @@ import {
 } from "@/stores/useFeedViewportStore";
 import { useFeedViewportPublisher } from "@/hooks/useFeedViewportPublisher";
 import { FEED_SCROLL_STEP_PX } from "@/utils/feedWindow";
-import { useSearchStore } from "@/stores/useSearchStore";
-import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import type { ListItemPublic } from "@/http/list-api/types";
-import { formatCity } from "@/utils/location";
 
 interface SearchPicksBodyProps {
   picks: ListItemPublic[];
@@ -85,7 +82,6 @@ export function SearchPicks() {
   const { t } = useTranslation();
   const {
     picks,
-    totalCount,
     isLoading,
     isPending,
     isRefetching,
@@ -95,27 +91,13 @@ export function SearchPicks() {
     hasNextPage,
     isFetchingNextPage,
   } = usePicksSearch();
-  const locationMode = useSearchStore((s) => s.locationMode);
-  const manualLocation = useSearchStore((s) => s.manualLocation);
-  const { cityLabel: detectedCityLabel } = useHomeLocationLabel();
-
-  const areaLabel =
-    locationMode === "all"
-      ? undefined
-      : locationMode === "city" && manualLocation
-        ? formatCity(manualLocation)
-        : detectedCityLabel || undefined;
-
   const handleRefresh = useCallback(() => {
     void refetch();
   }, [refetch]);
 
   return (
     <SearchResultsLayout<ListItemPublic>
-      mode="lists"
       resultsKind="picks"
-      picksForMap={picks}
-      areaLabel={areaLabel}
       data={picks}
       keyExtractor={(item) => item.id}
       renderBody={(data, { onScroll, listFooter }) =>
@@ -135,10 +117,8 @@ export function SearchPicks() {
           />
         )
       }
-      totalCount={totalCount}
       isLoading={isLoading}
       isPending={isPending}
-      isRefetching={isRefetching}
       error={error}
       onRetry={() => {
         void refetch();

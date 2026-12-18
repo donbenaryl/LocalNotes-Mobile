@@ -5,16 +5,12 @@ import { AppRefreshControl } from "@/components/ui/AppRefreshControl";
 import { EmptyScreen } from "@/components/ui/EmptyScreen";
 import { SearchResultsLayout } from "@/components/PageComponents/Search/SearchResultsLayout";
 import { useCollectionSearch } from "@/hooks/useCollectionSearch";
-import { useSearchStore } from "@/stores/useSearchStore";
-import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
-import { formatCity } from "@/utils/location";
 import type { CollectionDAO } from "@/http/collection-api/types";
 
 export function SearchCollections() {
   const { t } = useTranslation();
   const {
     collections,
-    totalCount,
     isLoading,
     isPending,
     isRefetching,
@@ -24,28 +20,13 @@ export function SearchCollections() {
     hasNextPage,
     isFetchingNextPage,
   } = useCollectionSearch();
-  const locationMode = useSearchStore((s) => s.locationMode);
-  const manualLocation = useSearchStore((s) => s.manualLocation);
-  const { cityLabel: detectedCityLabel } = useHomeLocationLabel();
-
-  const areaLabel =
-    locationMode === "all"
-      ? undefined
-      : locationMode === "city" && manualLocation
-        ? formatCity(manualLocation)
-        : detectedCityLabel || undefined;
-
   return (
     <SearchResultsLayout<CollectionDAO>
-      mode="lists"
       resultsKind="collections"
-      areaLabel={areaLabel}
       data={collections}
       keyExtractor={(item) => item.id}
-      totalCount={totalCount}
       isLoading={isLoading}
       isPending={isPending}
-      isRefetching={isRefetching}
       error={error}
       onRetry={() => {
         void refetch();

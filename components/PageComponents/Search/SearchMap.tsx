@@ -5,7 +5,6 @@ import {
   Text,
   useWindowDimensions,
   View,
-  type NativeSyntheticEvent,
 } from "react-native";
 import MapView, { Marker, type Details, type Region } from "react-native-maps";
 import { useTranslation } from "react-i18next";
@@ -17,6 +16,8 @@ import type { BusinessItemDAO } from "@/http/business-api/types";
 import type { ListItemDAO, ListItemPublic } from "@/http/list-api/types";
 import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
 import { useEffectiveSearchLocation } from "@/hooks/useEffectiveSearchLocation";
+import { useStagedMarkers } from "@/hooks/useStagedMarkers";
+import type { SearchMapMode } from "@/utils/searchMapData";
 import {
   buildBusinessMapMarkers,
   buildListMapMarkers,
@@ -26,7 +27,10 @@ import {
   type SearchMapMarker,
 } from "@/utils/searchMapMarkers";
 
-export type SearchMapMode = "all" | "lists" | "places" | "people";
+export type { SearchMapMode };
+
+const EMPTY_LISTS: ListItemDAO[] = [];
+const EMPTY_BUSINESSES: BusinessItemDAO[] = [];
 
 /** Extra map height clipped by host overflow to cover Apple Maps  Maps label. */
 const LEGAL_LABEL_CLIP = 28;
@@ -114,8 +118,8 @@ const SearchMapPin = memo(function SearchMapPin({
 
 export function SearchMap({
   mode,
-  lists = [],
-  businesses = [],
+  lists = EMPTY_LISTS,
+  businesses = EMPTY_BUSINESSES,
   picks,
   people,
   heightRatio = 0.3,
@@ -155,7 +159,7 @@ export function SearchMap({
     if (mode === "all") {
       return [
         ...buildPickMapMarkers(picks ?? []),
-        ...buildListMapMarkers(lists ?? []),
+        ...buildListMapMarkers(lists),
         ...buildPeopleMapMarkers(people ?? []),
       ];
     }
@@ -173,12 +177,10 @@ export function SearchMap({
 
   // react-native-maps on iOS (Fabric interop) throws a native NSException in
   // -[AIRMap insertReactSubview:atIndex:] when a live map's pin children are
-  // removed/reordered in one commit. Remounting the map whenever the pin set
-  // changes inserts pins at clean indexes into a fresh native view instead.
-  const markerSetKey = useMemo(
-    () => markers.map((marker) => marker.id).join("|"),
-    [markers],
-  );
+  // removed and inserted in one commit. This one map lives across every Search
+  // tab, so changed pin sets are swapped in two commits (clear, then insert)
+  // instead of remounting the MapView.
+  const stagedMarkers = useStagedMarkers(markers);
 
   const region = useMemo(
     () => getSearchMapRegion(markers, fallbackCenter),
@@ -371,7 +373,7 @@ export function SearchMap({
     </>
   );
 
-  const markerNodes = markers.map((marker) => (
+  const markerNodes = stagedMarkers.map((marker) => (
     <SearchMapPin
       key={marker.id}
       marker={marker}
@@ -407,7 +409,6 @@ export function SearchMap({
       <>
         <View collapsable={false} style={hostStyle}>
           <MapView
-            key={`search-map-fill:${markerSetKey}`}
             ref={mapRef}
             style={mapViewStyle}
             initialRegion={region as Region}
@@ -436,7 +437,6 @@ export function SearchMap({
     <>
       <View collapsable={false} style={hostStyle}>
         <MapView
-          key={`search-map:${markerSetKey}`}
           ref={mapRef}
           style={mapViewStyle}
           initialRegion={region as Region}

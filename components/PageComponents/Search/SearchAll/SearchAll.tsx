@@ -19,9 +19,6 @@ import { usePicksSearch } from "@/hooks/usePicksSearch";
 import { useListSearch } from "@/hooks/useListSearch";
 import { useCollectionSearch } from "@/hooks/useCollectionSearch";
 import { usePeopleSearch } from "@/hooks/usePeopleSearch";
-import { useSearchStore } from "@/stores/useSearchStore";
-import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
-import { formatCity } from "@/utils/location";
 import { getPreviewItems, shouldShowSeeAll } from "@/utils/searchPreview";
 
 type SearchAllTabId = "picks" | "lists" | "collections" | "people";
@@ -71,17 +68,6 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
   const collectionsSearch = useCollectionSearch();
   const peopleSearch = usePeopleSearch();
 
-  const locationMode = useSearchStore((s) => s.locationMode);
-  const manualLocation = useSearchStore((s) => s.manualLocation);
-  const { cityLabel: detectedCityLabel } = useHomeLocationLabel();
-
-  const areaLabel =
-    locationMode === "all"
-      ? undefined
-      : locationMode === "city" && manualLocation
-        ? formatCity(manualLocation)
-        : detectedCityLabel || undefined;
-
   const previewPicks = useMemo(
     () => getPreviewItems(picksSearch.picks),
     [picksSearch.picks],
@@ -99,12 +85,6 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
     [peopleSearch.people],
   );
 
-  const totalCount =
-    picksSearch.totalCount +
-    listsSearch.totalCount +
-    collectionsSearch.totalCount +
-    peopleSearch.totalCount;
-
   const isPending =
     (picksSearch.isPending ||
       listsSearch.isPending ||
@@ -114,12 +94,6 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
     listsSearch.lists.length === 0 &&
     collectionsSearch.collections.length === 0 &&
     peopleSearch.people.length === 0;
-
-  const isRefetching =
-    picksSearch.isRefetching ||
-    listsSearch.isRefetching ||
-    collectionsSearch.isRefetching ||
-    peopleSearch.isRefetching;
 
   const error =
     picksSearch.error &&
@@ -148,15 +122,9 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
 
   return (
     <SearchResultsLayout<boolean>
-      mode="all"
       resultsKind="all"
-      picksForMap={picksSearch.picks}
-      listsForMap={listsSearch.lists}
-      peopleForMap={peopleSearch.people}
-      areaLabel={areaLabel}
       data={layoutData}
       keyExtractor={() => "all"}
-      totalCount={totalCount}
       isLoading={
         picksSearch.isFetching ||
         listsSearch.isFetching ||
@@ -164,7 +132,6 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
         peopleSearch.isFetching
       }
       isPending={isPending}
-      isRefetching={isRefetching}
       error={error}
       onRetry={handleRetry}
       emptyTitle={t("search.empty.all")}

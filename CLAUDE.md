@@ -18,6 +18,8 @@ Alias `@/` → project root. Compose classes with `cn()` (`utils/cn.ts` = `twMer
 
 **Lint must be clean.** Code you write or touch must pass `npm run lint` with no errors or warnings. Never use `eslint-disable` (any form), `@ts-ignore`, or edit `eslint.config.js` to relax rules — fix the code instead (fix patterns: `localnotes-mobile` skill → "Linting").
 
+**Always ask about simulator validation.** After finishing any code change (and once `npm test` / `npm run lint` pass), ask the user whether they want it validated in the simulator before considering the work done. Never assume yes or no, and never launch the simulator or a dev build without their answer. If they say yes, use the `run` skill / `npm run ios` | `android` (or the `:dev` variants under Commands) and report what you observed; if no, state that simulator validation was skipped.
+
 **No payment processing in this app.** Mobile must never call a Stripe SDK, `/checkout`, or any other payment/charge endpoint directly — that would expose the app to Apple/Google in-app-purchase commission requirements. Paid features (offers, spotlight bids, Business Insights) must hand off to `LocalNotes-Frontend` via `Linking.openURL` (using `getWebAppUrl()` from `http/environment.config.ts`). See `hooks/useOpenCreateOfferOnWeb.ts`, `useOpenSpotlightBidOnWeb`, `useOpenBusinessInsightsOnWeb`.
 
 ---
