@@ -20,8 +20,7 @@ import { usePeopleSearch } from "@/hooks/usePeopleSearch";
 import { useSearchStore } from "@/stores/useSearchStore";
 import { useHomeLocationLabel } from "@/hooks/useHomeLocationLabel";
 import { formatCity } from "@/utils/location";
-
-const PREVIEW_LIMIT = 5;
+import { getPreviewItems, shouldShowSeeAll } from "@/utils/searchPreview";
 
 type SearchAllTabId = "picks" | "lists" | "people";
 
@@ -39,7 +38,7 @@ function SectionHeader({
   onSeeAll?: () => void;
 }) {
   const { t } = useTranslation();
-  const showSeeAll = totalCount > PREVIEW_LIMIT && onSeeAll != null;
+  const showSeeAll = shouldShowSeeAll(totalCount) && onSeeAll != null;
 
   return (
     <View className="mb-3 flex-row items-center justify-between">
@@ -81,15 +80,15 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
         : detectedCityLabel || undefined;
 
   const previewPicks = useMemo(
-    () => picksSearch.picks.slice(0, PREVIEW_LIMIT),
+    () => getPreviewItems(picksSearch.picks),
     [picksSearch.picks],
   );
   const previewLists = useMemo(
-    () => listsSearch.lists.slice(0, PREVIEW_LIMIT),
+    () => getPreviewItems(listsSearch.lists),
     [listsSearch.lists],
   );
   const previewPeople = useMemo(
-    () => peopleSearch.people.slice(0, PREVIEW_LIMIT),
+    () => getPreviewItems(peopleSearch.people),
     [peopleSearch.people],
   );
 
