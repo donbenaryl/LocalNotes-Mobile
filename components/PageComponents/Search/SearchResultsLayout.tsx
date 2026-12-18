@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { type ViewInstance,
   ActivityIndicator,
   FlatList,
@@ -35,8 +35,10 @@ import {
 import type { BusinessItemDAO } from "@/http/business-api/types";
 import type { ListItemDAO, ListItemPublic } from "@/http/list-api/types";
 import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
+import { getSearchLoadingState } from "@/utils/searchLoadingState";
 import { useScrollToTopControl } from "@/hooks/useScrollToTopControl";
 import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
+import { useSearchStore } from "@/stores/useSearchStore";
 
 type SearchResultsKind =
   | "all"
@@ -93,6 +95,7 @@ export function SearchResultsLayout<T>({
   renderItem,
   renderBody,
   totalCount,
+  isLoading,
   isPending,
   isRefetching = false,
   error,
@@ -104,6 +107,23 @@ export function SearchResultsLayout<T>({
   isFetchingNextPage = false,
 }: SearchResultsLayoutProps<T>) {
   const { t } = useTranslation();
+  const isClearingSearch = useSearchChromeStore((s) => s.isClearingSearch);
+  const setIsClearingSearch = useSearchChromeStore((s) => s.setIsClearingSearch);
+  const committedQuery = useSearchStore((s) => s.committedQuery);
+  const isFetchingResults = isLoading && !isFetchingNextPage;
+  const loadingState = getSearchLoadingState({
+    hasResults: data.length > 0,
+    isPending,
+    isFetching: isFetchingResults,
+    isClearing: isClearingSearch,
+  });
+
+  // Done once the empty query is committed and its request has finished (a cached key settles at once).
+  useEffect(() => {
+    if (isClearingSearch && committedQuery === "" && !isPending && !isFetchingResults) {
+      setIsClearingSearch(false);
+    }
+  }, [isClearingSearch, committedQuery, isPending, isFetchingResults, setIsClearingSearch]);
   const { height: windowHeight } = useWindowDimensions();
   const [isSheetCollapsed, setIsSheetCollapsed] = useState(false);
   const [hostSize, setHostSize] = useState({ width: 0, height: 0 });
@@ -239,7 +259,22 @@ export function SearchResultsLayout<T>({
           pointerEvents={isSheetCollapsed ? "none" : "auto"}
           style={styles.fill}
         >
-          {isPending && data.length === 0 ? (
+          {loadingState === "refreshing" ? (
+            <View
+              pointerEvents="none"
+              accessibilityRole="progressbar"
+              accessibilityLabel={t("search.loading")}
+              className="absolute left-0 right-0 top-0 z-10 items-center"
+            >
+              <View className="flex-row items-center gap-2 rounded-full bg-page px-3 py-1.5 shadow-sm dark:bg-dk-card">
+                <ActivityIndicator size="small" color="#1A1714" />
+                <Text className="font-geist text-xs text-gray-500 dark:text-dk-muted">
+                  {t("search.loading")}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+          {loadingState === "initial" ? (
             <View
               style={styles.fill}
               className="items-center justify-center gap-2 py-16"

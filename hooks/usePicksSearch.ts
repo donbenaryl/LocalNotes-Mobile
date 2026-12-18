@@ -142,6 +142,8 @@ export function usePicksSearch() {
     picks,
     totalCount,
     isLoading: picksQuery.isFetching && picks.length > 0,
+    /** True while any non-pagination request is in flight, even with no data yet. */
+    isFetching: picksQuery.isFetching && !picksQuery.isFetchingNextPage,
     isPending:
       picksQuery.isPending ||
       (picksQuery.isFetching && picksQuery.data === undefined),

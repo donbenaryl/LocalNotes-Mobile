@@ -18,6 +18,9 @@ interface SearchChromeStore {
   setActiveResultCount: (count: number) => void;
   resultCounts: SearchResultCounts;
   setResultCount: (kind: SearchResultCountKind, count: number) => void;
+  /** True from the "x" press until the empty-query results settle (covers the gap before the refetch starts). */
+  isClearingSearch: boolean;
+  setIsClearingSearch: (value: boolean) => void;
   /** Non-search screen to restore when leaving Search via back. */
   returnTo: Href | null;
   setReturnTo: (href: Href | null) => void;
@@ -51,6 +54,8 @@ export const useSearchChromeStore = create<SearchChromeStore>((set) => ({
         ? state
         : { resultCounts: { ...state.resultCounts, [kind]: count } },
     ),
+  isClearingSearch: false,
+  setIsClearingSearch: (isClearingSearch) => set({ isClearingSearch }),
   returnTo: null,
   setReturnTo: (returnTo) => set({ returnTo }),
   reset: () =>
@@ -58,6 +63,7 @@ export const useSearchChromeStore = create<SearchChromeStore>((set) => ({
       filterHeaderBottom: null,
       activeResultCount: 0,
       resultCounts: EMPTY_COUNTS,
+      isClearingSearch: false,
       returnTo: null,
     }),
 }));

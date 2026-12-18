@@ -157,7 +157,12 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
       data={layoutData}
       keyExtractor={() => "all"}
       totalCount={totalCount}
-      isLoading={false}
+      isLoading={
+        picksSearch.isFetching ||
+        listsSearch.isFetching ||
+        collectionsSearch.isFetching ||
+        peopleSearch.isFetching
+      }
       isPending={isPending}
       isRefetching={isRefetching}
       error={error}

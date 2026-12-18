@@ -140,6 +140,8 @@ export function useListSearch() {
     lists,
     totalCount,
     isLoading: listQuery.isFetching && lists.length > 0,
+    /** True while any non-pagination request is in flight, even with no data yet. */
+    isFetching: listQuery.isFetching && !listQuery.isFetchingNextPage,
     isPending:
       listQuery.isPending ||
       (listQuery.isFetching && listQuery.data === undefined),

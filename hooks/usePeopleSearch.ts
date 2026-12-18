@@ -151,6 +151,8 @@ export function usePeopleSearch() {
     people,
     totalCount,
     isLoading: peopleQuery.isFetching && people.length > 0,
+    /** True while any non-pagination request is in flight, even with no data yet. */
+    isFetching: peopleQuery.isFetching && !peopleQuery.isFetchingNextPage,
     isPending:
       peopleQuery.isPending ||
       (peopleQuery.isFetching && peopleQuery.data === undefined),

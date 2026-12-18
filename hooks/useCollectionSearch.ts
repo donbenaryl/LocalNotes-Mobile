@@ -89,6 +89,8 @@ export function useCollectionSearch() {
     collections,
     totalCount,
     isLoading: collectionsQuery.isFetching && collections.length > 0,
+    /** True while any non-pagination request is in flight, even with no data yet. */
+    isFetching: collectionsQuery.isFetching && !collectionsQuery.isFetchingNextPage,
     isPending:
       collectionsQuery.isPending ||
       (collectionsQuery.isFetching && collectionsQuery.data === undefined),

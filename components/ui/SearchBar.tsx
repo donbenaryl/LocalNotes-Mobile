@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import {
   Pressable,
   TextInput as RNTextInput,
@@ -8,6 +8,7 @@ import { Search, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useColorScheme } from "nativewind";
 import { cn } from "@/utils/cn";
+import { clearSearchInput } from "@/utils/searchClear";
 
 interface SearchBarProps {
   value: string;
@@ -38,10 +39,17 @@ export function SearchBar({
   const iconColor = colorScheme === "dark" ? "#A79E92" : "#6C727F";
   const [isFocused, setIsFocused] = useState(false);
 
+  const inputRef = useRef<ComponentRef<typeof RNTextInput>>(null);
+
   const handleClear = () => {
-    onChangeText("");
-    onCommit("");
-    onClear?.();
+    clearSearchInput({
+      clearText: () => onChangeText(""),
+      afterClear: () => {
+        inputRef.current?.blur();
+        onClear?.();
+      },
+      commit: () => onCommit(""),
+    });
   };
 
   return (
@@ -56,6 +64,7 @@ export function SearchBar({
       >
         <Search size={16} color={iconColor} />
         <RNTextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           onFocus={() => {

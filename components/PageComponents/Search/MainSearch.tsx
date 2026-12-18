@@ -102,6 +102,9 @@ export default function MainSearch() {
   const resultCounts = useSearchChromeStore((s) => s.resultCounts);
   const returnTo = useSearchChromeStore((s) => s.returnTo);
   const setReturnTo = useSearchChromeStore((s) => s.setReturnTo);
+  const setIsClearingSearch = useSearchChromeStore(
+    (s) => s.setIsClearingSearch,
+  );
 
   const allResultCount =
     resultCounts.picks +
@@ -177,14 +180,26 @@ export default function MainSearch() {
     (next?: string) => {
       Keyboard.dismiss();
       const value = typeof next === "string" ? next : query;
+      // Clearing sets this flag itself; any other commit must not leave it on.
+      if (value.trim()) setIsClearingSearch(false);
       commitQuery(value);
       if (value.trim()) {
         void rememberQuery(value);
-        dismissFocusDropdown();
       }
+      dismissFocusDropdown();
     },
-    [commitQuery, dismissFocusDropdown, query, rememberQuery],
+    [commitQuery, dismissFocusDropdown, query, rememberQuery, setIsClearingSearch],
   );
+
+  const handleClearQuery = useCallback(() => {
+    Keyboard.dismiss();
+    dismissFocusDropdown();
+    // Show loading now; the empty-query commit and refetch land a few frames later.
+    // Skip if nothing was committed: clearing then triggers no new search.
+    if (useSearchStore.getState().committedQuery !== "") {
+      setIsClearingSearch(true);
+    }
+  }, [dismissFocusDropdown, setIsClearingSearch]);
 
   const handleSelectSuggestion = useCallback(
     (label: string) => {
@@ -358,6 +373,7 @@ export default function MainSearch() {
                   value={query}
                   onChangeText={handleQueryChange}
                   onCommit={handleCommitQuery}
+                  onClear={handleClearQuery}
                   onFocus={handleSearchFocus}
                   onBlur={handleSearchBlur}
                 />
