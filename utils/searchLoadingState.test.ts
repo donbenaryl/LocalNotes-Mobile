@@ -13,16 +13,16 @@ describe("getSearchLoadingState", () => {
     ).toBe("idle");
   });
 
-  it("is refreshing when results are shown while fetching", () => {
+  it("is initial (skeleton) when results are shown while fetching", () => {
     expect(
       getSearchLoadingState({ hasResults: true, isPending: false, isFetching: true }),
-    ).toBe("refreshing");
+    ).toBe("initial");
   });
 
-  it("prefers refreshing over initial when results exist but a hook is still pending", () => {
+  it("is idle when results exist and only a hook is still pending", () => {
     expect(
-      getSearchLoadingState({ hasResults: true, isPending: true, isFetching: true }),
-    ).toBe("refreshing");
+      getSearchLoadingState({ hasResults: true, isPending: true, isFetching: false }),
+    ).toBe("idle");
   });
 
   it("is idle when results are shown and nothing is fetching", () => {

@@ -183,7 +183,7 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
             refreshControl={
               Platform.OS === "android" ? undefined : (
                 <AppRefreshControl
-                  refreshing={isRefetching}
+                  refreshing={false}
                   onRefresh={handleRetry}
                 />
               )

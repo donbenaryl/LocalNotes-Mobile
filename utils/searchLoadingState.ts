@@ -1,4 +1,4 @@
-export type SearchLoadingState = "initial" | "refreshing" | "idle";
+export type SearchLoadingState = "initial" | "idle";
 
 interface SearchLoadingInput {
   /** True when there is something on screen for the current query. */
@@ -12,10 +12,9 @@ interface SearchLoadingInput {
 }
 
 /**
- * "initial": nothing to show yet, use the full-screen spinner.
- * "refreshing": results are on screen while a newer request runs, show a light inline indicator.
- * While clearing, the old results are stale, so show the full loader right away instead of
- * waiting for the new request to start.
+ * "initial": show the skeleton loader, the only search loading indicator.
+ * It covers every case where on-screen results are missing or stale: nothing loaded yet,
+ * a request in flight, or the search was just cleared.
  */
 export function getSearchLoadingState({
   hasResults,
@@ -23,7 +22,7 @@ export function getSearchLoadingState({
   isFetching,
   isClearing = false,
 }: SearchLoadingInput): SearchLoadingState {
-  if (isClearing) return "initial";
-  if (!hasResults) return isPending ? "initial" : "idle";
-  return isFetching ? "refreshing" : "idle";
+  if (isClearing || isFetching) return "initial";
+  if (!hasResults && isPending) return "initial";
+  return "idle";
 }

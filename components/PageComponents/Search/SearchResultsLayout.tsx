@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { type ViewInstance,
-  ActivityIndicator,
   FlatList,
   Platform,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   type NativeScrollEvent,
@@ -35,18 +33,13 @@ import {
 import type { BusinessItemDAO } from "@/http/business-api/types";
 import type { ListItemDAO, ListItemPublic } from "@/http/list-api/types";
 import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
+import { SearchResultsSkeleton } from "@/components/PageComponents/Search/SearchResultsSkeleton";
 import { getSearchLoadingState } from "@/utils/searchLoadingState";
+import type { SearchResultsKind } from "@/utils/searchSkeleton";
 import { useScrollToTopControl } from "@/hooks/useScrollToTopControl";
 import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
 import { useSearchStore } from "@/stores/useSearchStore";
 
-type SearchResultsKind =
-  | "all"
-  | "lists"
-  | "collections"
-  | "places"
-  | "people"
-  | "picks";
 const SHEET_HEADER_CLEARANCE = 12;
 
 interface SearchResultsLayoutProps<T> {
@@ -259,31 +252,8 @@ export function SearchResultsLayout<T>({
           pointerEvents={isSheetCollapsed ? "none" : "auto"}
           style={styles.fill}
         >
-          {loadingState === "refreshing" ? (
-            <View
-              pointerEvents="none"
-              accessibilityRole="progressbar"
-              accessibilityLabel={t("search.loading")}
-              className="absolute left-0 right-0 top-0 z-10 items-center"
-            >
-              <View className="flex-row items-center gap-2 rounded-full bg-page px-3 py-1.5 shadow-sm dark:bg-dk-card">
-                <ActivityIndicator size="small" color="#1A1714" />
-                <Text className="font-geist text-xs text-gray-500 dark:text-dk-muted">
-                  {t("search.loading")}
-                </Text>
-              </View>
-            </View>
-          ) : null}
           {loadingState === "initial" ? (
-            <View
-              style={styles.fill}
-              className="items-center justify-center gap-2 py-16"
-            >
-              <ActivityIndicator size="large" color="#1A1714" />
-              <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
-                {t("search.loading")}
-              </Text>
-            </View>
+            <SearchResultsSkeleton kind={resultsKind} />
           ) : error && data.length === 0 ? (
             <View
               style={styles.fill}
@@ -331,7 +301,7 @@ export function SearchResultsLayout<T>({
                     refreshControl={
                       Platform.OS === "android" ? undefined : (
                         <AppRefreshControl
-                          refreshing={isRefetching}
+                          refreshing={false}
                           onRefresh={onRetry}
                         />
                       )

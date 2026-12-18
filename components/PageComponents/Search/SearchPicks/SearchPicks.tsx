@@ -70,7 +70,7 @@ function SearchPicksBody({
         // RefreshControl blanks flex ScrollViews on Android.
         refreshControl={
           Platform.OS === "android" ? undefined : (
-            <AppRefreshControl refreshing={isRefetching} onRefresh={onRefresh} />
+            <AppRefreshControl refreshing={false} onRefresh={onRefresh} />
           )
         }
       >
