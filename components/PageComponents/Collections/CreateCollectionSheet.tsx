@@ -30,10 +30,12 @@ interface CreateCollectionSheetProps {
   /** Open request; null keeps the sheet closed. */
   request: CreateCollectionRequest | null;
   onClose: () => void;
+  /** Fires after a successful create, before the sheet closes. */
+  onCreated?: (request: CreateCollectionRequest) => (() => void) | void;
 }
 
 /** Create-new-collection sheet; with `itemType`/`itemId` it also files that item (one call). */
-export function CreateCollectionSheet({ request, onClose }: CreateCollectionSheetProps) {
+export function CreateCollectionSheet({ request, onClose, onCreated }: CreateCollectionSheetProps) {
   const { t } = useTranslation();
   const { createCollection } = useCollectionMutations();
   const visible = request !== null;
@@ -43,6 +45,7 @@ export function CreateCollectionSheet({ request, onClose }: CreateCollectionShee
   const [users, setUsers] = useState<searchUserDAO[]>([]);
   const nameInputRef = useRef<TextInputInstance>(null);
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelCreatedRef = useRef<(() => void) | null>(null);
 
   const clearFocusTimer = () => {
     if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
@@ -53,6 +56,8 @@ export function CreateCollectionSheet({ request, onClose }: CreateCollectionShee
     if (!visible) return;
     return clearFocusTimer;
   }, [visible]);
+
+  useEffect(() => () => cancelCreatedRef.current?.(), []);
 
   const handleShow = () => {
     clearFocusTimer();
@@ -94,6 +99,8 @@ export function CreateCollectionSheet({ request, onClose }: CreateCollectionShee
       return;
     }
     handleClose();
+    cancelCreatedRef.current?.();
+    cancelCreatedRef.current = (request && onCreated?.(request)) || null;
     if (parentId && parentName) {
       toast.success(t("collections.create.createdIn", { name: parentName }));
     } else {

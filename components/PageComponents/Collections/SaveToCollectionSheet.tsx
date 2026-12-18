@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ActivityIndicator, Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -23,6 +23,8 @@ interface SaveToCollectionSheetProps {
   onCreateNew: (parent?: { id: string; name: string }) => void;
   /** Fires after an item is added, so the caller can show "Saved to <name>". */
   onAdded?: (collection: CollectionMembershipDAO) => void;
+  /** Rendered inside the sheet's modal tree, so nested modals present on top of it. */
+  children?: ReactNode;
 }
 
 export function SaveToCollectionSheet({
@@ -30,6 +32,7 @@ export function SaveToCollectionSheet({
   onClose,
   onCreateNew,
   onAdded,
+  children,
 }: SaveToCollectionSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -121,6 +124,7 @@ export function SaveToCollectionSheet({
         ) : null}
         {bottomInset > 0 ? <View style={{ height: bottomInset }} /> : null}
       </ScrollView>
+      {children}
     </Modal>
   );
 }
