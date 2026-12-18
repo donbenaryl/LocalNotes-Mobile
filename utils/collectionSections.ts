@@ -1,4 +1,4 @@
-import type { CollectionItemDAO } from "@/http/collection-api/types";
+import type { CollectionDAO, CollectionItemDAO } from "@/http/collection-api/types";
 
 export type CollectionSectionKey = "picks" | "lists" | "businesses";
 
@@ -42,6 +42,13 @@ export function groupCollectionItems(items: CollectionItemDAO[]): GroupedCollect
   return grouped;
 }
 
+/** Splits entries into rows of `size` (last row may be shorter). */
+export function chunk<T>(entries: T[], size: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < entries.length; i += size) rows.push(entries.slice(i, i + size));
+  return rows;
+}
+
 /** How many items stay hidden behind "Show N more" while collapsed. */
 export function hiddenCount(total: number, rowSize: number): number {
   return Math.max(0, total - rowSize);
@@ -50,4 +57,23 @@ export function hiddenCount(total: number, rowSize: number): number {
 /** Entries to render: everything when expanded, otherwise a single row. */
 export function visibleEntries<T>(entries: T[], rowSize: number, expanded: boolean): T[] {
   return expanded ? entries : entries.slice(0, rowSize);
+}
+
+/** One tile in the merged "Collections" section: an own sub-collection or a member collection. */
+export type CollectionTile =
+  | { kind: "child"; collection: CollectionDAO }
+  | { kind: "entry"; entry: EntryOf<"collection"> };
+
+/** Own sub-collections first, then member collections; a collection in both lists shows once. */
+export function mergeCollectionTiles(
+  children: CollectionDAO[],
+  entries: EntryOf<"collection">[],
+): CollectionTile[] {
+  const childIds = new Set(children.map((child) => child.id));
+  return [
+    ...children.map((collection): CollectionTile => ({ kind: "child", collection })),
+    ...entries
+      .filter((entry) => !childIds.has(entry.item.id))
+      .map((entry): CollectionTile => ({ kind: "entry", entry })),
+  ];
 }

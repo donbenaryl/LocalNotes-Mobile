@@ -1,9 +1,11 @@
-import type { CollectionItemDAO } from "@/http/collection-api/types";
+import type { CollectionDAO, CollectionItemDAO } from "@/http/collection-api/types";
 import {
   CHILDREN_ROW_SIZE,
   COLLECTION_SECTION_ROW_SIZE,
+  chunk,
   groupCollectionItems,
   hiddenCount,
+  mergeCollectionTiles,
   visibleEntries,
 } from "@/utils/collectionSections";
 
@@ -60,5 +62,37 @@ describe("sub-collections row", () => {
   it("collapsed shows one row, expanded shows all", () => {
     expect(visibleEntries(children, CHILDREN_ROW_SIZE, false)).toEqual(["a", "b"]);
     expect(visibleEntries(children, CHILDREN_ROW_SIZE, true)).toEqual(children);
+  });
+});
+
+describe("chunk", () => {
+  it("splits into rows, last row may be shorter", () => {
+    expect(chunk([1, 2, 3, 4], 2)).toEqual([[1, 2], [3, 4]]);
+    expect(chunk([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
+    expect(chunk([], 2)).toEqual([]);
+  });
+});
+
+describe("mergeCollectionTiles", () => {
+  const child = (id: string) => ({ id }) as unknown as CollectionDAO;
+  const member = (entryId: string, itemId: string) =>
+    ({ id: entryId, item_type: "collection", item: { id: itemId } }) as unknown as Parameters<
+      typeof mergeCollectionTiles
+    >[1][number];
+
+  it("puts own children first, then member collections", () => {
+    const tiles = mergeCollectionTiles([child("a")], [member("e1", "b")]);
+    expect(tiles.map((tile) => tile.kind)).toEqual(["child", "entry"]);
+  });
+
+  it("shows a collection once when it is in both lists", () => {
+    const tiles = mergeCollectionTiles([child("a")], [member("e1", "a"), member("e2", "b")]);
+    expect(tiles).toHaveLength(2);
+    expect(tiles[0].kind).toBe("child");
+    expect(tiles[1].kind === "entry" && tiles[1].entry.id).toBe("e2");
+  });
+
+  it("handles empty inputs", () => {
+    expect(mergeCollectionTiles([], [])).toEqual([]);
   });
 });

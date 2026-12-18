@@ -19,23 +19,25 @@ import { CollectionPickEntry } from "./CollectionPickEntry";
 import { CollectionSection } from "./CollectionSection";
 import { useCollectionItemMenu } from "./useCollectionItemMenu";
 import { CollectionsEmptyState } from "./CollectionsEmptyState";
-import { CollectionsGrid } from "./CollectionsGrid";
+import { CollectionChildTile } from "./CollectionChildTile";
 import { canCreateInside, type CollectionOrigin } from "@/utils/collectionMenu";
 import {
   CHILDREN_ROW_SIZE,
   COLLECTION_SECTION_ROW_SIZE,
+  chunk,
+  mergeCollectionTiles,
   groupCollectionItems,
   hiddenCount,
   visibleEntries,
   type CollectionSectionKey,
+  type CollectionTile,
 } from "@/utils/collectionSections";
 
 type SectionRow =
   | { key: CollectionSectionKey; entries: CollectionItemDAO[] }
-  | { key: "collections"; entries: CollectionItemDAO[] }
-  | { key: "children" };
+  | { key: "collections"; tiles: CollectionTile[] };
 
-type ExpandedKey = CollectionSectionKey | "children";
+type ExpandedKey = CollectionSectionKey | "collections";
 
 type EntryOf<T extends CollectionItemDAO["item_type"]> = Extract<
   CollectionItemDAO,
@@ -46,8 +48,11 @@ const COLLAPSED: Record<ExpandedKey, boolean> = {
   picks: false,
   lists: false,
   businesses: false,
-  children: false,
+  collections: false,
 };
+
+const tileKey = (tile: CollectionTile) =>
+  tile.kind === "child" ? `child-${tile.collection.id}` : `entry-${tile.entry.id}`;
 
 /** A list or business row: owns its menu hook so Move/Remove state stays per item. */
 function MemberRow({
@@ -120,45 +125,49 @@ export function CollectionDetailContent({
     if (grouped.lists.length > 0) rows.push({ key: "lists", entries: grouped.lists });
     if (grouped.businesses.length > 0)
       rows.push({ key: "businesses", entries: grouped.businesses });
-    if (children.length > 0) rows.push({ key: "children" });
-    if (grouped.collections.length > 0)
-      rows.push({ key: "collections", entries: grouped.collections });
+    const tiles = mergeCollectionTiles(children, grouped.collections);
+    if (tiles.length > 0) rows.push({ key: "collections", tiles });
     return rows;
-  }, [items, children.length]);
+  }, [items, children]);
 
   const renderSection = (section: SectionRow) => {
-    if (section.key === "children") {
+    if (section.key === "collections") {
+      const visible = visibleEntries(section.tiles, CHILDREN_ROW_SIZE, expanded.collections);
       return (
         <CollectionSection
           title={t("collections.detail.subCollections")}
-          hiddenCount={hiddenCount(children.length, CHILDREN_ROW_SIZE)}
-          expanded={expanded.children}
-          onToggle={() => toggleSection("children")}
+          hiddenCount={hiddenCount(section.tiles.length, CHILDREN_ROW_SIZE)}
+          expanded={expanded.collections}
+          onToggle={() => toggleSection("collections")}
         >
-          <CollectionsGrid
-            collections={visibleEntries(children, CHILDREN_ROW_SIZE, expanded.children)}
-            origin={origin}
-            onOpenCollection={onOpenCollection}
-          />
+          <View className="gap-4">
+            {chunk(visible, 2).map((row) => (
+              <View key={tileKey(row[0])} className="flex-row gap-3">
+                {row.map((tile) => (
+                  <View key={tileKey(tile)} className="min-w-0 flex-1">
+                    {tile.kind === "child" ? (
+                      <CollectionChildTile
+                        collection={tile.collection}
+                        origin={origin}
+                        onOpenCollection={onOpenCollection}
+                      />
+                    ) : (
+                      <CollectionItemCard
+                        collectionId={collectionId}
+                        entry={tile.entry}
+                        canManage={isOwner}
+                        onRefresh={refresh}
+                        origin={origin}
+                        onOpenCollection={onOpenCollection}
+                      />
+                    )}
+                  </View>
+                ))}
+                {row.length === 1 ? <View className="flex-1" /> : null}
+              </View>
+            ))}
+          </View>
         </CollectionSection>
-      );
-    }
-
-    if (section.key === "collections") {
-      return (
-        <View className="gap-4">
-          {section.entries.map((entry) => (
-            <CollectionItemCard
-              key={entry.id}
-              collectionId={collectionId}
-              entry={entry}
-              canManage={isOwner}
-              onRefresh={refresh}
-              origin={origin}
-              onOpenCollection={onOpenCollection}
-            />
-          ))}
-        </View>
       );
     }
 

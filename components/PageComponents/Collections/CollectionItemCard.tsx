@@ -45,17 +45,15 @@ export function CollectionItemCard({
         <BusinessCardDetailed business={entry.item} extraMenuItems={menuItems} />
       ) : (
         <View className="flex-row">
-          <View className="w-1/2">
-            <CollectionCard
-              collection={entry.item}
-              extraMenuItems={menuItems}
-              onPress={() =>
-                onOpenCollection
-                  ? onOpenCollection(entry.item.id)
-                  : router.push(buildCollectionHref(entry.item.id, origin))
-              }
-            />
-          </View>
+          <CollectionCard
+            collection={entry.item}
+            extraMenuItems={menuItems}
+            onPress={() =>
+              onOpenCollection
+                ? onOpenCollection(entry.item.id)
+                : router.push(buildCollectionHref(entry.item.id, origin))
+            }
+          />
         </View>
       )}
       {pickerSheet}
