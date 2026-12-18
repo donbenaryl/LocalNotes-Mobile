@@ -1,7 +1,7 @@
 import { File, UploadType } from "expo-file-system";
 import { AppHttpService } from "..";
 import type { RNFile, ViewTrackingDTO } from "../types";
-import type { AiWritingQuotaDAO, SuggestListDescriptionDAO, SuggestListDescriptionDTO, CreateListDTO, serchDTO, ListItemDAO, listDTO, Category, userListDTO, listedDTO, Comment, ListItemPublic, CreateListItemDTO, UpdateListItemDTO, Item, MatchHistogramDAO, PickVideo, PickVideoConfirmDTO, PickVideoPresignDAO, PickVideoPresignDTO, PresignedPostForm } from "./types";
+import type { AiWritingQuotaDAO, SuggestListDescriptionDAO, SuggestListDescriptionDTO, CreateListDTO, serchDTO, ListItemDAO, listDTO, Category, userListDTO, listedDTO, Comment, ListItemPublic, CreateListItemDTO, UpdateListItemDTO, Item, MatchHistogramDAO, PopularVibesDAO, PickVideo, PickVideoConfirmDTO, PickVideoPresignDAO, PickVideoPresignDTO, PresignedPostForm } from "./types";
 
 const LOCAL_VIDEO_UPLOAD_PATH = "/video/local-upload";
 
@@ -50,6 +50,12 @@ class ListService extends AppHttpService{
         method:"get",
         path: "/following-lists",
         query: { category }
+      })
+    }
+    async fetchPopularVibes(){
+      return await this.SendRequest<PopularVibesDAO>({
+        method:"get",
+        path: "/list-items/tags/popular"
       })
     }
     async fethSimilarList(){

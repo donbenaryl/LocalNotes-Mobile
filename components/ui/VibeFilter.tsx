@@ -7,7 +7,7 @@ import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import { Modal } from "@/components/ui/Modal";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { TextInput } from "@/components/ui/TextInput";
-import { MOST_PICKED_VIBES, VIBE_OPTIONS } from "@/constants/vibes";
+import { useVibeOptions } from "@/hooks/useVibeOptions";
 
 type VibeColor = "explorer" | "connector" | "curator" | "creator";
 
@@ -69,6 +69,7 @@ export function VibeFilter({
   showHeader = true,
 }: VibeFilterProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const { mostPicked, moreVibes } = useVibeOptions(selectedVibes);
 
   function handleToggle(vibe: string) {
     const next = selectedVibes.includes(vibe)
@@ -78,10 +79,10 @@ export function VibeFilter({
   }
 
   const query = searchQuery.trim().toLowerCase();
-  const filteredMostPicked = MOST_PICKED_VIBES.filter(
+  const filteredMostPicked = mostPicked.filter(
     (v) => !query || v.toLowerCase().includes(query),
   );
-  const filteredMoreVibes = VIBE_OPTIONS.filter(
+  const filteredMoreVibes = moreVibes.filter(
     (v) => !query || v.toLowerCase().includes(query),
   );
 

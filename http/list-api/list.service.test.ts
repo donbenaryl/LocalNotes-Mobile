@@ -212,4 +212,9 @@ describe("pick video service", () => {
     await listService.deletePickVideo(ITEM);
     expect(mockSendRequest).toHaveBeenCalledWith({ method: "delete", path: `/items/${ITEM}/video` });
   });
+
+  it("fetches popular vibes from the tags/popular path", async () => {
+    await listService.fetchPopularVibes();
+    expect(mockSendRequest).toHaveBeenCalledWith({ method: "get", path: "/list-items/tags/popular" });
+  });
 });

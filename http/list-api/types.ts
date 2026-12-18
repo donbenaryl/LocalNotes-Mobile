@@ -120,6 +120,17 @@ export interface Location {
   latitude: number;
   longitude: number;
 }
+export interface PopularVibeDAO {
+  id: string;
+  name: string;
+  count: number;
+}
+
+export interface PopularVibesDAO {
+  most_picked: PopularVibeDAO[];
+  more: PopularVibeDAO[];
+}
+
 export interface Category {
   name: string;
   metadata: {

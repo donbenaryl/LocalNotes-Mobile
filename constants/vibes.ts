@@ -1,3 +1,4 @@
+/** Fallback vibes, used only while the popular-vibes API is loading or unavailable. */
 export const MOST_PICKED_VIBES: string[] = [
   "Quiet",
   "Solo",
