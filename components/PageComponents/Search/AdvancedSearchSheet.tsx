@@ -24,6 +24,8 @@ import { FilterHeader } from "@/components/ui/FilterHeader";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 
 const SHEET_HEIGHT_RATIO = 0.85;
+/** The Modal footer is absolutely positioned over the sheet; pad the scroll content so the last row clears it. */
+const FOOTER_CLEARANCE = 88;
 
 interface AdvancedSearchSheetProps {
   isVisible: boolean;
@@ -184,10 +186,10 @@ export function AdvancedSearchSheet({
       />
 
       <ScrollView
-        className="flex-1 mb-44"
+        className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: insets.bottom,
+          paddingBottom: insets.bottom + FOOTER_CLEARANCE,
         }}
         keyboardShouldPersistTaps="handled"
       >
