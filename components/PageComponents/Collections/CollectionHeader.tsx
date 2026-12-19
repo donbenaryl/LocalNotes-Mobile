@@ -2,11 +2,11 @@ import { Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
-import { ChevronDown } from "lucide-react-native";
+import { ChevronDown, Globe, MapPin } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
 import type { CollectionDetailDAO } from "@/http/collection-api/types";
-import { collectionPrivacyDisplay } from "@/utils/collectionMenu";
+import { collectionPrivacyDisplay, formatCollectionLocations } from "@/utils/collectionMenu";
 import { latestCoverImage } from "@/utils/collectionCover";
 import { collectionMetaTimestamp } from "@/utils/collectionMeta";
 import { resolveImageUrl } from "@/utils/httpHelpers";
@@ -64,6 +64,9 @@ export function CollectionHeader({ collection }: { collection: CollectionDetailD
   const meta = collectionMetaTimestamp(collection.created_at, collection.updated_at);
   const when = t(meta.when.i18nKey, meta.when.params);
   const description = collection.description?.trim();
+  const locationLabel = formatCollectionLocations(collection.locations);
+  const { colorScheme } = useColorScheme();
+  const iconColor = colorScheme === "dark" ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
 
   return (
     <View className="mb-6 gap-3">
@@ -102,6 +105,21 @@ export function CollectionHeader({ collection }: { collection: CollectionDetailD
             `collections.detail.meta.${meta.kind}`,
             { when },
           )}`}
+        </Text>
+      </View>
+
+      {/* Location Section */}
+      <View className="flex-row items-center gap-1.5 self-start rounded-full border border-gray-200 px-2.5 py-1 dark:border-dk-border dark:bg-dk-card">
+        {locationLabel ? (
+          <MapPin size={14} color={iconColor} />
+        ) : (
+          <Globe size={14} color={iconColor} />
+        )}
+        <Text
+          numberOfLines={1}
+          className="shrink font-geist-semibold text-xs text-ink dark:text-dk-text"
+        >
+          {locationLabel ?? t("collections.card.global")}
         </Text>
       </View>
 

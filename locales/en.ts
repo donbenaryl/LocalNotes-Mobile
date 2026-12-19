@@ -1219,6 +1219,7 @@ const en = {
     card: {
       itemCount_one: '{{count}} item',
       itemCount_other: '{{count}} items',
+      global: 'Global',
       privateA11y: 'Private',
       private: 'Private',
       public: 'Public',

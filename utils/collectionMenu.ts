@@ -20,6 +20,12 @@ export function buildCollectionShareUrl(webUrl: string, collectionId: string): s
   return `${origin}/collections/${encodeURIComponent(collectionId)}?origin=share_link`;
 }
 
+/** Cities joined for the card meta row, or null when the collection has none. */
+export function formatCollectionLocations(locations: readonly string[] | undefined): string | null {
+  const names = (locations ?? []).map((l) => l.trim()).filter(Boolean);
+  return names.length > 0 ? names.join(", ") : null;
+}
+
 export type CollectionPrivacyIconKey = "globe" | "users" | "lock" | "user-check";
 
 /** Translation key and icon for a collection's privacy, shown on cards. */

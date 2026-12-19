@@ -52,7 +52,11 @@ export function CollectionsTab({
               leftIcon={<Plus size={16} color="#6B7280" />}
             />
           </View>
-          <CollectionsGrid collections={collections} onOpenCollection={onOpenCollection} />
+          <CollectionsGrid
+            collections={collections}
+            onOpenCollection={onOpenCollection}
+            showPrivacy
+          />
         </View>
       )}
     </SavedSectionState>

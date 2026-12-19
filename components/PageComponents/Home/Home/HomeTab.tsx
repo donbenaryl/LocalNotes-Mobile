@@ -29,6 +29,7 @@ import { useHomeLists } from "@/hooks/useHomeLists";
 import { useHomePicks } from "@/hooks/useHomePicks";
 import { useHomeBusinesses } from "@/hooks/useHomeBusinesses";
 import { useDiscoverCollections } from "@/hooks/useDiscoverCollections";
+import { buildCollectionDiscoverFilters } from "@/utils/collectionDiscoverFilters";
 import { HomeCollectionsSection } from "@/components/PageComponents/Home/Home/HomeCollectionsSection";
 import type { BusinessItemDAO } from "@/http/business-api/types";
 import { resolveDefaultLocationMode } from "@/utils/defaultLocationMode";
@@ -358,14 +359,15 @@ export function HomeTab() {
   // Other users' public collections plus the viewer's own; same location scoping as the other Discovery feeds.
   const collectionFilters = useMemo(
     () =>
-      histogramLocation
-        ? {
-            latitude: histogramLocation.latitude,
-            longitude: histogramLocation.longitude,
-            radius_km: histogramLocation.radiusKm,
-            include_own: true,
-          }
-        : { include_own: true },
+      buildCollectionDiscoverFilters(
+        histogramLocation
+          ? {
+              latitude: histogramLocation.latitude,
+              longitude: histogramLocation.longitude,
+              radiusKm: histogramLocation.radiusKm,
+            }
+          : null,
+      ),
     [histogramLocation],
   );
   const {

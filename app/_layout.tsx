@@ -1,5 +1,5 @@
 import '../services/i18n';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
 import type { Href } from 'expo-router';
 import { AppState, type AppStateStatus, View } from 'react-native';
@@ -29,9 +29,8 @@ import {
   checkForceUpdateRequired,
   isForceUpdateScreenActive,
 } from '../utils/appVersionGate';
+import { queryClient } from '../http/queryClient';
 import '../global.css';
-
-const queryClient = new QueryClient();
 
 SplashScreen.preventAutoHideAsync();
 

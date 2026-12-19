@@ -49,6 +49,8 @@ export interface CollectionDAO {
   item_count: number;
   /** Set by discover search when the match came from an item inside the collection. */
   matched_item?: CollectionMatchedItem | null;
+  /** Distinct cities of the items you can see in the collection (newest first). */
+  locations: string[];
   created_at: string;
   updated_at: string;
 }
@@ -109,6 +111,8 @@ export interface DiscoverCollectionsQuery extends CollectionPageQuery {
   radius_km?: number;
   /** Also list the viewer's own collections (default: other users' only). */
   include_own?: boolean;
+  /** With a location filter, also list collections without any located content, after the matches. */
+  include_unlocated?: boolean;
 }
 
 export interface CreateCollectionDTO {

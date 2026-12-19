@@ -12,6 +12,7 @@ const COLLECTIONS_PER_BLOCK = 3;
 interface CollectionsBlockProps {
   collections: CollectionDAO[];
   windowed: boolean;
+  showPrivacy: boolean;
   onOpen: (collectionId: string) => void;
 }
 
@@ -19,6 +20,7 @@ interface CollectionsBlockProps {
 const CollectionsBlock = memo(function CollectionsBlock({
   collections,
   windowed,
+  showPrivacy,
   onOpen,
 }: CollectionsBlockProps) {
   // onOpen is stable (see CollectionsGrid), so this block only re-renders when its data changes.
@@ -27,7 +29,11 @@ const CollectionsBlock = memo(function CollectionsBlock({
       {collections.map((collection) => (
         // flex-row gives CollectionCard's flex:1 pressable a width to fill without collapsing its height.
         <View key={collection.id} className="flex-row">
-          <CollectionCard collection={collection} onPress={() => onOpen(collection.id)} />
+          <CollectionCard
+            collection={collection}
+            showPrivacy={showPrivacy}
+            onPress={() => onOpen(collection.id)}
+          />
         </View>
       ))}
     </View>
@@ -39,16 +45,23 @@ const CollectionsBlock = memo(function CollectionsBlock({
 interface CollectionsColumnProps {
   collections: CollectionDAO[];
   windowed: boolean;
+  showPrivacy: boolean;
   onOpen: (collectionId: string) => void;
 }
 
 /** A masonry column; windowed per chunk so the two columns never wait on each other. */
-function CollectionsColumn({ collections, windowed, onOpen }: CollectionsColumnProps) {
+function CollectionsColumn({ collections, windowed, showPrivacy, onOpen }: CollectionsColumnProps) {
   const blocks = useMemo(() => chunk(collections, COLLECTIONS_PER_BLOCK), [collections]);
   return (
     <View className="min-w-0 flex-1 gap-3">
       {blocks.map((block) => (
-        <CollectionsBlock key={block[0].id} collections={block} windowed={windowed} onOpen={onOpen} />
+        <CollectionsBlock
+          key={block[0].id}
+          collections={block}
+          windowed={windowed}
+          showPrivacy={showPrivacy}
+          onOpen={onOpen}
+        />
       ))}
     </View>
   );
@@ -62,6 +75,8 @@ interface CollectionsGridProps {
   onOpenCollection?: (collectionId: string) => void;
   /** Unmount offscreen blocks (long, paginated feeds such as Discovery). */
   windowed?: boolean;
+  /** Show each card's privacy label (Saved > Collections only). */
+  showPrivacy?: boolean;
 }
 
 /** Two-column masonry grid of collection tiles; tapping opens the detail screen. */
@@ -70,6 +85,7 @@ export function CollectionsGrid({
   origin,
   onOpenCollection,
   windowed = false,
+  showPrivacy = false,
 }: CollectionsGridProps) {
   const router = useRouter();
   // Split once for the whole list (not per block) so a short column never leaves a gap.
@@ -85,8 +101,8 @@ export function CollectionsGrid({
 
   return (
     <View className="flex-row gap-3">
-      <CollectionsColumn collections={left} windowed={windowed} onOpen={onOpen} />
-      <CollectionsColumn collections={right} windowed={windowed} onOpen={onOpen} />
+      <CollectionsColumn collections={left} windowed={windowed} showPrivacy={showPrivacy} onOpen={onOpen} />
+      <CollectionsColumn collections={right} windowed={windowed} showPrivacy={showPrivacy} onOpen={onOpen} />
     </View>
   );
 }

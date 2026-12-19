@@ -8,6 +8,7 @@ import {
   canNestUnder,
   buildCollectionHref,
   collectionPrivacyDisplay,
+  formatCollectionLocations,
   NESTED_COLLECTIONS_ENABLED,
 } from "./collectionMenu";
 
@@ -139,5 +140,17 @@ describe("collectionPrivacyDisplay", () => {
     ["Specific People", "collections.card.specificPeople", "user-check"],
   ] as const)("maps %s", (privacy, labelKey, iconKey) => {
     expect(collectionPrivacyDisplay(privacy)).toEqual({ labelKey, iconKey });
+  });
+});
+
+describe("formatCollectionLocations", () => {
+  it("joins cities with commas", () => {
+    expect(formatCollectionLocations(["Austin", "Dallas"])).toBe("Austin, Dallas");
+  });
+
+  it("returns null when empty, blank or missing", () => {
+    expect(formatCollectionLocations([])).toBeNull();
+    expect(formatCollectionLocations(["  "])).toBeNull();
+    expect(formatCollectionLocations(undefined)).toBeNull();
   });
 });

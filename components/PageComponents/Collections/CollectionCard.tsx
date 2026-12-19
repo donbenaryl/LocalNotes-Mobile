@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from "react-native";
+import { Globe, MapPin } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useColorScheme } from "nativewind";
 import { CollectionCover } from "./CollectionCover";
@@ -13,6 +14,7 @@ import {
   canSaveCollection,
   canShareCollection,
   collectionPrivacyDisplay,
+  formatCollectionLocations,
 } from "@/utils/collectionMenu";
 import { hasCoverImage } from "@/utils/collectionCover";
 import { resolveImageUrl } from "@/utils/httpHelpers";
@@ -25,6 +27,8 @@ interface CollectionCardProps {
   onLongPress?: () => void;
   /** Menu items for a collection you don't own (e.g. Move / Remove from the holding collection). */
   extraMenuItems?: CardOptionsMenuItem[];
+  /** Show the privacy label (Saved > Collections only); elsewhere shows locations / a globe. */
+  showPrivacy?: boolean;
 }
 
 const CARD_PRESSABLE_STYLE = { flex: 1, minWidth: 0 } as const;
@@ -40,9 +44,11 @@ export function CollectionCard({
   onPress,
   onLongPress,
   extraMenuItems,
+  showPrivacy = false,
 }: CollectionCardProps) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
+  const locationLabel = formatCollectionLocations(collection.locations);
   const iconColor = colorScheme === "dark" ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
   const count = t("collections.card.itemCount", {
     count: collection.item_count,
@@ -70,7 +76,9 @@ export function CollectionCard({
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityRole="button"
-      accessibilityLabel={`${collection.name}, ${count}, ${privacyLabel}`}
+      accessibilityLabel={`${collection.name}, ${count}${
+        showPrivacy ? `, ${privacyLabel}` : locationLabel ? `, ${locationLabel}` : ""
+      }`}
       style={CARD_PRESSABLE_STYLE}
       className="cursor-pointer active:opacity-80"
     >
@@ -107,15 +115,47 @@ export function CollectionCard({
           ) : null}
           <View className="mt-1 mb-1 flex-row items-center gap-1">
             <Text className="font-geist text-sm text-gray-500 dark:text-dk-muted">
-              {count} ·
+              {count}
             </Text>
-            <PrivacyIcon size={14} color={iconColor} />
-            <Text
-              numberOfLines={1}
-              className="min-w-0 shrink font-geist text-sm text-gray-500 dark:text-dk-muted"
-            >
-              {privacyLabel}
-            </Text>
+            {showPrivacy ? (
+              <View className="min-w-0 shrink flex-row items-center gap-1">
+                <Text>·</Text>
+                <PrivacyIcon size={14} color={iconColor} />
+                <Text
+                  numberOfLines={1}
+                  className="min-w-0 shrink font-geist text-sm text-gray-500 dark:text-dk-muted"
+                >
+                  {privacyLabel}
+                </Text>
+              </View>
+            ) : (
+              <View className="min-w-0 shrink flex-row items-center gap-1">
+                <Text>·</Text>
+                {locationLabel ? (
+                  <>
+                    <MapPin size={14} color={iconColor} />
+                    <Text
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                      className="min-w-0 shrink font-geist text-sm text-gray-500 dark:text-dk-muted"
+                    >
+                      {locationLabel}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Globe size={14} color={iconColor} />
+                    <Text
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                      className="min-w-0 shrink font-geist text-sm text-gray-500 dark:text-dk-muted"
+                    >
+                      {t("collections.card.global")}
+                    </Text>
+                  </>
+                )}
+              </View>
+            )}
           </View>
           <EngagementRow
             ownerId={collection.owner.id}
