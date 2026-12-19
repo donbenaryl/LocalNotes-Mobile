@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useColorScheme } from 'nativewind';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
@@ -21,6 +22,11 @@ import { useModalHostStore } from '../../stores/useModalHostStore';
 import { useFabMenuStore } from '../../stores/useFabMenuStore';
 import { getToastBottomOffset } from '../../utils/toastPosition';
 import {
+  getToastIconColor,
+  getToastNeutralIconColor,
+  getToastSurfaceColors,
+} from '../../utils/toastVariantColors';
+import {
   useToastStore,
   type ShowToastInput,
   type ToastAction,
@@ -34,33 +40,11 @@ interface ToastOptions {
   action?: ToastAction;
 }
 
-interface VariantStyle {
-  icon: LucideIcon;
-  iconColor: string;
-  iconBg: string;
-}
-
-const variantStyles: Record<ToastType, VariantStyle> = {
-  success: {
-    icon: CheckCircle2,
-    iconColor: '#15803D',
-    iconBg: 'bg-success-tint dark:bg-success/20',
-  },
-  error: {
-    icon: XCircle,
-    iconColor: '#EF4444',
-    iconBg: 'bg-error/10 dark:bg-error/20',
-  },
-  info: {
-    icon: Info,
-    iconColor: '#2B8FD9',
-    iconBg: 'bg-verified/10 dark:bg-verified/20',
-  },
-  warn: {
-    icon: AlertTriangle,
-    iconColor: '#BA7517',
-    iconBg: 'bg-curator/10 dark:bg-curator/20',
-  },
+const variantIcons: Record<ToastType, LucideIcon> = {
+  success: CheckCircle2,
+  error: XCircle,
+  info: Info,
+  warn: AlertTriangle,
 };
 
 /** Toasts enter from and exit toward the bottom edge. */
@@ -79,11 +63,14 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const isDismissing = useRef(false);
   const reduceMotion = useRef(false);
 
-  const variant = variantStyles[toast.type];
-  const Icon = variant.icon;
+  const { colorScheme } = useColorScheme();
+  const scheme = colorScheme === 'light' ? 'light' : 'dark';
+  const Icon = variantIcons[toast.type];
+  const iconColor = getToastIconColor(toast.type, scheme);
+  const neutralColor = getToastNeutralIconColor(scheme);
+  const surface = getToastSurfaceColors(scheme);
   const hasTitle = Boolean(toast.title);
   const hasMessage = Boolean(toast.message);
-  const isSingleLine = hasTitle !== hasMessage;
   const accessibilityLabel =
     hasTitle && hasMessage
       ? `${toast.title}. ${toast.message}`
@@ -222,66 +209,61 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
           { translateX: panX },
         ],
       }}
-      className="mb-2"
+      className="mb-1.5 items-center"
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
       accessibilityLabel={accessibilityLabel}
       {...panResponder.panHandlers}
     >
       <View
-        className={`flex-row gap-3 rounded-2xl border border-gray-100 bg-paper px-4 py-3.5 shadow-sm dark:border-dk-border dark:bg-dk-card ${
-          isSingleLine ? 'items-center' : 'items-start'
-        }`}
+        className="max-w-full flex-row items-center gap-2 rounded-full px-4 py-2.5 shadow-sm"
+        style={{ backgroundColor: surface.background }}
       >
-        <View
-          className={`h-9 w-9 items-center justify-center rounded-full ${
-            isSingleLine ? '' : 'mt-0.5'
-          } ${variant.iconBg}`}
-        >
-          <Icon size={18} color={variant.iconColor} strokeWidth={2.25} />
-        </View>
+        <Icon size={18} color={iconColor} strokeWidth={2.25} />
 
-        <View className="min-w-0 flex-1 justify-center pr-1">
+        <Text
+          numberOfLines={2}
+          className="shrink font-geist text-sm leading-5"
+          style={{ color: surface.text }}
+        >
           {hasTitle ? (
-            <Text className="font-geist-semibold text-[15px] leading-5 text-ink dark:text-dk-text">
-              {toast.title}
-            </Text>
+            <Text className="font-geist-semibold">{toast.title}</Text>
+          ) : null}
+          {hasTitle && hasMessage ? (
+            <Text style={{ color: neutralColor }}>{'  \u00B7  '}</Text>
           ) : null}
           {hasMessage ? (
-            <Text
-              className={`font-geist text-sm leading-5 text-gray-500 dark:text-dk-muted ${
-                hasTitle ? 'mt-0.5' : ''
-              }`}
-            >
+            <Text className={hasTitle ? 'font-geist' : 'font-geist-semibold'}>
               {toast.message}
             </Text>
           ) : null}
-        </View>
+        </Text>
 
         {toast.action ? (
           <Pressable
             onPress={handleAction}
-            hitSlop={8}
+            hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={toast.action.accessibilityLabel ?? toast.action.label}
-            className="cursor-pointer flex-row items-center gap-0.5 self-center"
+            className="cursor-pointer flex-row items-center gap-0.5"
           >
-            <Text className="font-geist-semibold text-md text-brand dark:text-dk-text">
+            <Text
+              className="font-geist-semibold text-sm"
+              style={{ color: surface.text }}
+            >
               {toast.action.label}
             </Text>
-            <ChevronRight size={18} color="#6B7280" strokeWidth={2.5} />
+            <ChevronRight size={16} color={neutralColor} strokeWidth={2.5} />
           </Pressable>
         ) : (
           <Pressable
             onPress={handleDismiss}
-            hitSlop={8}
+            hitSlop={14}
             accessibilityRole="button"
             accessibilityLabel="Dismiss notification"
             className="cursor-pointer"
           >
-            <View className="h-7 w-7 items-center justify-center rounded-full bg-gray-100 dark:bg-dk-elevated">
-              <X size={14} color="#6B7280" strokeWidth={2.5} />
-            </View>
+            <X size={16} color={neutralColor} strokeWidth={2.5} />
           </Pressable>
         )}
       </View>
