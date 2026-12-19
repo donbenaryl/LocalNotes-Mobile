@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import {
   BadgeCheck,
   Edit,
@@ -213,11 +213,19 @@ function PickCardBody({
         ) : null}
 
         <View className="gap-1">
+          {/* Pick Tags */}
           {data.tags.length > 0 && (
-            <View className="flex-row flex-wrap items-center gap-1 border-b border-gray-200 dark:border-dk-border pb-3">
-              {data.tags.map((tag) => (
-                <Badge key={tag.id} label={tag.name} variant="primary" />
-              ))}
+            <View className="border-b border-gray-200 dark:border-dk-border pb-3">
+              <ScrollView
+                horizontal
+                nestedScrollEnabled
+                showsHorizontalScrollIndicator={false}
+                contentContainerClassName="flex-row items-center gap-1"
+              >
+                {data.tags.map((tag) => (
+                  <Badge key={tag.id} label={tag.name} variant="primary" />
+                ))}
+              </ScrollView>
             </View>
           )}
 
