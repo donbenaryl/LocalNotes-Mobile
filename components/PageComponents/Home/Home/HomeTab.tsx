@@ -48,6 +48,7 @@ import { cn } from "@/utils/cn";
 import { usePickModalStore } from "@/stores/usePickModalStore";
 import { useListCreatedStore } from "@/stores/useListCreatedStore";
 import { formatCity } from "@/utils/location";
+import { shouldRetryEmptyFeed } from "@/utils/emptyFeedRetry";
 
 function listHasHeroImage(list: ListItemDAO): boolean {
   if (resolveImageUrl(list.image_url)) return true;
@@ -527,21 +528,6 @@ export function HomeTab() {
     [businesses],
   );
 
-  if (error) {
-    return (
-      <View className="items-center justify-center px-6 py-20">
-        <Text className="mb-4 text-center font-geist text-base text-gray-600 dark:text-dk-muted">
-          {t("home.error")}
-        </Text>
-        <LocalNotesButton
-          label={t("home.retry")}
-          onPress={() => void refetch()}
-          variant="dark"
-        />
-      </View>
-    );
-  }
-
   const isEmpty = byContentType({
     lists:
       forYouLists.length === 0 &&
@@ -556,6 +542,62 @@ export function HomeTab() {
     collections: false, // HomeCollectionsSection renders its own empty state
     businesses: businesses.length === 0,
   });
+
+  // An empty default feed is often transient (e.g. right after login): retry it once per feed.
+  const hasUserFilters =
+    activeFilters.length > 0 ||
+    selectedVibes.length > 0 ||
+    selectedCategories.length > 0 ||
+    matchThreshold !== null ||
+    Object.keys(matchPriorities).length > 0;
+  const emptyFeedKey = [
+    contentType,
+    locationMode,
+    histogramLocation
+      ? `${histogramLocation.latitude},${histogramLocation.longitude}`
+      : "none",
+  ].join("|");
+  const emptyRetriedKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (
+      !shouldRetryEmptyFeed({
+        isLoading: isLoading || isLocationInitializing,
+        isRefetching,
+        isEmpty,
+        hasUserFilters,
+        feedKey: emptyFeedKey,
+        retriedKey: emptyRetriedKeyRef.current,
+      })
+    ) {
+      return;
+    }
+    emptyRetriedKeyRef.current = emptyFeedKey;
+    void refetch();
+  }, [
+    isLoading,
+    isLocationInitializing,
+    isRefetching,
+    isEmpty,
+    hasUserFilters,
+    emptyFeedKey,
+    refetch,
+  ]);
+
+  if (error) {
+    return (
+      <View className="items-center justify-center px-6 py-20">
+        <Text className="mb-4 text-center font-geist text-base text-gray-600 dark:text-dk-muted">
+          {t("home.error")}
+        </Text>
+        <LocalNotesButton
+          label={t("home.retry")}
+          onPress={() => void refetch()}
+          variant="dark"
+        />
+      </View>
+    );
+  }
 
   return (
     <View className="px-4">

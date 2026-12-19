@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import type { User, AuthState } from '../types/auth';
+import { queryClient } from '../http/queryClient';
 
 const TOKEN_KEY = 'auth_token';
 const REFRESH_TOKEN_KEY = 'auth_refresh_token';
@@ -59,6 +60,8 @@ export const useAuthStore = create<AuthStoreState & AuthActions>((set) => ({
     await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
     const { useBusinessStore } = await import('./useBusinessStore');
     useBusinessStore.getState().reset();
+    // Cached profile/feeds belong to this user; the next sign-in must not see them.
+    queryClient.clear();
     set({
       user: null,
       token: null,
