@@ -1,4 +1,4 @@
-import { compactCoverImages, hasCoverImage, toSheetCoverImages, latestCoverImage, isSingleCover, toCoverSlots, toSplitImages } from "@/utils/collectionCover";
+import { coverInitial, compactCoverImages, hasCoverImage, toSheetCoverImages, latestCoverImage, isSingleCover, toCoverSlots, toSplitImages, splitTileLayout } from "@/utils/collectionCover";
 
 describe("isSingleCover", () => {
   it("is true only for exactly one entry", () => {
@@ -55,7 +55,7 @@ describe("toSplitImages", () => {
   it("returns up to 2 real images without padding", () => {
     expect(toSplitImages(undefined)).toEqual([]);
     expect(toSplitImages(["a"])).toEqual(["a"]);
-    expect(toSplitImages(["a", "", "c", "d"])).toEqual(["a", "c"]);
+    expect(toSplitImages(["a", "", "c", "d", "e", "f"])).toEqual(["a", "c", "d", "e"]);
     expect(toSplitImages([null, "b"])).toEqual(["b"]);
   });
 });
@@ -81,5 +81,46 @@ describe("toSheetCoverImages", () => {
     expect(toSheetCoverImages(["a", "b", "c", "d"])).toEqual(["a", "b", "c", "d"]);
     expect(toSheetCoverImages(["a", "b", "c", "d", "e"])).toEqual(["a", "b", "c", "d"]);
     expect(toSheetCoverImages([null, "", "b", undefined, "c"])).toEqual(["b", "c"]);
+  });
+});
+
+describe("splitTileLayout", () => {
+  const layout = (n: number) => splitTileLayout(n, 200, 2, 4, 10, 3);
+  it("returns one tile per image up to 4", () => {
+    expect([0, 1, 2, 3, 4, 5].map((n) => layout(n).length)).toEqual([0, 1, 2, 3, 4, 4]);
+  });
+  it("3 images: left full height, right column of 2 stacked", () => {
+    const [l, rt, rb] = layout(3);
+    expect(l).toMatchObject({ left: 0, top: 0, width: 98, height: 100 });
+    expect(rt).toMatchObject({ left: 102, top: 0, width: 98, height: 48 });
+    expect(rb).toMatchObject({ left: 102, top: 52, width: 98, height: 48 });
+    expect(l.borderTopLeftRadius).toBe(10);
+    expect(l.borderTopRightRadius).toBe(3);
+    expect(rt.borderTopRightRadius).toBe(10);
+    expect(rt.borderBottomRightRadius).toBe(3);
+    expect(rb.borderBottomRightRadius).toBe(10);
+  });
+  it("4 images: 2x2 grid with outer radius on outer corners only", () => {
+    const t = layout(4);
+    expect(t.map((r) => [r.left, r.top])).toEqual([[0, 0], [102, 0], [0, 52], [102, 52]]);
+    expect(t[3].borderBottomRightRadius).toBe(10);
+    expect(t[3].borderTopLeftRadius).toBe(3);
+  });
+});
+
+describe("coverInitial", () => {
+  it("returns the uppercased first character", () => {
+    expect(coverInitial("coffee spots")).toBe("C");
+    expect(coverInitial("  Brunch")).toBe("B");
+    expect(coverInitial("éclair")).toBe("É");
+  });
+  it("keeps whole code points", () => {
+    expect(coverInitial("😀 fun")).toBe("😀");
+  });
+  it("is empty for blank input", () => {
+    expect(coverInitial("")).toBe("");
+    expect(coverInitial("   ")).toBe("");
+    expect(coverInitial(null)).toBe("");
+    expect(coverInitial(undefined)).toBe("");
   });
 });

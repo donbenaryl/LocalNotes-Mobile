@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   StyleSheet,
+  Text,
   View,
   type LayoutChangeEvent,
   type ViewStyle,
@@ -8,10 +9,12 @@ import {
 import { Image } from "expo-image";
 import { NoImage } from "@/components/ui/NoImage";
 import {
+  coverInitial,
   hasCoverImage,
   isSingleCover,
   toCoverSlots,
   toSheetCoverImages,
+  splitTileLayout,
   toSplitImages,
 } from "@/utils/collectionCover";
 import { resolveImageUrl } from "@/utils/httpHelpers";
@@ -26,6 +29,8 @@ interface CollectionCoverProps {
    * (1, 2 or 4 images; NoImage when empty).
    */
   variant?: "thumb" | "fill" | "split" | "sheet";
+  /** Collection title; its first letter is shown in the `thumb`/`sheet` covers when there are no images. */
+  title?: string | null;
   className?: string;
 }
 
@@ -33,33 +38,6 @@ const SPLIT_ASPECT = 1.45;
 const SPLIT_GAP = 4;
 const OUTER_RADIUS = 10;
 const INNER_RADIUS = 3;
-
-/** Explicit pixel sizes + per-tile radii: no reliance on percent sizing or parent clipping. */
-function splitTileStyle(
-  index: number,
-  width: number,
-  count: number,
-): ViewStyle {
-  const height = width / SPLIT_ASPECT;
-  if (count === 1) {
-    return {
-      width,
-      height,
-      overflow: "hidden",
-      borderRadius: OUTER_RADIUS,
-    };
-  }
-  const left = index === 0;
-  return {
-    width: (width - SPLIT_GAP) / 2,
-    height,
-    overflow: "hidden",
-    borderTopLeftRadius: left ? OUTER_RADIUS : INNER_RADIUS,
-    borderBottomLeftRadius: left ? OUTER_RADIUS : INNER_RADIUS,
-    borderTopRightRadius: left ? INNER_RADIUS : OUTER_RADIUS,
-    borderBottomRightRadius: left ? INNER_RADIUS : OUTER_RADIUS,
-  };
-}
 
 function Tile({
   url,
@@ -106,10 +84,15 @@ function Tile({
 export function CollectionCover({
   images,
   variant = "fill",
+  title,
   className,
 }: CollectionCoverProps) {
-  if (variant === "sheet") return <SheetCover images={images} className={className} />;
-  if (!hasCoverImage(images)) return null;
+  if (variant === "sheet")
+    return <SheetCover images={images} title={title} className={className} />;
+  if (!hasCoverImage(images))
+    return variant === "thumb" ? (
+      <LetterCover title={title} className={className} />
+    ) : null;
   if (variant === "split")
     return <SplitCover images={images} className={className} />;
   const single = isSingleCover(images);
@@ -145,19 +128,21 @@ function SplitCover({
     <View
       onLayout={onLayout}
       className={className}
-      style={{
-        width: "100%",
-        aspectRatio: SPLIT_ASPECT,
-        flexDirection: "row",
-        gap: SPLIT_GAP,
-      }}
+      style={{ width: "100%", aspectRatio: SPLIT_ASPECT }}
     >
       {width > 0
-        ? urls.map((url, index) => (
+        ? splitTileLayout(
+            urls.length,
+            width,
+            SPLIT_ASPECT,
+            SPLIT_GAP,
+            OUTER_RADIUS,
+            INNER_RADIUS,
+          ).map((rect, index) => (
             <Tile
               key={index}
-              url={url}
-              style={splitTileStyle(index, width, urls.length)}
+              url={urls[index]}
+              style={{ ...rect, position: "absolute", overflow: "hidden" }}
             />
           ))
         : null}
@@ -165,11 +150,31 @@ function SplitCover({
   );
 }
 
+function LetterCover({
+  title,
+  className,
+}: Pick<CollectionCoverProps, "title" | "className">) {
+  return (
+    <View
+      className={cn(
+        "h-14 w-14 items-center justify-center rounded-lg bg-soft dark:bg-dk-elevated",
+        className,
+      )}
+    >
+      <Text className="font-geist-bold text-xl text-ink dark:text-dk-text">
+        {coverInitial(title)}
+      </Text>
+    </View>
+  );
+}
+
 function SheetCover({
   images,
+  title,
   className,
-}: Pick<CollectionCoverProps, "images" | "className">) {
+}: Pick<CollectionCoverProps, "images" | "title" | "className">) {
   const urls = toSheetCoverImages(images);
+  if (urls.length === 0) return <LetterCover title={title} className={className} />;
   return (
     <View
       className={cn(
@@ -177,7 +182,6 @@ function SheetCover({
         className,
       )}
     >
-      {urls.length === 0 ? <Tile url={null} single /> : null}
       {urls.map((url, index) => (
         <Tile
           key={index}

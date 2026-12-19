@@ -150,7 +150,11 @@ export function CollectionPickerSheet({
                   selectable ? "" : "opacity-40"
                 }`}
               >
-                <CollectionCover images={collection.cover_images} variant="thumb" />
+                <CollectionCover
+                  images={collection.cover_images}
+                  title={collection.name}
+                  variant="thumb"
+                />
                 <View className="min-w-0 flex-1">
                   <View className="flex-row items-center gap-1">
                     {collection.privacy === "Private" ? <Lock size={13} color={iconColor} /> : null}

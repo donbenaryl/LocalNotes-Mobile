@@ -31,7 +31,11 @@ export function SaveToCollectionHeader({ header, onBack }: SaveToCollectionHeade
         </Pressable>
       ) : null}
       {header.kind === "collection" ? (
-        <CollectionCover images={header.images} variant="sheet" />
+        <CollectionCover
+          images={header.images}
+          title={header.subtitle}
+          variant="sheet"
+        />
       ) : null}
       <View className="min-w-0 flex-1">
         <Text
