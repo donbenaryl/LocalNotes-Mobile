@@ -1,5 +1,9 @@
 const en = {
   common: {
+    vibeSection: {
+      showMore: 'Show {{count}} more',
+      showLess: 'Show less',
+    },
     locationInput: {
       permissionDenied: 'Location permission is off. Enable it in Settings to use your current location.',
       notFound: "We couldn't find a place for your location. Try searching instead.",
@@ -1244,6 +1248,9 @@ const en = {
       },
       showMore: 'Show {{count}} more',
       showLess: 'Show less',
+    },
+    header: {
+      add: 'Add',
     },
     menu: {
       open: 'Collection options',

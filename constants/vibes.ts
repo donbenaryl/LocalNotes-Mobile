@@ -8,6 +8,8 @@ export const MOST_PICKED_VIBES: string[] = [
   "Loud",
   "No Laptops",
   "Golden Hour",
+  "Cozy",
+  "Late Night",
 ];
 
 export const VIBE_OPTIONS: string[] = [

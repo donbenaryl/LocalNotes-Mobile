@@ -10,7 +10,7 @@ export function SectionLabel({ label, className = "" }: SectionLabelProps) {
   return (
     <Text
       className={cn(
-        "font-geist-bold text-[10.5px] uppercase tracking-[0.15em] text-gray-400 dark:text-dk-faint",
+        "font-geist-bold text-[10.5px] uppercase tracking-[0.15em] text-gray-400 dark:text-dk-text",
         className,
       )}
     >

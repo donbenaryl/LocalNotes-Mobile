@@ -17,6 +17,12 @@ describe("toVibeOptions", () => {
     expect(toVibeOptions(undefined)).toEqual(expected);
     expect(toVibeOptions({ most_picked: [], more: [] })).toEqual(expected);
   });
+
+  it("keeps 10 built-in most-picked vibes, none repeated in the other list", () => {
+    expect(MOST_PICKED_VIBES).toHaveLength(10);
+    const more = VIBE_OPTIONS.map((x) => x.toLowerCase());
+    expect(MOST_PICKED_VIBES.some((x) => more.includes(x.toLowerCase()))).toBe(false);
+  });
 });
 
 describe("withSelectedVibes", () => {
