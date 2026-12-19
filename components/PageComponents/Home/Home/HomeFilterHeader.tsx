@@ -27,15 +27,9 @@ export type HomeListFilter =
   | "newest";
 
 interface HomeFilterHeaderProps {
-  cityLabel: string;
   timeLabel: string;
   activeFilters: HomeListFilter[];
   onFilterChange: (filter: HomeListFilter) => void;
-  onCitySelected: (location: GeoLocation) => void;
-  onAllSelected?: () => void;
-  onCurrentLocationEnabled?: () => void;
-  isAllLocations?: boolean;
-  isCityLoading?: boolean;
   matchThreshold?: number | null;
   matchPriorities?: MatchPriorities;
   onMatchApply?: (
@@ -83,16 +77,51 @@ interface SortChipProps {
   onPress: () => void;
 }
 
-export function HomeFilterHeader({
+interface HomeLocationFilterProps {
+  cityLabel: string;
+  onCitySelected: (location: GeoLocation) => void;
+  onAllSelected?: () => void;
+  onCurrentLocationEnabled?: () => void;
+  isAllLocations?: boolean;
+  isCityLoading?: boolean;
+}
+
+export function HomeLocationFilter({
   cityLabel,
-  timeLabel,
-  activeFilters,
-  onFilterChange,
   onCitySelected,
   onAllSelected,
   onCurrentLocationEnabled,
   isAllLocations = true,
   isCityLoading = false,
+}: HomeLocationFilterProps) {
+  if (isCityLoading) {
+    return (
+      <View className="flex-row items-center">
+        <MapPin size={13} color="#6B7280" />
+        <Skeleton className="ml-1 h-4 w-24 rounded-lg" />
+        <View className="ml-0.5 opacity-55">
+          <ChevronDown size={9} color="#6B7280" />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <LocationInputModalTrigger
+      cityLabel={cityLabel}
+      isAllSelected={isAllLocations}
+      onLocationSelected={onCitySelected}
+      onAllSelected={onAllSelected}
+      onCurrentLocationEnabled={onCurrentLocationEnabled}
+      citiesOnly
+    />
+  );
+}
+
+export function HomeFilterHeader({
+  timeLabel,
+  activeFilters,
+  onFilterChange,
   matchThreshold,
   matchPriorities,
   onMatchApply,
@@ -124,8 +153,9 @@ export function HomeFilterHeader({
 
   return (
     <View className="mb-4">
-      <View className="mb-3.5 flex-row items-center justify-between">
+      <View className="mb-3.5 flex-row items-center">
         <Toggle
+          fullWidth
           value={contentType}
           onChange={onContentTypeChange}
           options={[
@@ -135,26 +165,6 @@ export function HomeFilterHeader({
             { value: "businesses", label: t("home.contentType.businesses") },
           ]}
         />
-        {isCityLoading ? (
-          <>
-            <MapPin size={13} color="#6B7280" />
-            <Skeleton className="ml-1 h-4 w-24 rounded-lg" />
-            <View className="ml-0.5 opacity-55">
-              <ChevronDown size={9} color="#6B7280" />
-            </View>
-          </>
-        ) : (
-          <>
-            <LocationInputModalTrigger
-              cityLabel={cityLabel}
-              isAllSelected={isAllLocations}
-              onLocationSelected={onCitySelected}
-              onAllSelected={onAllSelected}
-              onCurrentLocationEnabled={onCurrentLocationEnabled}
-              citiesOnly
-            />
-          </>
-        )}
       </View>
 
       <MatchThreshhold

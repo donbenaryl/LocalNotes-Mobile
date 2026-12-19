@@ -6,9 +6,8 @@ import type { HomeSkeletonVariant } from "@/utils/homePicks";
 
 function HomeFilterSkeleton() {
   return (
-    <View className="mb-4 flex-row items-center justify-between">
-      <Skeleton className="h-9 w-56 rounded-full" />
-      <Skeleton className="h-4 w-24 rounded-lg" />
+    <View className="mb-4">
+      <Skeleton className="mb-3.5 w-full flex-row gap-0.5 rounded-full p-1 bg-gray-200 animate-pulse dark:bg-dk-card h-8" />
     </View>
   );
 }
@@ -16,9 +15,11 @@ function HomeFilterSkeleton() {
 function HomeEditorialSkeleton() {
   return (
     <View className="mb-4">
-      <Skeleton className="mb-2 h-4 w-48 rounded-lg" />
-      <Skeleton className="mb-2 h-7 w-4/5 rounded-lg" />
-      <Skeleton className="h-6 w-2/5 rounded-lg" />
+      <View className="flex-row items-center justify-between gap-3">
+        <Skeleton className="h-8 w-48 rounded-lg" />
+        <Skeleton className="h-8 w-28 rounded-full" />
+      </View>
+      <Skeleton className="mt-1.5 h-4 w-3/5 rounded-lg" />
     </View>
   );
 }

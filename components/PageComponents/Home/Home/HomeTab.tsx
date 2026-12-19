@@ -7,6 +7,7 @@ import type { ListItemDAO, ListItemPublic, Location as GeoLocation } from "@/htt
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import {
   HomeFilterHeader,
+  HomeLocationFilter,
   type HomeContentType,
   type HomeListFilter,
 } from "@/components/PageComponents/Home/Home/HomeFilterHeader";
@@ -562,15 +563,9 @@ export function HomeTab() {
       ) : (
         <>
           <HomeFilterHeader
-            cityLabel={cityLabel}
             timeLabel={timeLabel}
             activeFilters={activeFilters}
             onFilterChange={handleFilterChange}
-            onCitySelected={handleCitySelected}
-            onAllSelected={handleAllSelected}
-            onCurrentLocationEnabled={() => setUserLocationMode("auto")}
-            isAllLocations={locationMode === "all"}
-            isCityLoading={isLocationLoading || isLocationInitializing}
             matchThreshold={matchThreshold}
             matchPriorities={matchPriorities}
             onMatchApply={handleMatchApply}
@@ -589,6 +584,16 @@ export function HomeTab() {
           <HomeEditorialTitle
             timePhrase={editorialTimePhrase}
             city={editorialCity}
+            trailing={
+              <HomeLocationFilter
+                cityLabel={cityLabel}
+                onCitySelected={handleCitySelected}
+                onAllSelected={handleAllSelected}
+                onCurrentLocationEnabled={() => setUserLocationMode("auto")}
+                isAllLocations={locationMode === "all"}
+                isCityLoading={isLocationLoading || isLocationInitializing}
+              />
+            }
           />
 
           {contentType === "lists" ? (
