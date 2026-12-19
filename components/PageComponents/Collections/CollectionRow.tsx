@@ -39,7 +39,7 @@ export function CollectionRow({
         })}
         className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-70"
       >
-        <CollectionCover images={collection.cover_images} variant="thumb" />
+        <CollectionCover images={collection.cover_images} variant="sheet" />
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center gap-1">
             {isPrivate ? (

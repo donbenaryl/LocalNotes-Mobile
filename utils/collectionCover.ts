@@ -7,11 +7,18 @@ export function compactCoverImages(
   return (images ?? []).filter((url): url is string => Boolean(url));
 }
 
-/** True when the cover is a single full tile: one real image, or exactly one entry. */
+/** True when at least one real image exists. */
+export function hasCoverImage(
+  images: readonly (string | null | undefined)[] | null | undefined,
+): boolean {
+  return compactCoverImages(images).length > 0;
+}
+
+/** True when the cover is a single full tile: exactly one real image. */
 export function isSingleCover(
   images: readonly (string | null | undefined)[] | null | undefined,
 ): boolean {
-  return compactCoverImages(images).length === 1 || (images?.length ?? 0) === 1;
+  return compactCoverImages(images).length === 1;
 }
 
 /**
@@ -35,6 +42,22 @@ export function toSplitSlots(
   images: readonly (string | null | undefined)[] | null | undefined,
 ): (string | null)[] {
   return toCoverSlots(images).slice(0, 2);
+}
+
+/** Up to 2 real images for the side-by-side layout (no padding). */
+export function toSplitImages(
+  images: readonly (string | null | undefined)[] | null | undefined,
+): string[] {
+  return compactCoverImages(images).slice(0, 2);
+}
+
+/** Save-sheet thumbnail images: 4 -> mosaic, 2-3 -> 2 side by side, 1 -> single, 0 -> none. */
+export function toSheetCoverImages(
+  images: readonly (string | null | undefined)[] | null | undefined,
+): string[] {
+  const list = compactCoverImages(images);
+  if (list.length >= COLLECTION_COVER_SLOTS) return list.slice(0, COLLECTION_COVER_SLOTS);
+  return list.slice(0, list.length >= 2 ? 2 : list.length);
 }
 
 /** The newest member image (the backend lists covers newest first), or null when none. */

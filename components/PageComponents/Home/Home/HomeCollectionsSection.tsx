@@ -29,7 +29,7 @@ export function HomeCollectionsSection({
 
   return (
     <View className="mb-6">
-      <CollectionsGrid collections={collections} />
+      <CollectionsGrid collections={collections} windowed />
       {isFetchingNextPage ? <SpinLoader className="py-6" /> : null}
     </View>
   );

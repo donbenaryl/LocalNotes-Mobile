@@ -1,9 +1,9 @@
-import { compactCoverImages, latestCoverImage, isSingleCover, toCoverSlots, toSplitSlots } from "@/utils/collectionCover";
+import { compactCoverImages, hasCoverImage, toSheetCoverImages, latestCoverImage, isSingleCover, toCoverSlots, toSplitImages } from "@/utils/collectionCover";
 
 describe("isSingleCover", () => {
   it("is true only for exactly one entry", () => {
     expect(isSingleCover(["a"])).toBe(true);
-    expect(isSingleCover([null])).toBe(true);
+    expect(isSingleCover([null])).toBe(false);
     expect(isSingleCover([])).toBe(false);
     expect(isSingleCover(null)).toBe(false);
     expect(isSingleCover(undefined)).toBe(false);
@@ -42,12 +42,21 @@ describe("toCoverSlots", () => {
   });
 });
 
-describe("toSplitSlots", () => {
-  it("always returns 2 slots, padding gaps with null", () => {
-    expect(toSplitSlots(undefined)).toEqual([null, null]);
-    expect(toSplitSlots(["a"])).toEqual(["a", null]);
-    expect(toSplitSlots(["a", "", "c", "d"])).toEqual(["a", "c"]);
-    expect(toSplitSlots([null, "b"])).toEqual(["b", null]);
+describe("hasCoverImage", () => {
+  it("is true only when a real image exists", () => {
+    expect(hasCoverImage(["a"])).toBe(true);
+    expect(hasCoverImage([null, "", undefined])).toBe(false);
+    expect(hasCoverImage([])).toBe(false);
+    expect(hasCoverImage(null)).toBe(false);
+  });
+});
+
+describe("toSplitImages", () => {
+  it("returns up to 2 real images without padding", () => {
+    expect(toSplitImages(undefined)).toEqual([]);
+    expect(toSplitImages(["a"])).toEqual(["a"]);
+    expect(toSplitImages(["a", "", "c", "d"])).toEqual(["a", "c"]);
+    expect(toSplitImages([null, "b"])).toEqual(["b"]);
   });
 });
 
@@ -59,5 +68,18 @@ describe("latestCoverImage", () => {
   it("returns null when there is none", () => {
     expect(latestCoverImage([null, null])).toBeNull();
     expect(latestCoverImage(undefined)).toBeNull();
+  });
+});
+
+describe("toSheetCoverImages", () => {
+  it("returns 0, 1, 2 or 4 images", () => {
+    expect(toSheetCoverImages([])).toEqual([]);
+    expect(toSheetCoverImages(null)).toEqual([]);
+    expect(toSheetCoverImages(["a"])).toEqual(["a"]);
+    expect(toSheetCoverImages(["a", "b"])).toEqual(["a", "b"]);
+    expect(toSheetCoverImages(["a", "b", "c"])).toEqual(["a", "b"]);
+    expect(toSheetCoverImages(["a", "b", "c", "d"])).toEqual(["a", "b", "c", "d"]);
+    expect(toSheetCoverImages(["a", "b", "c", "d", "e"])).toEqual(["a", "b", "c", "d"]);
+    expect(toSheetCoverImages([null, "", "b", undefined, "c"])).toEqual(["b", "c"]);
   });
 });

@@ -14,6 +14,7 @@ import {
   canShareCollection,
   collectionPrivacyDisplay,
 } from "@/utils/collectionMenu";
+import { hasCoverImage } from "@/utils/collectionCover";
 import { resolveImageUrl } from "@/utils/httpHelpers";
 import { CollectionOptionsMenu } from "./CollectionOptionsMenu";
 import { PRIVACY_ICONS } from "./collectionPrivacyIcons";
@@ -56,6 +57,13 @@ export function CollectionCard({
   const { isSaved, saves, isSaving, toggleSave } = useCollectionSave(collection);
   const share = useOpenCollectionShare(collection);
   const hasMenu = collection.is_owner || Boolean(extraMenuItems?.length);
+  const hasCover = hasCoverImage(collection.cover_images);
+  const menu = hasMenu ? (
+    <CollectionOptionsMenu
+      collection={collection}
+      extraMenuItems={extraMenuItems}
+    />
+  ) : null;
 
   return (
     <Pressable
@@ -67,24 +75,28 @@ export function CollectionCard({
       className="cursor-pointer active:opacity-80"
     >
       <View style={CARD_SURFACE_STYLE} className="bg-soft dark:bg-dk-card">
-        <View>
-          <CollectionCover images={collection.cover_images} variant="split" />
-          {hasMenu ? (
-            <View className="absolute right-2 top-2 z-10 rounded-full bg-white/90 dark:bg-dk-page/80">
-              <CollectionOptionsMenu
-                collection={collection}
-                extraMenuItems={extraMenuItems}
-              />
-            </View>
-          ) : null}
-        </View>
-        <View className="min-w-0 px-1 pb-1 pt-3">
-          <Text
-            numberOfLines={1}
-            className="min-w-0 font-geist-bold text-lg text-ink dark:text-dk-text"
-          >
-            {collection.name}
-          </Text>
+        {hasCover ? (
+          <View>
+            <CollectionCover images={collection.cover_images} variant="split" />
+            {menu ? (
+              <View className="absolute right-2 top-2 z-10 rounded-full bg-white/90 dark:bg-dk-page/80">
+                {menu}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+        <View
+          className={`min-w-0 px-1 pb-1 ${hasCover ? "pt-3" : "pt-1"}`}
+        >
+          <View className="flex-row items-center gap-1">
+            <Text
+              numberOfLines={1}
+              className="min-w-0 flex-1 font-geist-bold text-lg text-ink dark:text-dk-text"
+            >
+              {collection.name}
+            </Text>
+            {hasCover ? null : menu}
+          </View>
           {collection.matched_item?.name ? (
             <Text
               numberOfLines={1}

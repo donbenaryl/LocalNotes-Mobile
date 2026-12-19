@@ -25,10 +25,10 @@ import {
   canCreateInside,
   type CollectionOrigin,
 } from "@/utils/collectionMenu";
+import { splitColumns } from "@/utils/masonry";
 import {
   CHILDREN_ROW_SIZE,
   COLLECTION_SECTION_ROW_SIZE,
-  chunk,
   mergeCollectionTiles,
   groupCollectionItems,
   hiddenCount,
@@ -145,11 +145,11 @@ export function CollectionDetailContent({
           expanded={expanded.collections}
           onToggle={() => toggleSection("collections")}
         >
-          <View className="gap-4">
-            {chunk(visible, 2).map((row) => (
-              <View key={tileKey(row[0])} className="flex-row gap-3">
-                {row.map((tile) => (
-                  <View key={tileKey(tile)} className="min-w-0 flex-1">
+          <View className="flex-row gap-3">
+            {splitColumns(visible).map((column, columnIndex) => (
+              <View key={columnIndex} className="min-w-0 flex-1 gap-3">
+                {column.map((tile) => (
+                  <View key={tileKey(tile)} className="flex-row">
                     {tile.kind === "child" ? (
                       <CollectionChildTile
                         collection={tile.collection}
@@ -157,18 +157,19 @@ export function CollectionDetailContent({
                         onOpenCollection={onOpenCollection}
                       />
                     ) : (
-                      <CollectionItemCard
-                        collectionId={collectionId}
-                        entry={tile.entry}
-                        canManage={isOwner}
-                        onRefresh={refresh}
-                        origin={origin}
-                        onOpenCollection={onOpenCollection}
-                      />
+                      <View className="min-w-0 flex-1">
+                        <CollectionItemCard
+                          collectionId={collectionId}
+                          entry={tile.entry}
+                          canManage={isOwner}
+                          onRefresh={refresh}
+                          origin={origin}
+                          onOpenCollection={onOpenCollection}
+                        />
+                      </View>
                     )}
                   </View>
                 ))}
-                {row.length === 1 ? <View className="flex-1" /> : null}
               </View>
             ))}
           </View>
