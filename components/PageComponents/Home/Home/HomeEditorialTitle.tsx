@@ -23,15 +23,15 @@ export function HomeEditorialTitle({
   return (
     <View className="mb-4">
       <View className="flex-row items-center justify-between gap-3">
-        <Text className="shrink font-geist-extrabold text-3xl leading-[1.05] tracking-tight text-ink dark:text-dk-text">
+        <Text className="shrink font-geist-extrabold text-3xl tracking-tight text-ink dark:text-dk-text">
           Picked for you
         </Text>
         {trailing}
       </View>
       {/* <Text className="font-fraunces text-3xl italic leading-[1.05] tracking-tight text-brand dark:text-dk-text mt-1"> */}
-      <Text className="font-geist-medium tracking-tight text-gray-500 dark:text-dk-muted">
+      {/* <Text className="font-geist-medium tracking-tight text-gray-500 dark:text-dk-muted">
         Based on your activity and preferences
-      </Text>
+      </Text> */}
     </View>
   );
 }

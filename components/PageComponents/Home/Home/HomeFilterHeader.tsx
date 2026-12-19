@@ -152,7 +152,7 @@ export function HomeFilterHeader({
   );
 
   return (
-    <View className="mb-4">
+    <View className="mb-1">
       <View className="mb-3.5 flex-row items-center">
         <Toggle
           fullWidth

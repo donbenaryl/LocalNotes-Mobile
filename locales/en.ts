@@ -1046,9 +1046,9 @@ const en = {
     emptyDiscover: 'No lists to show yet',
     emptyDiscoverDescription: 'Check back soon for new lists from curators near you',
     contentType: {
-      lists: 'List',
-      picks: 'Pick',
-      collections: 'Collection',
+      lists: 'Lists',
+      picks: 'Picks',
+      collections: 'Collections',
       businesses: 'Businesses',
     },
     emptyCollections: 'No collections to show yet',
