@@ -5,9 +5,9 @@ import { CollectionCard } from "./CollectionCard";
 import { WindowedBlock } from "@/components/ui/WindowedBlock";
 import type { CollectionDAO } from "@/http/collection-api/types";
 import { buildCollectionHref, type CollectionOrigin } from "@/utils/collectionMenu";
-import { splitColumns } from "@/utils/masonry";
+import { chunk, splitColumns } from "@/utils/masonry";
 
-const COLLECTIONS_PER_BLOCK = 6;
+const COLLECTIONS_PER_BLOCK = 3;
 
 interface CollectionsBlockProps {
   collections: CollectionDAO[];
@@ -15,30 +15,44 @@ interface CollectionsBlockProps {
   onOpen: (collectionId: string) => void;
 }
 
-/** One chunk of the two-column masonry grid. */
+/** One vertical chunk of a single masonry column. */
 const CollectionsBlock = memo(function CollectionsBlock({
   collections,
   windowed,
   onOpen,
 }: CollectionsBlockProps) {
-  const [left, right] = splitColumns(collections);
-  const renderCard = (collection: CollectionDAO) => (
-    // flex-row gives CollectionCard's flex:1 pressable a width to fill without collapsing its height.
-    <View key={collection.id} className="flex-row">
-      <CollectionCard collection={collection} onPress={() => onOpen(collection.id)} />
-    </View>
-  );
   // onOpen is stable (see CollectionsGrid), so this block only re-renders when its data changes.
-
-  const columns = (
-    <View className="flex-row gap-3">
-      <View className="min-w-0 flex-1 gap-3">{left.map(renderCard)}</View>
-      <View className="min-w-0 flex-1 gap-3">{right.map(renderCard)}</View>
+  const cards = (
+    <View className="gap-3">
+      {collections.map((collection) => (
+        // flex-row gives CollectionCard's flex:1 pressable a width to fill without collapsing its height.
+        <View key={collection.id} className="flex-row">
+          <CollectionCard collection={collection} onPress={() => onOpen(collection.id)} />
+        </View>
+      ))}
     </View>
   );
 
-  return windowed ? <WindowedBlock>{columns}</WindowedBlock> : columns;
+  return windowed ? <WindowedBlock>{cards}</WindowedBlock> : cards;
 });
+
+interface CollectionsColumnProps {
+  collections: CollectionDAO[];
+  windowed: boolean;
+  onOpen: (collectionId: string) => void;
+}
+
+/** A masonry column; windowed per chunk so the two columns never wait on each other. */
+function CollectionsColumn({ collections, windowed, onOpen }: CollectionsColumnProps) {
+  const blocks = useMemo(() => chunk(collections, COLLECTIONS_PER_BLOCK), [collections]);
+  return (
+    <View className="min-w-0 flex-1 gap-3">
+      {blocks.map((block) => (
+        <CollectionsBlock key={block[0].id} collections={block} windowed={windowed} onOpen={onOpen} />
+      ))}
+    </View>
+  );
+}
 
 interface CollectionsGridProps {
   collections: CollectionDAO[];
@@ -58,13 +72,8 @@ export function CollectionsGrid({
   windowed = false,
 }: CollectionsGridProps) {
   const router = useRouter();
-  const blocks = useMemo(() => {
-    const out: CollectionDAO[][] = [];
-    for (let i = 0; i < collections.length; i += COLLECTIONS_PER_BLOCK) {
-      out.push(collections.slice(i, i + COLLECTIONS_PER_BLOCK));
-    }
-    return out;
-  }, [collections]);
+  // Split once for the whole list (not per block) so a short column never leaves a gap.
+  const [left, right] = useMemo(() => splitColumns(collections), [collections]);
 
   const onOpen = useCallback(
     (collectionId: string) =>
@@ -75,10 +84,9 @@ export function CollectionsGrid({
   );
 
   return (
-    <View className="gap-3">
-      {blocks.map((block) => (
-        <CollectionsBlock key={block[0].id} collections={block} windowed={windowed} onOpen={onOpen} />
-      ))}
+    <View className="flex-row gap-3">
+      <CollectionsColumn collections={left} windowed={windowed} onOpen={onOpen} />
+      <CollectionsColumn collections={right} windowed={windowed} onOpen={onOpen} />
     </View>
   );
 }

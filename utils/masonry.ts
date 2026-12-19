@@ -7,3 +7,12 @@ export function splitColumns<T>(items: readonly T[]): [T[], T[]] {
   });
   return [left, right];
 }
+
+/** Splits items into consecutive chunks of `size` (the last chunk may be shorter). */
+export function chunk<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
+  return out;
+}
