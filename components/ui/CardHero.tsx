@@ -91,7 +91,7 @@ function HeroImage({ uri, pointerEventsNone }: HeroImageProps) {
         source={{ uri }}
         style={{ width: "100%", height: "100%" }}
         contentFit="cover"
-        cachePolicy="disk"
+        cachePolicy="memory-disk"
         recyclingKey={uri}
         transition={0}
       />

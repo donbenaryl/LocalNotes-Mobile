@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -51,6 +51,7 @@ function Tile({
   style?: ViewStyle;
 }) {
   const resolved = resolveImageUrl(url);
+  const source = useMemo(() => (resolved ? { uri: resolved } : null), [resolved]);
   return (
     <View
       style={style}
@@ -64,12 +65,12 @@ function Tile({
         style && "h-auto w-auto border-0",
       )}
     >
-      {resolved ? (
+      {resolved && source ? (
         <Image
-          source={{ uri: resolved }}
+          source={source}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          cachePolicy="disk"
+          cachePolicy="memory-disk"
           recyclingKey={resolved}
           transition={0}
         />

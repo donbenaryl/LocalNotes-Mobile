@@ -1,6 +1,4 @@
 import { CollectionMenu } from "./CollectionMenu";
-import { CollectionViewerMenu } from "./CollectionViewerMenu";
-import { canShareCollection } from "@/utils/collectionMenu";
 import type { CollectionDetailDAO } from "@/http/collection-api/types";
 
 interface CollectionHeaderMenuProps {
@@ -8,12 +6,15 @@ interface CollectionHeaderMenuProps {
   onDeleted: () => void;
 }
 
-/** Owner menu, or the viewer share menu for public collections; nothing otherwise. */
+/** Owner menu (Share lives in the header's send button); nothing for other people's collections. */
 export function CollectionHeaderMenu({ collection, onDeleted }: CollectionHeaderMenuProps) {
-  if (collection.is_owner) {
-    return (
-      <CollectionMenu collection={collection} height={collection.height} onDeleted={onDeleted} />
-    );
-  }
-  return canShareCollection(collection) ? <CollectionViewerMenu collection={collection} /> : null;
+  if (!collection.is_owner) return null;
+  return (
+    <CollectionMenu
+      collection={collection}
+      height={collection.height}
+      onDeleted={onDeleted}
+      hideShare
+    />
+  );
 }

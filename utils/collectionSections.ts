@@ -77,3 +77,29 @@ export function mergeCollectionTiles(
       .map((entry): CollectionTile => ({ kind: "entry", entry })),
   ];
 }
+
+/** One rendered section of the collection detail body. */
+export type CollectionSectionRow =
+  | { key: CollectionSectionKey; entries: CollectionItemDAO[] }
+  | { key: "collections"; tiles: CollectionTile[] };
+
+/**
+ * Section rows for the detail body. The "collections" row waits for the children query so
+ * tiles are laid out once in final order (late children would re-column and remount images).
+ */
+export function buildSectionRows(
+  items: CollectionItemDAO[],
+  children: CollectionDAO[],
+  childrenReady: boolean,
+): CollectionSectionRow[] {
+  const grouped = groupCollectionItems(items);
+  const rows: CollectionSectionRow[] = [];
+  if (grouped.picks.length > 0) rows.push({ key: "picks", entries: grouped.picks });
+  if (grouped.lists.length > 0) rows.push({ key: "lists", entries: grouped.lists });
+  if (grouped.businesses.length > 0) rows.push({ key: "businesses", entries: grouped.businesses });
+  if (childrenReady) {
+    const tiles = mergeCollectionTiles(children, grouped.collections);
+    if (tiles.length > 0) rows.push({ key: "collections", tiles });
+  }
+  return rows;
+}

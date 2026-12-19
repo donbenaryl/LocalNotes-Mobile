@@ -1,6 +1,7 @@
 import type { CollectionDAO, CollectionItemDAO } from "@/http/collection-api/types";
 import {
   CHILDREN_ROW_SIZE,
+  buildSectionRows,
   COLLECTION_SECTION_ROW_SIZE,
   chunk,
   groupCollectionItems,
@@ -94,5 +95,26 @@ describe("mergeCollectionTiles", () => {
 
   it("handles empty inputs", () => {
     expect(mergeCollectionTiles([], [])).toEqual([]);
+  });
+});
+
+describe("buildSectionRows", () => {
+  const child = { id: "c1" } as unknown as CollectionDAO;
+  const items = [entry("1", "pick"), entry("2", "list"), entry("3", "collection")];
+
+  it("withholds the collections row until children are ready", () => {
+    expect(buildSectionRows(items, [], false).map((r) => r.key)).toEqual(["picks", "lists"]);
+  });
+
+  it("emits collections last, children first, once ready", () => {
+    const rows = buildSectionRows(items, [child], true);
+    expect(rows.map((r) => r.key)).toEqual(["picks", "lists", "collections"]);
+    const last = rows[2];
+    if (last.key !== "collections") throw new Error("expected collections row");
+    expect(last.tiles.map((t) => t.kind)).toEqual(["child", "entry"]);
+  });
+
+  it("returns no rows for no content", () => {
+    expect(buildSectionRows([], [], true)).toEqual([]);
   });
 });

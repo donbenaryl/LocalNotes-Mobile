@@ -4,10 +4,12 @@ import { Inbox, Bookmark, Users } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { type TabItem } from "@/components/ui/Tabs";
 import { type SectionPagerPage } from "@/components/ui/SectionPager";
+import { SwipeBackView } from "@/components/ui/SwipeBackView";
 import { SectionTabsScrollLayout } from "@/components/ui/SectionTabsScrollLayout";
 import {
   SectionPullToRefreshProvider,
 } from "@/components/ui/SectionPullToRefreshContext";
+import { SavedCollectionStickyHeader } from "@/components/PageComponents/Collections/SavedCollectionStickyHeader";
 import { DraftsTab } from "@/components/PageComponents/Saved/Drafts/DraftsTab";
 import { SavedTabContent } from "@/components/PageComponents/Saved/Saved/SavedTabContent";
 import { SharedWithMeTab } from "@/components/PageComponents/Saved/SharedWithMe/SharedWithMeTab";
@@ -46,7 +48,8 @@ export default function MainSaved() {
     });
   }, [pathname]);
 
-  const collectionOpen = useSavedCollectionViewStore((s) => s.collectionId !== null);
+  const openCollectionId = useSavedCollectionViewStore((s) => s.collectionId);
+  const collectionOpen = openCollectionId !== null;
   const resetToken = useSectionRouteStore(
     (s) => s.sectionResetTokens.saved ?? 0,
   );
@@ -84,6 +87,10 @@ export default function MainSaved() {
     [t],
   );
 
+  const closeCollection = useCallback(() => {
+    useSavedCollectionViewStore.getState().close();
+  }, []);
+
   const handleTabChange = useCallback((tabId: string) => {
     setActiveTab(tabId);
   }, []);
@@ -103,15 +110,22 @@ export default function MainSaved() {
 
   return (
     <SectionPullToRefreshProvider activeTabId={activeTab}>
-      <SectionTabsScrollLayout
-        sectionId="saved"
-        tabs={tabs}
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        pages={pages}
-        hideHeader={collectionOpen}
-        hideTabs={collectionOpen}
-      />
+      <SwipeBackView enabled={collectionOpen} onBack={closeCollection}>
+        <SectionTabsScrollLayout
+          sectionId="saved"
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          pages={pages}
+          hideHeader={collectionOpen}
+          hideTabs={collectionOpen}
+          stickyHeader={
+            openCollectionId ? (
+              <SavedCollectionStickyHeader collectionId={openCollectionId} />
+            ) : undefined
+          }
+        />
+      </SwipeBackView>
     </SectionPullToRefreshProvider>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react-native";
@@ -29,17 +29,13 @@ import { splitColumns } from "@/utils/masonry";
 import {
   CHILDREN_ROW_SIZE,
   COLLECTION_SECTION_ROW_SIZE,
-  mergeCollectionTiles,
-  groupCollectionItems,
+  buildSectionRows,
   hiddenCount,
   visibleEntries,
   type CollectionSectionKey,
+  type CollectionSectionRow,
   type CollectionTile,
 } from "@/utils/collectionSections";
-
-type SectionRow =
-  | { key: CollectionSectionKey; entries: CollectionItemDAO[] }
-  | { key: "collections"; tiles: CollectionTile[] };
 
 type ExpandedKey = CollectionSectionKey | "collections";
 
@@ -107,7 +103,8 @@ export function CollectionDetailContent({
   const openCreate = useCreateCollectionStore((s) => s.open);
   const { colorScheme } = useColorScheme();
   const iconColor = colorScheme === "dark" ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
-  const { detail, collection, items, itemsPending, itemsError, children, refresh } = model;
+  const { detail, collection, items, itemsPending, itemsError, children, childrenPending, refresh } =
+    model;
 
   const isOwner = collection?.is_owner ?? false;
   const canAddInside =
@@ -123,19 +120,37 @@ export function CollectionDetailContent({
   const toggleSection = (key: ExpandedKey) =>
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const sections = useMemo((): SectionRow[] => {
-    const grouped = groupCollectionItems(items);
-    const rows: SectionRow[] = [];
-    if (grouped.picks.length > 0) rows.push({ key: "picks", entries: grouped.picks });
-    if (grouped.lists.length > 0) rows.push({ key: "lists", entries: grouped.lists });
-    if (grouped.businesses.length > 0)
-      rows.push({ key: "businesses", entries: grouped.businesses });
-    const tiles = mergeCollectionTiles(children, grouped.collections);
-    if (tiles.length > 0) rows.push({ key: "collections", tiles });
-    return rows;
-  }, [items, children]);
+  const sections = useMemo(
+    () => buildSectionRows(items, children, !childrenPending),
+    [items, children, childrenPending],
+  );
 
-  const renderSection = (section: SectionRow) => {
+  const pickEntries = useMemo(() => {
+    const byPickId = new Map<string, EntryOf<"pick">>();
+    for (const entry of items) {
+      if (entry.item_type === "pick") byPickId.set(entry.item.id, entry);
+    }
+    return byPickId;
+  }, [items]);
+
+  // Stable identity so HomePicksGrid's memoized blocks don't re-render on every parent render.
+  const renderPick = useCallback(
+    (pick: ListItemPublic) => {
+      const entry = pickEntries.get(pick.id);
+      return entry ? (
+        <CollectionPickEntry
+          key={entry.id}
+          collectionId={collectionId}
+          entry={entry}
+          canManage={isOwner}
+          onRefresh={refresh}
+        />
+      ) : null;
+    },
+    [pickEntries, collectionId, isOwner, refresh],
+  );
+
+  const renderSection = (section: CollectionSectionRow) => {
     if (section.key === "collections") {
       const visible = visibleEntries(section.tiles, CHILDREN_ROW_SIZE, expanded.collections);
       return (
@@ -194,20 +209,7 @@ export function CollectionDetailContent({
             picks={(shown as EntryOf<"pick">[]).map((entry) => entry.item)}
             onRefresh={refresh}
             windowed={false}
-            renderPick={(pick: ListItemPublic) => {
-              const entry = (section.entries as EntryOf<"pick">[]).find(
-                (candidate) => candidate.item.id === pick.id,
-              );
-              return entry ? (
-                <CollectionPickEntry
-                  key={entry.id}
-                  collectionId={collectionId}
-                  entry={entry}
-                  canManage={isOwner}
-                  onRefresh={refresh}
-                />
-              ) : null;
-            }}
+            renderPick={renderPick}
           />
         ) : (
           <View className="gap-4">

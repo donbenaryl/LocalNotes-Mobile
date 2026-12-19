@@ -5,6 +5,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import {
@@ -42,7 +43,7 @@ import { useFeedViewportStore } from '@/stores/useFeedViewportStore';
 import { useFeedViewportPublisher } from '@/hooks/useFeedViewportPublisher';
 import { FEED_SCROLL_STEP_PX } from '@/utils/feedWindow';
 import type { SectionId } from '@/constants/swipeNavigation';
-import { resolveChromeHeight } from '@/utils/sectionChrome';
+import { resolveChromeHeight, sumChromeHeights } from '@/utils/sectionChrome';
 
 /** Matches ProfileVitalBar / CSS transition: opacity/transform .22s ease */
 const REVEAL_DURATION_MS = 220;
@@ -67,6 +68,8 @@ interface SectionTabsScrollLayoutProps {
   hideHeader?: boolean;
   /** Hide the section Tabs and disable swiping between them. */
   hideTabs?: boolean;
+  /** Pinned above the scrolling content (never scrolls away), e.g. an opened collection's header. */
+  stickyHeader?: ReactNode;
 }
 
 /**
@@ -232,8 +235,14 @@ function IosSectionTabsScrollLayout({
   pages,
   hideHeader = false,
   hideTabs = false,
+  stickyHeader,
 }: SectionTabsScrollLayoutProps) {
   const scrollRef = useRef<ScrollToTopTarget | null>(null);
+  const [stickyHeight, setStickyHeight] = useState(0);
+  const handleStickyLayout = useCallback((event: LayoutChangeEvent) => {
+    const height = event.nativeEvent.layout.height;
+    setStickyHeight((prev) => (prev === height ? prev : height));
+  }, []);
   const { visible, onScrollY, scrollToTop } = useScrollToTopControl(scrollRef);
   const [headerHeight, setHeaderHeight] = useState(0);
   const [tabsHeight, setTabsHeight] = useState(0);
@@ -300,9 +309,11 @@ function IosSectionTabsScrollLayout({
     ],
   }));
 
-  const chromeHeight =
-    resolveChromeHeight(hideHeader, headerHeight) +
-    resolveChromeHeight(hideTabs, tabsHeight);
+  const chromeHeight = sumChromeHeights(
+    resolveChromeHeight(hideHeader, headerHeight),
+    resolveChromeHeight(hideTabs, tabsHeight),
+    resolveChromeHeight(!stickyHeader, stickyHeight),
+  );
 
   return (
     <View className="bg-page dark:bg-dk-page" style={styles.column}>
@@ -344,6 +355,15 @@ function IosSectionTabsScrollLayout({
           </View>
         )}
       </Animated.View>
+      {stickyHeader ? (
+        <View
+          className="bg-page dark:bg-dk-page"
+          style={styles.iosChrome}
+          onLayout={handleStickyLayout}
+        >
+          {stickyHeader}
+        </View>
+      ) : null}
       <ScrollToTopButton visible={visible} onPress={scrollToTop} />
     </View>
   );
@@ -381,6 +401,7 @@ function AndroidSectionTabsScrollLayout({
   pages,
   hideHeader = false,
   hideTabs = false,
+  stickyHeader,
 }: SectionTabsScrollLayoutProps) {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const contentBottomInset = useContentBottomInset();
@@ -497,6 +518,9 @@ function AndroidSectionTabsScrollLayout({
 
   return (
     <View className="bg-page dark:bg-dk-page" style={styles.column}>
+      {stickyHeader ? (
+        <View className="bg-page dark:bg-dk-page">{stickyHeader}</View>
+      ) : null}
       <View className="relative flex-1 bg-page dark:bg-dk-page">
         <Animated.ScrollView
           ref={scrollRef}

@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { CollectionCard } from "./CollectionCard";
@@ -28,6 +28,7 @@ const CollectionsBlock = memo(function CollectionsBlock({
       <CollectionCard collection={collection} onPress={() => onOpen(collection.id)} />
     </View>
   );
+  // onOpen is stable (see CollectionsGrid), so this block only re-renders when its data changes.
 
   const columns = (
     <View className="flex-row gap-3">
@@ -65,10 +66,13 @@ export function CollectionsGrid({
     return out;
   }, [collections]);
 
-  const onOpen = (collectionId: string) =>
-    onOpenCollection
-      ? onOpenCollection(collectionId)
-      : router.push(buildCollectionHref(collectionId, origin));
+  const onOpen = useCallback(
+    (collectionId: string) =>
+      onOpenCollection
+        ? onOpenCollection(collectionId)
+        : router.push(buildCollectionHref(collectionId, origin)),
+    [onOpenCollection, router, origin],
+  );
 
   return (
     <View className="gap-3">

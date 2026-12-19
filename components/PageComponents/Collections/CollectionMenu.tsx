@@ -7,9 +7,18 @@ interface CollectionMenuProps {
   height?: number;
   /** Called after a successful delete so the screen can leave. */
   onDeleted: () => void;
+  /** Omit Share from the menu. */
+  hideShare?: boolean;
 }
 
-/** Owner menu for a collection on the detail header: Edit, Privacy, Share, Move, Delete. */
-export function CollectionMenu({ collection, height, onDeleted }: CollectionMenuProps) {
-  return <CollectionOptionsMenu collection={collection} height={height} onDeleted={onDeleted} />;
+/** Owner menu for a collection on the detail header: Edit, Privacy, Share (unless hidden), Move, Delete. */
+export function CollectionMenu({ collection, height, onDeleted, hideShare }: CollectionMenuProps) {
+  return (
+    <CollectionOptionsMenu
+      collection={collection}
+      height={height}
+      onDeleted={onDeleted}
+      hideShare={hideShare}
+    />
+  );
 }

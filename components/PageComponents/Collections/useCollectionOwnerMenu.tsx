@@ -19,6 +19,8 @@ interface UseCollectionOwnerMenuArgs {
   height?: number;
   /** Called after a successful delete so the screen can leave. */
   onDeleted?: () => void;
+  /** Omit the Share item (the detail header has its own share button). */
+  hideShare?: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ interface UseCollectionOwnerMenuArgs {
  */
 export function useCollectionOwnerMenu(
   collection: CollectionDAO,
-  { height = 1, onDeleted }: UseCollectionOwnerMenuArgs = {},
+  { height = 1, onDeleted, hideShare = false }: UseCollectionOwnerMenuArgs = {},
 ) {
   const { t } = useTranslation();
   const { updateCollection, deleteCollection, moveCollection } = useCollectionMutations();
@@ -99,7 +101,7 @@ export function useCollectionOwnerMenu(
       { kind: "action", key: "edit", label: t("collections.menu.edit"), icon: Edit, onPress: () => open("edit") },
       { kind: "action", key: "privacy", label: t("collections.menu.privacy"), icon: Lock, onPress: () => open("privacy") },
     ];
-    if (canShareCollection(collection)) {
+    if (!hideShare && canShareCollection(collection)) {
       list.push({
         kind: "action",
         key: "share",

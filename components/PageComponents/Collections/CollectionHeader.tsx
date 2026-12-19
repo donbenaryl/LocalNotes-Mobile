@@ -73,7 +73,7 @@ export function CollectionHeader({ collection }: { collection: CollectionDetailD
             source={{ uri: cover }}
             style={{ width: "100%", height: "100%" }}
             contentFit="cover"
-            cachePolicy="disk"
+            cachePolicy="memory-disk"
             recyclingKey={cover}
             transition={0}
           />

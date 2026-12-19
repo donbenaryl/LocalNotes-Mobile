@@ -37,6 +37,7 @@ export function useCollectionDetailModel(collectionId: string) {
     itemsPending: itemsQuery.isPending,
     itemsError: itemsQuery.isError,
     children: childrenQuery.children,
+    childrenPending: childrenQuery.isPending,
     isRefetching: itemsQuery.isRefetching,
     hasMore: hasMoreItems || hasMoreChildren,
     isLoadingMore: fetchingItems || fetchingChildren,

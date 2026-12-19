@@ -43,7 +43,7 @@ export function PickPreviewImage({
           source={{ uri: resolvedUrl }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          cachePolicy="disk"
+          cachePolicy="memory-disk"
           recyclingKey={resolvedUrl}
           transition={0}
         />
