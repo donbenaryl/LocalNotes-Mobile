@@ -20,7 +20,7 @@ export function SavedCollectionStickyHeader({ collectionId }: SavedCollectionSti
       onDeleted={close}
       includeSafeArea={false}
     >
-      {collection ? (
+      {/* {collection ? (
         <CollectionBreadcrumb
           ancestors={collection.breadcrumb}
           currentName={collection.name}
@@ -28,7 +28,7 @@ export function SavedCollectionStickyHeader({ collectionId }: SavedCollectionSti
           alwaysShowCurrent
           className="mb-0"
         />
-      ) : null}
+      ) : null} */}
     </CollectionDetailHeader>
   );
 }

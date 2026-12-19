@@ -1178,6 +1178,21 @@ const en = {
       addToCollection: 'Add to collection',
       addToCollectionA11y: 'Add this item to a collection',
     },
+    add: {
+      title: 'Add to {{name}}',
+      added: 'Added to {{name}}',
+      addA11y: 'Add {{name}} to this collection',
+      emptyTitle: 'Nothing left to add',
+      emptyDescription: 'Everything you saved of this type is already here.',
+      listMeta_one: '{{count}} pick',
+      listMeta_other: '{{count}} picks',
+      tabs: {
+        picks: 'Picks',
+        lists: 'Lists',
+        businesses: 'Businesses',
+        collections: 'Collections',
+      },
+    },
     sheet: {
       title: 'Add to collection',
       add: 'Add to {{name}}',

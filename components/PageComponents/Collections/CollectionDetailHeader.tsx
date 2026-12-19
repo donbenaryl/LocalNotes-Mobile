@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Plus, Send } from "lucide-react-native";
@@ -8,6 +8,7 @@ import { ICON_COLOR_DARK, ICON_COLOR_LIGHT } from "@/constants/colors";
 import { useOpenCollectionShare } from "@/hooks/useOpenCollectionShare";
 import type { CollectionDetailDAO } from "@/http/collection-api/types";
 import { canShareCollection } from "@/utils/collectionMenu";
+import { AddToCollectionSheet } from "./AddToCollectionSheet";
 import { CollectionHeaderMenu } from "./CollectionHeaderMenu";
 
 interface CollectionDetailHeaderProps {
@@ -34,12 +35,13 @@ function HeaderActions({
   const { colorScheme } = useColorScheme();
   const iconColor = colorScheme === "dark" ? ICON_COLOR_DARK : ICON_COLOR_LIGHT;
   const share = useOpenCollectionShare(collection);
+  const [addOpen, setAddOpen] = useState(false);
 
   return (
     <View className="flex-row items-center gap-2">
       {collection.is_owner ? (
         <Pressable
-          onPress={() => {}}
+          onPress={() => setAddOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t("collections.header.add")}
           hitSlop={8}
@@ -60,6 +62,13 @@ function HeaderActions({
         </Pressable>
       ) : null}
       <CollectionHeaderMenu collection={collection} onDeleted={onDeleted} />
+      {collection.is_owner ? (
+        <AddToCollectionSheet
+          visible={addOpen}
+          collection={collection}
+          onClose={() => setAddOpen(false)}
+        />
+      ) : null}
     </View>
   );
 }

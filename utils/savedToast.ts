@@ -30,3 +30,11 @@ export function showSavedToCollectionToast(name: string, t: (key: string, o: { n
     message: t("collections.toast.savedTo", { name }),
   });
 }
+
+/** Success toast after adding a saved item from the collection's own "+" sheet. */
+export function showAddedToCollectionToast(name: string, t: (key: string, o: { name: string }) => string): string {
+  return useToastStore.getState().show({
+    type: "success",
+    message: t("collections.add.added", { name }),
+  });
+}

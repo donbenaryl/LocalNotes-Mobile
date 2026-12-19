@@ -258,7 +258,8 @@ export function CollectionDetailContent({
 
   return (
     <View>
-      <View className="mb-4">
+      {/* Uncomment when multi-level collections are enabled */}
+      {/* <View className="mb-4">
         {!isEmpty && createInside ? (
           <View className="mt-2 flex-row justify-end">
             <LocalNotesButton
@@ -279,7 +280,7 @@ export function CollectionDetailContent({
             onOpenCollection={onOpenCollection}
           />
         ) : null}
-      </View>
+      </View> */}
 
       <CollectionHeader collection={collection} />
 
