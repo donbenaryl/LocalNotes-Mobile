@@ -115,6 +115,8 @@ interface SectionPagerProps {
    * tab change triggers never competes with the gesture.
    */
   highlightIndex?: SharedValue<number>;
+  /** Set false to disable swiping between tabs (e.g. while the tab bar is hidden). */
+  swipeEnabled?: boolean;
 }
 
 /** Stable boundary so feed trees bail out when only `isActive` changes. */
@@ -298,6 +300,7 @@ export function SectionPager({
   contentInsetTop,
   scrollY,
   highlightIndex,
+  swipeEnabled = true,
 }: SectionPagerProps) {
   const { height: screenHeight } = useWindowDimensions();
   const pagerRef = useRef<PagerView>(null);
@@ -737,7 +740,7 @@ export function SectionPager({
   const androidPan = useMemo(
     () =>
       Gesture.Pan()
-        .enabled(!USE_INNER_PAGER && isSectionActive)
+        .enabled(!USE_INNER_PAGER && isSectionActive && swipeEnabled)
         .activeOffsetX([-ANDROID_ACTIVE_OFFSET_X, ANDROID_ACTIVE_OFFSET_X])
         .failOffsetY([-FAIL_OFFSET_Y, FAIL_OFFSET_Y])
         .onUpdate((event) => {
@@ -800,6 +803,7 @@ export function SectionPager({
       screenWidth,
       slideOpacity,
       slideX,
+      swipeEnabled,
     ],
   );
 
@@ -891,7 +895,7 @@ export function SectionPager({
         ref={pagerRef}
         style={isEmbeddedHeight ? { height: embeddedPagerHeight } : styles.fill}
         initialPage={activeIndex}
-        scrollEnabled={isSectionActive}
+        scrollEnabled={isSectionActive && swipeEnabled}
         overdrag={false}
         offscreenPageLimit={lazy ? 1 : Math.max(pages.length - 1, 1)}
         onPageScroll={highlightIndex ? pagerHighlightScroll : handlePageScroll}

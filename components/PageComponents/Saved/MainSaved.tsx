@@ -46,6 +46,7 @@ export default function MainSaved() {
     });
   }, [pathname]);
 
+  const collectionOpen = useSavedCollectionViewStore((s) => s.collectionId !== null);
   const resetToken = useSectionRouteStore(
     (s) => s.sectionResetTokens.saved ?? 0,
   );
@@ -108,6 +109,8 @@ export default function MainSaved() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         pages={pages}
+        hideHeader={collectionOpen}
+        hideTabs={collectionOpen}
       />
     </SectionPullToRefreshProvider>
   );

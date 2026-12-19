@@ -42,6 +42,7 @@ import { useFeedViewportStore } from '@/stores/useFeedViewportStore';
 import { useFeedViewportPublisher } from '@/hooks/useFeedViewportPublisher';
 import { FEED_SCROLL_STEP_PX } from '@/utils/feedWindow';
 import type { SectionId } from '@/constants/swipeNavigation';
+import { resolveChromeHeight } from '@/utils/sectionChrome';
 
 /** Matches ProfileVitalBar / CSS transition: opacity/transform .22s ease */
 const REVEAL_DURATION_MS = 220;
@@ -62,6 +63,10 @@ interface SectionTabsScrollLayoutProps {
   activeTab: string;
   onTabChange: (tabId: string) => void;
   pages: SectionPagerPage[];
+  /** Hide the GuardedHeader (e.g. while a collection detail is open). */
+  hideHeader?: boolean;
+  /** Hide the section Tabs and disable swiping between them. */
+  hideTabs?: boolean;
 }
 
 /**
@@ -129,12 +134,16 @@ function SectionInFlowChrome({
   onTabChange,
   onHeaderHeight,
   splashTarget,
+  hideHeader,
+  hideTabs,
 }: {
   tabs: TabItem[];
   activeTab: string;
   onTabChange: (tabId: string) => void;
   onHeaderHeight: (height: number) => void;
   splashTarget: boolean;
+  hideHeader: boolean;
+  hideTabs: boolean;
 }) {
   const handleHeaderLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -145,17 +154,21 @@ function SectionInFlowChrome({
 
   return (
     <>
-      <View className="px-4" onLayout={handleHeaderLayout}>
-        <GuardedHeader splashTarget={splashTarget} />
-      </View>
-      <View className="px-4 pt-2 mb-4">
-        <Tabs
-          tabs={tabs}
-          activeTab={activeTab}
-          onTabChange={onTabChange}
-          className="border-b-0"
-        />
-      </View>
+      {hideHeader ? null : (
+        <View className="px-4" onLayout={handleHeaderLayout}>
+          <GuardedHeader splashTarget={splashTarget} />
+        </View>
+      )}
+      {hideTabs ? null : (
+        <View className="px-4 pt-2 mb-4">
+          <Tabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onTabChange={onTabChange}
+            className="border-b-0"
+          />
+        </View>
+      )}
     </>
   );
 }
@@ -217,6 +230,8 @@ function IosSectionTabsScrollLayout({
   activeTab,
   onTabChange,
   pages,
+  hideHeader = false,
+  hideTabs = false,
 }: SectionTabsScrollLayoutProps) {
   const scrollRef = useRef<ScrollToTopTarget | null>(null);
   const { visible, onScrollY, scrollToTop } = useScrollToTopControl(scrollRef);
@@ -247,13 +262,27 @@ function IosSectionTabsScrollLayout({
     [onScrollY, onTabChange, scrollY],
   );
 
-  const handleHeaderLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const height = event.nativeEvent.layout.height;
+  const applyHeaderHeight = useCallback(
+    (height: number) => {
       headerHeightSv.value = height;
       setHeaderHeight((prev) => (prev === height ? prev : height));
     },
     [headerHeightSv],
+  );
+
+  // chromeHeight already ignores the stale measurement; zero the UI-thread copy too.
+  const zeroHeaderHeightSv = useCallback(() => {
+    headerHeightSv.value = 0;
+  }, [headerHeightSv]);
+  useEffect(() => {
+    if (hideHeader) zeroHeaderHeightSv();
+  }, [hideHeader, zeroHeaderHeightSv]);
+
+  const handleHeaderLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      applyHeaderHeight(event.nativeEvent.layout.height);
+    },
+    [applyHeaderHeight],
   );
 
   const handleTabsLayout = useCallback((event: LayoutChangeEvent) => {
@@ -271,7 +300,9 @@ function IosSectionTabsScrollLayout({
     ],
   }));
 
-  const chromeHeight = headerHeight + tabsHeight;
+  const chromeHeight =
+    resolveChromeHeight(hideHeader, headerHeight) +
+    resolveChromeHeight(hideTabs, tabsHeight);
 
   return (
     <View className="bg-page dark:bg-dk-page" style={styles.column}>
@@ -287,26 +318,31 @@ function IosSectionTabsScrollLayout({
           onScrollY={onScrollY}
           contentInsetTop={chromeHeight + TABS_CONTENT_GAP}
           scrollY={scrollY}
+          swipeEnabled={!hideTabs}
         />
       </View>
       <Animated.View style={[styles.iosChrome, chromeStyle]} pointerEvents="box-none">
-        <View
-          className="bg-page px-4 dark:bg-dk-page"
-          onLayout={handleHeaderLayout}
-        >
-          <GuardedHeader splashTarget={sectionId === 'home'} />
-        </View>
-        <View
-          className="bg-page px-4 pt-2 dark:bg-dk-page"
-          onLayout={handleTabsLayout}
-        >
-          <Tabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onTabChange={handleTabChange}
-            className="border-b-0"
-          />
-        </View>
+        {hideHeader ? null : (
+          <View
+            className="bg-page px-4 dark:bg-dk-page"
+            onLayout={handleHeaderLayout}
+          >
+            <GuardedHeader splashTarget={sectionId === 'home'} />
+          </View>
+        )}
+        {hideTabs ? null : (
+          <View
+            className="bg-page px-4 pt-2 dark:bg-dk-page"
+            onLayout={handleTabsLayout}
+          >
+            <Tabs
+              tabs={tabs}
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              className="border-b-0"
+            />
+          </View>
+        )}
       </Animated.View>
       <ScrollToTopButton visible={visible} onPress={scrollToTop} />
     </View>
@@ -343,6 +379,8 @@ function AndroidSectionTabsScrollLayout({
   activeTab,
   onTabChange,
   pages,
+  hideHeader = false,
+  hideTabs = false,
 }: SectionTabsScrollLayoutProps) {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const contentBottomInset = useContentBottomInset();
@@ -414,6 +452,13 @@ function AndroidSectionTabsScrollLayout({
     [headerHeightSv],
   );
 
+  useEffect(() => {
+    if (hideHeader) handleHeaderHeight(0);
+    // Scroll updates are skipped while the header height is 0, so clear any
+    // stale sticky-tabs reveal or it reappears over the in-flow tabs on close.
+    if (hideHeader || hideTabs) resetReveal();
+  }, [hideHeader, hideTabs, handleHeaderHeight, resetReveal]);
+
   // Runs on the UI thread: JS only hears about threshold crossings / coarse
   // steps, not every frame (a 120 Hz foldable otherwise floods the JS thread).
   const scrollHandler = useAnimatedScrollHandler({
@@ -471,6 +516,8 @@ function AndroidSectionTabsScrollLayout({
             onTabChange={handleTabChange}
             onHeaderHeight={handleHeaderHeight}
             splashTarget={sectionId === 'home'}
+            hideHeader={hideHeader}
+            hideTabs={hideTabs}
           />
           <View onLayout={handlePagerLayout}>
             <SectionPager
@@ -479,16 +526,19 @@ function AndroidSectionTabsScrollLayout({
               pages={pages}
               activeId={activeTab}
               onActiveIdChange={handleTabChange}
+              swipeEnabled={!hideTabs}
             />
           </View>
         </Animated.ScrollView>
       </View>
-      <StickySectionTabs
-        tabs={tabs}
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        hideProgress={hideProgress}
-      />
+      {hideTabs ? null : (
+        <StickySectionTabs
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          hideProgress={hideProgress}
+        />
+      )}
       <ScrollToTopOverlay ref={scrollToTopRef} scrollRef={scrollRef} />
     </View>
   );
