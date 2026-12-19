@@ -51,6 +51,9 @@ export function canSaveCollection(
   return !collection.is_owner && collection.privacy === "Public";
 }
 
+/** UI switch: when false, collections are single-level (no browsing into or creating inside one). Backend still supports nesting. */
+export const NESTED_COLLECTIONS_ENABLED = false;
+
 /** A new (leaf) collection can be created inside a collection at `depth` only below the cap. */
 export function canCreateInside(depth: number): boolean {
   return canNestUnder(depth, 1);

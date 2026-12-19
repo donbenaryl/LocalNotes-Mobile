@@ -6,7 +6,7 @@ import { getAndroidSheetBottomInset } from "@/utils/androidSheetInset";
 import { Modal } from "@/components/ui/Modal";
 import { useCollectionMembership } from "@/hooks/useCollectionMembership";
 import { useCollectionMutations } from "@/hooks/useCollectionMutations";
-import { canCreateInside, canNestUnder } from "@/utils/collectionMenu";
+import { NESTED_COLLECTIONS_ENABLED, canCreateInside, canNestUnder } from "@/utils/collectionMenu";
 import { toast } from "@/components/ui/Toast";
 import type { PendingCollectionItem } from "@/stores/useSaveToCollectionStore";
 import type { CollectionMembershipDAO } from "@/http/collection-api/types";
@@ -53,7 +53,7 @@ export function SaveToCollectionSheet({
   const { collections, isPending, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useCollectionMembership(item?.type, item?.id, Boolean(item), level?.id);
   // Rows sit one level below the opened level; they open only if their children still fit.
-  const canOpenRows = canNestUnder(levelDepth + 2, 0);
+  const canOpenRows = NESTED_COLLECTIONS_ENABLED && canNestUnder(levelDepth + 2, 0);
   const canCreateHere = levelDepth === 0 || canCreateInside(levelDepth);
   const { addItem } = useCollectionMutations();
 

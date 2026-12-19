@@ -8,7 +8,14 @@ import {
   canNestUnder,
   buildCollectionHref,
   collectionPrivacyDisplay,
+  NESTED_COLLECTIONS_ENABLED,
 } from "./collectionMenu";
+
+describe("NESTED_COLLECTIONS_ENABLED", () => {
+  it("keeps collections single-level in the UI for now", () => {
+    expect(NESTED_COLLECTIONS_ENABLED).toBe(false);
+  });
+});
 
 describe("buildCollectionHref", () => {
   it("omits from when there is no origin", () => {

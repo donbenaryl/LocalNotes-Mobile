@@ -73,14 +73,14 @@ export function CollectionRow({
             ? t("collections.sheet.added", { name: collection.name })
             : t("collections.sheet.add", { name: collection.name })
         }
-        className="h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-gray-100 dark:bg-dk-elevated"
+        className="h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-100 dark:bg-dk-elevated"
       >
         {adding ? (
           <ActivityIndicator size="small" color={iconColor} />
         ) : added ? (
-          <Check size={18} color={iconColor} strokeWidth={2.5} />
+          <Check size={20} color={iconColor} strokeWidth={2.5} />
         ) : (
-          <Plus size={18} color={iconColor} strokeWidth={2.5} />
+          <Plus size={20} color={iconColor} strokeWidth={2.5} />
         )}
       </Pressable>
     </View>

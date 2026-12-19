@@ -20,7 +20,11 @@ import { CollectionSection } from "./CollectionSection";
 import { useCollectionItemMenu } from "./useCollectionItemMenu";
 import { CollectionsEmptyState } from "./CollectionsEmptyState";
 import { CollectionChildTile } from "./CollectionChildTile";
-import { canCreateInside, type CollectionOrigin } from "@/utils/collectionMenu";
+import {
+  NESTED_COLLECTIONS_ENABLED,
+  canCreateInside,
+  type CollectionOrigin,
+} from "@/utils/collectionMenu";
 import {
   CHILDREN_ROW_SIZE,
   COLLECTION_SECTION_ROW_SIZE,
@@ -106,7 +110,8 @@ export function CollectionDetailContent({
   const { detail, collection, items, itemsPending, itemsError, children, refresh } = model;
 
   const isOwner = collection?.is_owner ?? false;
-  const canAddInside = isOwner && collection ? canCreateInside(collection.depth) : false;
+  const canAddInside =
+    NESTED_COLLECTIONS_ENABLED && isOwner && collection ? canCreateInside(collection.depth) : false;
   const isEmpty = !itemsPending && !itemsError && items.length === 0 && children.length === 0;
 
   const [expanded, setExpanded] = useState(COLLAPSED);
