@@ -24,6 +24,16 @@ export function searchSortToApi(sort: SearchSort): {
   return { sortBy: "match", sortOrder: "desc" };
 }
 
+/** People search is not location-scoped, so "nearest" falls back to best match. */
+export function peopleSortToApi(sort: SearchSort): {
+  sortBy: "match" | "created_at";
+  sortOrder: "asc" | "desc";
+} {
+  const { sortBy, sortOrder } = searchSortToApi(sort);
+  if (sortBy === "distance") return { sortBy: "match", sortOrder: "desc" };
+  return { sortBy, sortOrder };
+}
+
 export function countActiveAdvancedFilters(filters: {
   selectedVibes?: string[];
   matchThreshold?: number | null;

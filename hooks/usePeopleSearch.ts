@@ -5,7 +5,6 @@ import type { peopleDiscoverySearchDTO } from "@/http/account-api/types";
 import type { UnifiedSearchPersonDAO } from "@/http/search-api/type";
 import { useSearchStore } from "@/stores/useSearchStore";
 import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
-import { useEffectiveSearchLocation } from "@/hooks/useEffectiveSearchLocation";
 import {
   FEED_MAX_POOL,
   FEED_PAGE_SIZE_LISTS,
@@ -14,10 +13,7 @@ import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
 import { personalitySidesFromPriorities } from "@/utils/personalityQuiz";
 import { dedupeById } from "@/utils/dedupeById";
 import { resolveResultCount } from "@/utils/resolveResultCount";
-import {
-  distanceMilesToRadiusKm,
-  searchSortToApi,
-} from "@/utils/searchAdvancedFilters";
+import { peopleSortToApi } from "@/utils/searchAdvancedFilters";
 
 type PeopleSearchPage = {
   items: UnifiedSearchPersonDAO[];
@@ -43,10 +39,8 @@ export function usePeopleSearch() {
   const committedQuery = useSearchStore((s) => s.committedQuery);
   const matchThreshold = useSearchStore((s) => s.matchThreshold);
   const matchPriorities = useSearchStore((s) => s.matchPriorities);
-  const distanceMiles = useSearchStore((s) => s.distanceMiles);
   const followingOnly = useSearchStore((s) => s.followingOnly);
   const sort = useSearchStore((s) => s.sort);
-  const coordinates = useEffectiveSearchLocation();
   const setResultCount = useSearchChromeStore((s) => s.setResultCount);
 
   const filterParams = useMemo((): Omit<peopleDiscoverySearchDTO, "limit" | "offset"> => {
@@ -58,31 +52,9 @@ export function usePeopleSearch() {
     if (personalitySides.length > 0) p.personalitySides = personalitySides;
     if (followingOnly) p.followingOnly = true;
 
-    const hasLatLng = Boolean(
-      coordinates &&
-        !coordinates.city &&
-        coordinates.latitude != null &&
-        coordinates.longitude != null,
-    );
-    const { sortBy, sortOrder } = searchSortToApi(sort);
-    if (sortBy === "distance" && !hasLatLng) {
-      p.sortBy = "match";
-      p.sortOrder = "desc";
-    } else {
-      p.sortBy = sortBy;
-      p.sortOrder = sortOrder;
-    }
-
-    if (coordinates) {
-      if (coordinates.city) {
-        p.city = coordinates.city;
-        if (coordinates.region) p.region = coordinates.region;
-      } else {
-        p.latitude = coordinates.latitude;
-        p.longitude = coordinates.longitude;
-        p.radiusKm = distanceMilesToRadiusKm(distanceMiles);
-      }
-    }
+    const { sortBy, sortOrder } = peopleSortToApi(sort);
+    p.sortBy = sortBy;
+    p.sortOrder = sortOrder;
     return p;
   }, [
     committedQuery,
@@ -90,8 +62,6 @@ export function usePeopleSearch() {
     matchPriorities,
     followingOnly,
     sort,
-    distanceMiles,
-    coordinates,
   ]);
 
   const queryKey = useMemo(
@@ -103,11 +73,6 @@ export function usePeopleSearch() {
       filterParams.followingOnly ?? false,
       filterParams.sortBy ?? null,
       filterParams.sortOrder ?? null,
-      filterParams.city ?? null,
-      filterParams.region ?? null,
-      filterParams.latitude ?? null,
-      filterParams.longitude ?? null,
-      filterParams.radiusKm ?? null,
     ],
     [filterParams],
   );

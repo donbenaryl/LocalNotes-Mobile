@@ -297,6 +297,7 @@ export default function MainSearch() {
               activeTab === "lists" ||
               activeTab === "picks"
             }
+            showLocationFilter={activeTab !== "people"}
           />
         </View>
       </View>

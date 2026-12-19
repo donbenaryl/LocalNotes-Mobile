@@ -25,6 +25,7 @@ import {
 } from "@/components/PageComponents/Search/SearchResultsSheet";
 import { SearchSheetProvider } from "@/components/PageComponents/Search/SearchSheetContext";
 import { SharedSearchMap } from "@/components/PageComponents/Search/SharedSearchMap";
+import { getFilterHeaderInset } from "@/utils/searchSheetInset";
 import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
 
 const SHEET_HEADER_CLEARANCE = 12;
@@ -54,6 +55,8 @@ export function SearchResultsStage({
   const [hostTop, setHostTop] = useState<number | null>(null);
   const hostRef = useRef<ViewInstance>(null);
   const sheetRef = useRef<SearchResultsSheetHandle>(null);
+  // People are never plotted (their location is private), so that tab has no map.
+  const showMap = activeTab !== "people";
   const filterHeaderBottom = useSearchChromeStore((s) => s.filterHeaderBottom);
 
   // The sheet is anchored to the host's bottom, and filterHeaderBottom is in
@@ -76,6 +79,12 @@ export function SearchResultsStage({
       SEARCH_RESULTS_SHEET_MIN_EXPANDED_HEIGHT,
     );
   }, [filterHeaderBottom, hostSize.height, hostTop]);
+
+  const fullHeightTopInset = getFilterHeaderInset(
+    filterHeaderBottom,
+    hostTop,
+    SHEET_HEADER_CLEARANCE,
+  );
 
   const defaultSheetHeight = useMemo(
     () =>
@@ -109,10 +118,8 @@ export function SearchResultsStage({
     sheetRef.current?.collapse();
   }, []);
 
-  const sheetState = useMemo(
-    () => ({ isCollapsed: isSheetCollapsed }),
-    [isSheetCollapsed],
-  );
+  const isCollapsed = showMap && isSheetCollapsed;
+  const sheetState = useMemo(() => ({ isCollapsed }), [isCollapsed]);
 
   return (
     <View
@@ -136,7 +143,7 @@ export function SearchResultsStage({
         collapsable={false}
         style={[styles.mapBand, mapBandStyle]}
       >
-        {hostSize.width > 0 ? (
+        {showMap && hostSize.width > 0 ? (
           <SharedSearchMap
             activeTab={activeTab}
             mapWidth={hostSize.width}
@@ -151,10 +158,12 @@ export function SearchResultsStage({
         onCollapsedChange={setIsSheetCollapsed}
         maxExpandedHeight={maxExpandedHeight}
         height={sheetHeight}
+        fullHeight={!showMap}
+        topInset={fullHeightTopInset}
       >
         <SearchSheetProvider value={sheetState}>
           <View
-            pointerEvents={isSheetCollapsed ? "none" : "auto"}
+            pointerEvents={isCollapsed ? "none" : "auto"}
             style={styles.fill}
           >
             <SectionPager

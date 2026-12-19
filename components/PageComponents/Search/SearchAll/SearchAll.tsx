@@ -156,6 +156,19 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
               )
             }
           >
+            {previewPeople.length > 0 ? (
+              <View className="gap-3">
+                <SectionHeader
+                  title={t("search.tabs.people")}
+                  totalCount={peopleSearch.totalCount}
+                  onSeeAll={() => onSeeAll("people")}
+                />
+                {previewPeople.map((person) => (
+                  <PeopleCard key={person.id} data={person} />
+                ))}
+              </View>
+            ) : null}
+
             {previewPicks.length > 0 ? (
               <View>
                 <SectionHeader
@@ -191,19 +204,6 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
                   onSeeAll={() => onSeeAll("collections")}
                 />
                 <CollectionsGrid collections={previewCollections} />
-              </View>
-            ) : null}
-
-            {previewPeople.length > 0 ? (
-              <View className="gap-3">
-                <SectionHeader
-                  title={t("search.tabs.people")}
-                  totalCount={peopleSearch.totalCount}
-                  onSeeAll={() => onSeeAll("people")}
-                />
-                {previewPeople.map((person) => (
-                  <PeopleCard key={person.id} data={person} />
-                ))}
               </View>
             ) : null}
 

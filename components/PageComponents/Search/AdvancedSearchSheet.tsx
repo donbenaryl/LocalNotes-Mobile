@@ -36,6 +36,8 @@ interface AdvancedSearchSheetProps {
   histogramFilters?: Omit<MatchHistogramFilters, "personalitySides">;
   /** Vibes apply to picks and lists only; hidden on the People tab. */
   showVibeFilter?: boolean;
+  /** Distance does not apply to the People tab. */
+  showDistanceFilter?: boolean;
 }
 
 export function AdvancedSearchSheet({
@@ -45,6 +47,7 @@ export function AdvancedSearchSheet({
   histogramSurface = "lists",
   histogramFilters,
   showVibeFilter = true,
+  showDistanceFilter = true,
 }: AdvancedSearchSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -210,25 +213,29 @@ export function AdvancedSearchSheet({
           <MatchThresholdBody draft={matchDraft} showHeader={false} />
         </View>
 
-        <SectionLabel label={t("search.filters.distance")} className="mb-3" />
-        <View className="mb-6 flex-row flex-wrap gap-2">
-          {DISTANCE_MILE_PRESETS.map((miles) => {
-            const label =
-              miles == null
-                ? t("search.filters.distanceAny")
-                : t("search.filters.distanceMiles", { miles });
-            return (
-              <LocalNotesButton
-                key={String(miles)}
-                label={label}
-                onPress={() => setDraftDistance(miles)}
-                variant={draftDistance === miles ? "dark" : "light"}
-                size="xs"
-                isWidthFull={false}
-              />
-            );
-          })}
-        </View>
+        {showDistanceFilter ? (
+          <>
+            <SectionLabel label={t("search.filters.distance")} className="mb-3" />
+            <View className="mb-6 flex-row flex-wrap gap-2">
+              {DISTANCE_MILE_PRESETS.map((miles) => {
+                const label =
+                  miles == null
+                    ? t("search.filters.distanceAny")
+                    : t("search.filters.distanceMiles", { miles });
+                return (
+                  <LocalNotesButton
+                    key={String(miles)}
+                    label={label}
+                    onPress={() => setDraftDistance(miles)}
+                    variant={draftDistance === miles ? "dark" : "light"}
+                    size="xs"
+                    isWidthFull={false}
+                  />
+                );
+              })}
+            </View>
+          </>
+        ) : null}
 
         <SectionLabel label={t("search.filters.categories")} className="mb-3" />
         <View className="mb-6 flex-row flex-wrap gap-2">

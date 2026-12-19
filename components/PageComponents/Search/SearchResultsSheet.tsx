@@ -28,6 +28,10 @@ interface SearchResultsSheetProps {
   onCollapsedChange?: (isCollapsed: boolean) => void;
   /** Optional parent-owned height so layout (e.g. map band) can track the sheet on the UI thread. */
   height?: SharedValue<number>;
+  /** Fill the whole host as a plain panel: no drag handle, no gestures (used when there is no map). */
+  fullHeight?: boolean;
+  /** With `fullHeight`: distance from the host top (e.g. to clear floating filters). */
+  topInset?: number;
 }
 
 export type SearchResultsSheetHandle = {
@@ -64,6 +68,8 @@ export const SearchResultsSheet = forwardRef<
     collapsedLabel,
     onCollapsedChange,
     height,
+    fullHeight = false,
+    topInset = 0,
   },
   ref,
 ) {
@@ -188,29 +194,43 @@ export const SearchResultsSheet = forwardRef<
   const headerGesture = Gesture.Race(panGesture, tapGesture);
 
   return (
-    <View style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+    <View
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        ...(fullHeight ? { top: topInset } : null),
+      }}
+    >
       <Animated.View
         className="overflow-hidden bg-page shadow-sm dark:border-dk-border dark:bg-dk-page"
         style={[
           styles.sheetColumn,
-          {
-            borderTopLeftRadius: SEARCH_RESULTS_SHEET_CORNER_RADIUS,
-            borderTopRightRadius: SEARCH_RESULTS_SHEET_CORNER_RADIUS,
-          },
-          { shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 16 },
-          sheetStyle,
+          fullHeight
+            ? styles.fill
+            : [
+                {
+                  borderTopLeftRadius: SEARCH_RESULTS_SHEET_CORNER_RADIUS,
+                  borderTopRightRadius: SEARCH_RESULTS_SHEET_CORNER_RADIUS,
+                },
+                { shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 16 },
+                sheetStyle,
+              ],
         ]}
       >
-        <GestureDetector gesture={headerGesture}>
-          <View
-            className="flex-row items-center justify-center px-4"
-            style={{ height: HEADER_HEIGHT }}
-          >
-            <View className="items-center justify-center px-3">
-              <View className="h-1.5 w-24 rounded-full bg-gray-300 opacity-70 dark:bg-dk-select" />
+        {fullHeight ? null : (
+          <GestureDetector gesture={headerGesture}>
+            <View
+              className="flex-row items-center justify-center px-4"
+              style={{ height: HEADER_HEIGHT }}
+            >
+              <View className="items-center justify-center px-3">
+                <View className="h-1.5 w-24 rounded-full bg-gray-300 opacity-70 dark:bg-dk-select" />
+              </View>
             </View>
-          </View>
-        </GestureDetector>
+          </GestureDetector>
+        )}
 
         <View style={styles.body}>{children}</View>
       </Animated.View>
@@ -220,5 +240,6 @@ export const SearchResultsSheet = forwardRef<
 
 const styles = StyleSheet.create({
   sheetColumn: { flexDirection: "column" },
+  fill: { flex: 1 },
   body: { flex: 1, minHeight: 0 },
 });

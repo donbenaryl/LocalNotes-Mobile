@@ -28,13 +28,13 @@ export const SharedSearchMap = memo(function SharedSearchMap({
 }: SharedSearchMapProps) {
   const { picks } = usePicksSearch();
   const { lists } = useListSearch();
-  const { people } = usePeopleSearch();
+  usePeopleSearch();
   useCollectionSearch();
   const areaLabel = useSearchAreaLabel();
 
   const inputs = useMemo(
-    () => selectSearchMapInputs(activeTab, { picks, lists, people }),
-    [activeTab, picks, lists, people],
+    () => selectSearchMapInputs(activeTab, { picks, lists }),
+    [activeTab, picks, lists],
   );
 
   return (
@@ -42,7 +42,6 @@ export const SharedSearchMap = memo(function SharedSearchMap({
       mode={inputs.mode}
       lists={inputs.lists}
       picks={inputs.picks}
-      people={inputs.people}
       areaLabel={areaLabel}
       heightRatio={1}
       mapWidth={mapWidth}

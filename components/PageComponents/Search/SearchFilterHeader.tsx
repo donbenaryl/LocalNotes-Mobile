@@ -43,6 +43,8 @@ interface SearchFilterHeaderProps {
   histogramSurface?: MatchHistogramSurface;
   /** Vibes apply to picks and lists only; hidden on the People tab. */
   showVibeFilter?: boolean;
+  /** Location and distance do not apply to the People tab. */
+  showLocationFilter?: boolean;
   className?: string;
   style?: StyleProp<ViewStyle>;
   onMeasuredBottomChange?: (bottom: number) => void;
@@ -58,6 +60,7 @@ export const SearchFilterHeader = memo(function SearchFilterHeader({
   matchingCount,
   histogramSurface = "lists",
   showVibeFilter = true,
+  showLocationFilter = true,
   className = "",
   style,
   onMeasuredBottomChange,
@@ -88,7 +91,7 @@ export const SearchFilterHeader = memo(function SearchFilterHeader({
     selectedVibes: showVibeFilter ? selectedVibes : [],
     matchThreshold,
     matchPriorities,
-    distanceMiles,
+    distanceMiles: showLocationFilter ? distanceMiles : null,
     selectedCategories,
     followingOnly,
     sort,
@@ -96,22 +99,8 @@ export const SearchFilterHeader = memo(function SearchFilterHeader({
 
   const histogramFilters = useMemo(() => {
     const locationFilters = (() => {
-      if (!coordinates) return {};
-
-      // People search prefers city/region when set (backend city mode wins).
-      if (histogramSurface === "people") {
-        if (coordinates.city) {
-          return {
-            city: coordinates.city,
-            ...(coordinates.region ? { region: coordinates.region } : {}),
-          };
-        }
-        return {
-          latitude: coordinates.latitude,
-          longitude: coordinates.longitude,
-          radiusKm: DEFAULT_RADIUS_KM,
-        };
-      }
+      // People search is not location-scoped.
+      if (!coordinates || histogramSurface === "people") return {};
 
       // Lists/picks search only send lat/lng radius — omit city/region so the
       // histogram pool matches the feed (city params would win on the backend).
@@ -209,22 +198,26 @@ export const SearchFilterHeader = memo(function SearchFilterHeader({
       className={`gap-3 px-4 pt-3 ${className}`}
     >
       <View className="w-full flex-row items-center gap-1.5">
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 1, flexShrink: 1 }}
-          contentContainerClassName="flex-row items-center gap-1.5 pr-1"
-        >
-          <LocationInputModalTrigger
-            cityLabel={cityLabel}
-            isLoading={isLocationLoading}
-            isAllSelected={isAllLocations}
-            onLocationSelected={onCitySelected}
-            onAllSelected={onAllSelected}
-            onCurrentLocationEnabled={onCurrentLocationEnabled}
-            citiesOnly
-          />
-        </ScrollView>
+        {showLocationFilter ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 1, flexShrink: 1 }}
+            contentContainerClassName="flex-row items-center gap-1.5 pr-1"
+          >
+            <LocationInputModalTrigger
+              cityLabel={cityLabel}
+              isLoading={isLocationLoading}
+              isAllSelected={isAllLocations}
+              onLocationSelected={onCitySelected}
+              onAllSelected={onAllSelected}
+              onCurrentLocationEnabled={onCurrentLocationEnabled}
+              citiesOnly
+            />
+          </ScrollView>
+        ) : (
+          <View style={{ flexGrow: 1, flexShrink: 1 }} />
+        )}
 
         <Pressable
           onPress={() => setIsAdvancedOpen(true)}
@@ -263,8 +256,8 @@ export const SearchFilterHeader = memo(function SearchFilterHeader({
         histogramSurface={histogramSurface}
         histogramFilters={histogramFilters}
         showVibeFilter={showVibeFilter}
+        showDistanceFilter={showLocationFilter}
       />
-
     </View>
   );
 });

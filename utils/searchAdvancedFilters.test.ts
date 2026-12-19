@@ -1,4 +1,7 @@
-import { countActiveAdvancedFilters } from './searchAdvancedFilters';
+import {
+  countActiveAdvancedFilters,
+  peopleSortToApi,
+} from './searchAdvancedFilters';
 
 const base = {
   distanceMiles: null,
@@ -33,5 +36,16 @@ describe('countActiveAdvancedFilters', () => {
         sort: 'newest',
       }),
     ).toBe(5);
+  });
+});
+
+describe('peopleSortToApi', () => {
+  it('falls back to best match for nearest', () => {
+    expect(peopleSortToApi('nearest')).toEqual({ sortBy: 'match', sortOrder: 'desc' });
+  });
+
+  it('keeps newest and best', () => {
+    expect(peopleSortToApi('newest')).toEqual({ sortBy: 'created_at', sortOrder: 'desc' });
+    expect(peopleSortToApi('best')).toEqual({ sortBy: 'match', sortOrder: 'desc' });
   });
 });
