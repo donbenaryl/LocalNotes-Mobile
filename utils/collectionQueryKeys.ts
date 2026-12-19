@@ -19,6 +19,8 @@ export const collectionKeys = {
   profile: (userId: string) => ["collections", "profile", userId] as const,
   discover: (query: string) => ["collections", "discover", query] as const,
   saved: () => ["collections", "saved"] as const,
+  /** Search tab results; under the root so create/save/unsave refresh them too. */
+  search: (...parts: (string | number | null)[]) => ["collections", "search", ...parts] as const,
 } as const;
 
 /** Parent key for the top-level (root) tab. */

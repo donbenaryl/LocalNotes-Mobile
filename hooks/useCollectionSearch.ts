@@ -9,6 +9,7 @@ import { useSearchStore } from "@/stores/useSearchStore";
 import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
 import { useEffectiveSearchLocation } from "@/hooks/useEffectiveSearchLocation";
 import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
+import { collectionKeys } from "@/utils/collectionQueryKeys";
 import { dedupeById } from "@/utils/dedupeById";
 import { resolveResultCount } from "@/utils/resolveResultCount";
 import { distanceMilesToRadiusKm } from "@/utils/searchAdvancedFilters";
@@ -42,7 +43,7 @@ export function useCollectionSearch() {
   const setResultCount = useSearchChromeStore((s) => s.setResultCount);
 
   const filters = useMemo((): Omit<DiscoverCollectionsQuery, "page"> => {
-    const f: Omit<DiscoverCollectionsQuery, "page"> = {};
+    const f: Omit<DiscoverCollectionsQuery, "page"> = { include_own: true };
     if (committedQuery) f.query = committedQuery;
     if (coordinates) {
       f.latitude = coordinates.latitude;
@@ -53,13 +54,12 @@ export function useCollectionSearch() {
   }, [committedQuery, coordinates, distanceMiles]);
 
   const collectionsQuery = useInfiniteQuery({
-    queryKey: [
-      "collection-search",
+    queryKey: collectionKeys.search(
       filters.query ?? "",
       filters.latitude ?? null,
       filters.longitude ?? null,
       filters.radius_km ?? null,
-    ],
+    ),
     queryFn: ({ pageParam }) =>
       fetchCollectionSearch({ ...filters, page: pageParam }),
     initialPageParam: 1,

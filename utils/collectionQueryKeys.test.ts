@@ -6,7 +6,7 @@ describe("collectionKeys", () => {
     const keys = [
       collectionKeys.mine("root"), collectionKeys.detail("c"), collectionKeys.items("c"),
       collectionKeys.membership("pick", "p"), collectionKeys.profile("u"),
-      collectionKeys.discover("[]"), collectionKeys.saved(),
+      collectionKeys.discover("[]"), collectionKeys.saved(), collectionKeys.search("q", null),
     ];
     for (const key of keys) expect(key[0]).toBe("collections");
   });

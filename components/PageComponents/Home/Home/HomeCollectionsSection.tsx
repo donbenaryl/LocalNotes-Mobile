@@ -10,7 +10,7 @@ interface HomeCollectionsSectionProps {
   isFetchingNextPage: boolean;
 }
 
-/** Discovery > Collection: public collections only (enforced by the backend). */
+/** Discovery > Collection: collections visible to the viewer (privacy enforced by the backend), including their own. */
 export function HomeCollectionsSection({
   collections,
   isFetchingNextPage,

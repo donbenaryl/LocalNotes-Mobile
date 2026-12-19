@@ -354,7 +354,7 @@ export function HomeTab() {
     enabled: contentType === "businesses",
   });
 
-  // Public collections only (backend); same location scoping as the other Discovery feeds.
+  // Other users' public collections plus the viewer's own; same location scoping as the other Discovery feeds.
   const collectionFilters = useMemo(
     () =>
       histogramLocation
@@ -362,8 +362,9 @@ export function HomeTab() {
             latitude: histogramLocation.latitude,
             longitude: histogramLocation.longitude,
             radius_km: histogramLocation.radiusKm,
+            include_own: true,
           }
-        : {},
+        : { include_own: true },
     [histogramLocation],
   );
   const {

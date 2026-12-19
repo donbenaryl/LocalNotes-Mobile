@@ -107,6 +107,8 @@ export interface DiscoverCollectionsQuery extends CollectionPageQuery {
   latitude?: number;
   longitude?: number;
   radius_km?: number;
+  /** Also list the viewer's own collections (default: other users' only). */
+  include_own?: boolean;
 }
 
 export interface CreateCollectionDTO {
