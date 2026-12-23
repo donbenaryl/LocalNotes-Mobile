@@ -92,6 +92,8 @@ export function usePushNotifications(): UsePushNotificationsResult {
         setExpoPushToken(token);
         setStatus('registered');
       } catch (e) {
+        // Nothing renders this hook's error state, so log it for device debugging.
+        console.warn('Push notification registration failed:', e);
         if (!cancelled) {
           setError(e instanceof Error ? e.message : 'Failed to register for push notifications');
           setStatus('error');

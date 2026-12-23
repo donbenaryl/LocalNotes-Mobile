@@ -86,8 +86,11 @@ export async function ensurePushCategoriesRegistered(): Promise<void> {
     listActivityActions,
   );
 
-  // Explicit default category with no actions (some Android OEMs require registration).
-  await Notifications.setNotificationCategoryAsync(PUSH_CATEGORY_DEFAULT, []);
+  // Default category with no actions. iOS only: Android rejects an empty action
+  // list, and shows a push with an unregistered category as a normal notification.
+  if (Platform.OS === 'ios') {
+    await Notifications.setNotificationCategoryAsync(PUSH_CATEGORY_DEFAULT, []);
+  }
 
   categoriesRegistered = true;
 }

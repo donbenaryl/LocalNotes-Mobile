@@ -1,4 +1,6 @@
 import { ExpoConfig, ConfigContext } from 'expo/config';
+import { existsSync } from 'fs';
+import { resolve } from 'path';
 
 const IS_DEV = true;
 // Keep SPLASH_TILE_SIZE in sync with constants/splash.ts (this config can't
@@ -34,6 +36,12 @@ const googleIosUrlScheme = (() => {
   );
   return match ? `com.googleusercontent.apps.${match[1]}` : '';
 })();
+
+// Android push needs the Firebase config of the `com.localnotes.mobile` app.
+// Without it the build still works, but no push token can be registered.
+const googleServicesFile =
+  process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+const hasGoogleServicesFile = existsSync(resolve(__dirname, googleServicesFile));
 
 const LOCATION_WHEN_IN_USE =
   'LocalNotes uses your location while you use the app to show nearby recommendations. For example, Home can list cafes and shops near you, and Search can find lists around your current area.';
@@ -238,6 +246,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     userInterfaceStyle: 'automatic',
+    ...(hasGoogleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#ffffff',

@@ -30,6 +30,9 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# Google service account keys (private). google-services.json is safe to commit.
+*firebase-adminsdk*.json
+
 # local env files
 .env*.local
 
