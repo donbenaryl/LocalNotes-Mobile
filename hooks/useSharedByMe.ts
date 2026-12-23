@@ -1,15 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import accountService from "@/http/account-api/account.services";
-import type { SharedByMeDAO } from "@/http/account-api/types";
 import { FEED_STALE_TIME_MS } from "@/constants/queryCache";
-
-const EMPTY_SHARED_BY_ME: SharedByMeDAO = {
-  lists: [],
-  picks: [],
-  offers: [],
-  businesses: [],
-  profiles: [],
-};
+import {
+  countSharedItems,
+  EMPTY_SHARED_BY_ME,
+  normalizeSharedByMe,
+} from "@/utils/sharedBuckets";
 
 export function useSharedByMe(enabled = true) {
   const { data, isPending, isError, isRefetching, refetch } = useQuery({
@@ -21,17 +17,12 @@ export function useSharedByMe(enabled = true) {
       if (response.error) {
         throw new Error(response.error.message ?? "Failed to load shared items");
       }
-      return response.data?.data ?? EMPTY_SHARED_BY_ME;
+      return normalizeSharedByMe(response.data?.data);
     },
   });
 
   const shared = data ?? EMPTY_SHARED_BY_ME;
-  const totalCount =
-    shared.lists.length +
-    shared.picks.length +
-    shared.offers.length +
-    shared.businesses.length +
-    shared.profiles.length;
+  const totalCount = countSharedItems(shared);
 
   return { shared, totalCount, isPending, isError, isRefetching, refetch };
 }

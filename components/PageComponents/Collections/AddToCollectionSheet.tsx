@@ -102,16 +102,15 @@ export function AddToCollectionSheet({ visible, collection, onClose }: AddToColl
           {t("collections.add.title", { name: collection.name })}
         </Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3 grow-0">
-        <Toggle
-          value={tab}
-          onChange={setTab}
-          options={(Object.keys(TAB_TYPE) as AddTab[]).map((key) => ({
-            value: key,
-            label: label(key, rows[key].length, data[key].isPending),
-          }))}
-        />
-      </ScrollView>
+      <Toggle
+        value={tab}
+        onChange={setTab}
+        className="mb-3"
+        options={(Object.keys(TAB_TYPE) as AddTab[]).map((key) => ({
+          value: key,
+          label: label(key, rows[key].length, data[key].isPending),
+        }))}
+      />
       <ScrollView
         showsVerticalScrollIndicator={false}
         onMomentumScrollEnd={() => {

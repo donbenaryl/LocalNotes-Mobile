@@ -6,6 +6,7 @@ import type { UnifiedSearchPersonDAO } from "../search-api/type";
 import type { ListItemDAO, ListItemPublic } from "../list-api/types";
 import type { NoteDAO } from "../notes-api/types";
 import type { BusinessItemDAO } from "../business-api/types";
+import type { CollectionDAO } from "../collection-api/types";
 
 export interface AccountLocationDTO {
   city: string;
@@ -526,6 +527,7 @@ export interface SharedByMeDAO {
   offers: SharedByMeEntry<NoteDAO>[];
   businesses: SharedByMeEntry<BusinessItemDAO>[];
   profiles: SharedByMeEntry<SharedProfileDAO>[];
+  collections: SharedByMeEntry<CollectionDAO>[];
 }
 
 export interface SharedWithMeEntry<T> {
@@ -540,6 +542,13 @@ export interface SharedWithMeDAO {
   offers: SharedWithMeEntry<NoteDAO>[];
   businesses: SharedWithMeEntry<BusinessItemDAO>[];
   profiles: SharedWithMeEntry<SharedProfileDAO>[];
+  collections: SharedWithMeEntry<CollectionDAO>[];
 }
 
-export type SharedEntityType = "list" | "pick" | "offer" | "business" | "profile";
+export type SharedEntityType =
+  | "list"
+  | "pick"
+  | "offer"
+  | "business"
+  | "profile"
+  | "collection";

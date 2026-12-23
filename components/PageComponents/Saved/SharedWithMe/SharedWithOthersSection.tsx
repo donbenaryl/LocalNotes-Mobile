@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { BusinessCardDetailed } from "@/components/ui/BusinessCardDetailed";
 import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
 import { OfferCard } from "@/components/ui/OfferCard";
+import { CollectionCard } from "@/components/PageComponents/Collections/CollectionCard";
 import { OfferDetailsMain } from "@/components/PageComponents/Offers/OfferDetailsMain";
 import { PickCard } from "@/components/PageComponents/Profile/PickCard";
 import { SavedSectionState } from "@/components/PageComponents/Saved/SavedSectionState";
@@ -15,6 +16,7 @@ import type {
   SharedRecipientDAO,
 } from "@/http/account-api/types";
 import { mapNoteDaoToOfferItem } from "@/types/offer";
+import { buildCollectionHref } from "@/utils/collectionMenu";
 import { withViewOrigin } from "@/utils/viewTracking";
 import { SharedRecipientsSheet } from "./SharedRecipientsSheet";
 import { SharedWithRow } from "./SharedWithRow";
@@ -69,6 +71,14 @@ export function SharedWithOthersSection({
     [shared.picks],
   );
 
+  const { leftCollections, rightCollections } = useMemo(
+    () => ({
+      leftCollections: shared.collections.filter((_, index) => index % 2 === 0),
+      rightCollections: shared.collections.filter((_, index) => index % 2 === 1),
+    }),
+    [shared.collections],
+  );
+
   return (
     <SavedSectionState
       isPending={isPending}
@@ -100,6 +110,46 @@ export function SharedWithOthersSection({
                 />
               </View>
             ))}
+          </View>
+        </Section>
+
+        <Section
+          title={t("saved.sharedWithMe.sectionCollections")}
+          count={shared.collections.length}
+        >
+          <View className="flex-row gap-3">
+            <View className="flex-1 gap-3">
+              {leftCollections.map(({ entity, shared_with }) => (
+                <View key={entity.id}>
+                  <View className="flex-row">
+                    <CollectionCard
+                      collection={entity}
+                      onPress={() => router.push(buildCollectionHref(entity.id))}
+                    />
+                  </View>
+                  <SharedWithRow
+                    recipients={shared_with}
+                    onPress={() => setSheetRecipients(shared_with)}
+                  />
+                </View>
+              ))}
+            </View>
+            <View className="flex-1 gap-3">
+              {rightCollections.map(({ entity, shared_with }) => (
+                <View key={entity.id}>
+                  <View className="flex-row">
+                    <CollectionCard
+                      collection={entity}
+                      onPress={() => router.push(buildCollectionHref(entity.id))}
+                    />
+                  </View>
+                  <SharedWithRow
+                    recipients={shared_with}
+                    onPress={() => setSheetRecipients(shared_with)}
+                  />
+                </View>
+              ))}
+            </View>
           </View>
         </Section>
 

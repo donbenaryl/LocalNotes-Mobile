@@ -5,6 +5,7 @@ import type {
   SharedWithMeDAO,
 } from "@/http/account-api/types";
 import { SHARED_WITH_ME_QUERY_KEY } from "@/hooks/useSharedWithMe";
+import { collectionKeys } from "@/utils/collectionQueryKeys";
 
 interface DismissVariables {
   entityType: SharedEntityType;
@@ -17,6 +18,7 @@ const BUCKET_BY_TYPE: Record<SharedEntityType, keyof SharedWithMeDAO> = {
   offer: "offers",
   business: "businesses",
   profile: "profiles",
+  collection: "collections",
 };
 
 function removeEntry(
@@ -26,9 +28,10 @@ function removeEntry(
 ): SharedWithMeDAO | undefined {
   if (!data) return data;
   const bucket = BUCKET_BY_TYPE[entityType];
+  const entries = data[bucket] ?? [];
   return {
     ...data,
-    [bucket]: data[bucket].filter((entry) => String(entry.entity.id) !== String(entityId)),
+    [bucket]: entries.filter((entry) => String(entry.entity.id) !== String(entityId)),
   };
 }
 
@@ -68,6 +71,9 @@ export function useDismissSharedWithMe() {
       if (entityType === "list") {
         void queryClient.invalidateQueries({ queryKey: ["profile-lists"] });
         void queryClient.invalidateQueries({ queryKey: ["home-lists"] });
+      }
+      if (entityType === "collection") {
+        void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
       }
     },
   });
