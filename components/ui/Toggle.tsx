@@ -1,6 +1,19 @@
+import { useState } from "react";
 import type { LucideIcon } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import { cn } from "@/utils/cn";
+import { distributeFullWidthToggleSizes } from "@/utils/toggleFullWidthLayout";
+
+/** Matches `p-1` on the toggle track. */
+const TRACK_PADDING = 4;
+/** Matches `gap-0.5` between segments. */
+const TRACK_GAP = 2;
 
 const ACTIVE_SHADOW = {
   shadowColor: "#000",
@@ -41,52 +54,140 @@ export function Toggle<T extends string>({
   fullWidth = false,
 }: ToggleProps<T>) {
   const isIconOnly = options.every((option) => option.icon && !option.label);
+  const [trackMinWidth, setTrackMinWidth] = useState(0);
+  const [intrinsicWidths, setIntrinsicWidths] = useState<number[]>([]);
+
+  const handleScrollLayout = (event: LayoutChangeEvent) => {
+    const nextWidth = event.nativeEvent.layout.width;
+    setTrackMinWidth((current) => (current === nextWidth ? current : nextWidth));
+  };
+
+  const handleOptionMeasure = (index: number, width: number) => {
+    setIntrinsicWidths((current) => {
+      const next =
+        current.length === options.length
+          ? [...current]
+          : Array.from({ length: options.length }, () => 0);
+      if (next[index] === width && current.length === options.length) {
+        return current;
+      }
+      next[index] = width;
+      return next;
+    });
+  };
+
+  const hasIntrinsicWidths =
+    fullWidth &&
+    intrinsicWidths.length === options.length &&
+    intrinsicWidths.every((width) => width > 0);
+  const distributedWidths =
+    hasIntrinsicWidths && trackMinWidth > 0
+      ? distributeFullWidthToggleSizes(
+          trackMinWidth,
+          intrinsicWidths,
+          TRACK_GAP,
+          TRACK_PADDING,
+        )
+      : null;
 
   return (
-    <View
-      className={cn(
-        "flex-row gap-0.5 rounded-full bg-soft p-1 dark:bg-dk-card",
-        fullWidth ? "w-full" : "",
-        className,
-      )}
-    >
-      {options.map((option) => {
-        const isActive = option.value === value;
-        const Icon = option.icon;
+    <View className={cn("w-full max-w-full grow-0", className)}>
+      {fullWidth ? (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="absolute flex-row gap-0.5 opacity-0"
+        >
+          {options.map((option, index) => {
+            const Icon = option.icon;
 
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => onChange(option.value)}
-            className={cn(
-              "cursor-pointer rounded-full",
-              fullWidth && !isIconOnly ? "flex-1 items-center" : "",
-              isIconOnly ? "p-1.5" : "px-4 py-2",
-              isActive ? "bg-card dark:bg-gray-100" : "bg-transparent",
-            )}
-            style={isActive ? ACTIVE_SHADOW : undefined}
-          >
-            {Icon ? (
-              <Icon
-                size={16}
-                color={isActive ? "#1A1714" : "#9CA3AF"}
-              />
-            ) : null}
-            {option.label ? (
-              <Text
+            return (
+              <View
+                key={`measure-${option.value}`}
+                onLayout={(event) =>
+                  handleOptionMeasure(index, event.nativeEvent.layout.width)
+                }
                 className={cn(
-                  "text-xs",
-                  isActive
-                    ? "font-geist-bold text-ink dark:text-dk-page"
-                    : "font-geist-semibold text-gray-500 dark:text-dk-muted",
+                  "rounded-full",
+                  isIconOnly ? "p-1.5" : "px-4 py-2",
                 )}
               >
-                {option.label}
-              </Text>
-            ) : null}
-          </Pressable>
-        );
-      })}
+                {Icon ? <Icon size={16} color="#1A1714" /> : null}
+                {option.label ? (
+                  <Text numberOfLines={1} className="text-xs font-geist-bold">
+                    {option.label}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+      <ScrollView
+        horizontal
+        nestedScrollEnabled
+        showsHorizontalScrollIndicator={false}
+        onLayout={fullWidth ? handleScrollLayout : undefined}
+        className="w-full max-w-full grow-0"
+        contentContainerClassName={fullWidth ? "grow" : undefined}
+      >
+        <View
+          className={cn(
+            "flex-row flex-nowrap gap-0.5 rounded-full bg-soft p-1 dark:bg-dk-card",
+            fullWidth ? "min-w-full" : "self-start",
+          )}
+          style={
+            fullWidth && trackMinWidth > 0
+              ? { minWidth: trackMinWidth }
+              : undefined
+          }
+        >
+          {options.map((option, index) => {
+            const isActive = option.value === value;
+            const Icon = option.icon;
+            const distributedWidth = distributedWidths?.[index];
+
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => onChange(option.value)}
+                className={cn(
+                  "shrink-0 cursor-pointer rounded-full",
+                  fullWidth ? "items-center" : "",
+                  fullWidth && distributedWidth == null ? "grow" : "",
+                  isIconOnly ? "p-1.5" : "px-4 py-2",
+                  isActive ? "bg-card dark:bg-gray-100" : "bg-transparent",
+                )}
+                style={[
+                  isActive ? ACTIVE_SHADOW : undefined,
+                  distributedWidth != null ? { width: distributedWidth } : undefined,
+                ]}
+              >
+                {Icon ? (
+                  <Icon
+                    size={16}
+                    color={isActive ? "#1A1714" : "#9CA3AF"}
+                  />
+                ) : null}
+                {option.label ? (
+                  <Text
+                    numberOfLines={1}
+                    className={cn(
+                      "text-xs",
+                      isActive
+                        ? "font-geist-bold text-ink dark:text-dk-page"
+                        : "font-geist-semibold text-gray-500 dark:text-dk-muted",
+                    )}
+                  >
+                    {option.label}
+                  </Text>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
     </View>
   );
 }

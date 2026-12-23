@@ -1,13 +1,11 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { View } from "react-native";
 import { ChevronDown, MapPin } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { cn } from "@/utils/cn";
 import { LocationInputModalTrigger } from "@/components/ui/LocationInputModal";
 import type { Location as GeoLocation } from "@/http/list-api/types";
 import { CategoryFilterModal } from "@/components/ui/CategoryFilterModal";
-import { LocalNotesButton } from "@/components/ui/LocalNotesButton";
 import {
   MatchThreshhold,
   type MatchPriorities,
@@ -50,31 +48,6 @@ interface HomeFilterHeaderProps {
     MatchHistogramFilters,
     "latitude" | "longitude" | "city" | "region" | "radiusKm"
   > | null;
-}
-
-const FILTER_OPTIONS: HomeListFilter[] = [
-  "personality_match",
-  "vibe",
-  "category",
-  "distance",
-  "newest",
-];
-
-/** GET /businesses/ only filters by location, so the other chips would be no-ops. */
-const BUSINESS_FILTER_OPTIONS: HomeListFilter[] = ["distance"];
-
-const FILTER_LABEL_KEYS: Record<HomeListFilter, string> = {
-  personality_match: "home.filters.personalityMatch",
-  vibe: "home.filters.vibe",
-  category: "home.filters.category",
-  distance: "home.filters.distance",
-  newest: "home.filters.newest",
-};
-
-interface SortChipProps {
-  label: string;
-  isActive: boolean;
-  onPress: () => void;
 }
 
 interface HomeLocationFilterProps {
@@ -156,6 +129,7 @@ export function HomeFilterHeader({
       <View className="mb-3.5 flex-row items-center">
         <Toggle
           fullWidth
+          className="flex-1"
           value={contentType}
           onChange={onContentTypeChange}
           options={[
