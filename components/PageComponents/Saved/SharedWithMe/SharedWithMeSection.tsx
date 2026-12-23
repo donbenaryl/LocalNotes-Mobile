@@ -119,26 +119,6 @@ export function SharedWithMeSection({
     >
       <View className="gap-6">
         <Section
-          title={t("saved.sharedWithMe.sectionLists")}
-          count={shared.lists.length}
-        >
-          <View className="gap-4">
-            {shared.lists.map(({ entity, shared_by }) => (
-              <View key={entity.id}>
-                <ListCardDetailed
-                  list={entity}
-                  collapsible
-                  expanded={expandedListId === entity.id}
-                  onExpand={() => setExpandedListId(entity.id)}
-                  onCollapse={() => setExpandedListId(null)}
-                />
-                {renderSharedBy("list", entity.id, shared_by)}
-              </View>
-            ))}
-          </View>
-        </Section>
-
-        <Section
           title={t("saved.sharedWithMe.sectionCollections")}
           count={shared.collections.length}
         >
@@ -169,6 +149,26 @@ export function SharedWithMeSection({
                 </View>
               ))}
             </View>
+          </View>
+        </Section>
+
+        <Section
+          title={t("saved.sharedWithMe.sectionLists")}
+          count={shared.lists.length}
+        >
+          <View className="gap-4">
+            {shared.lists.map(({ entity, shared_by }) => (
+              <View key={entity.id}>
+                <ListCardDetailed
+                  list={entity}
+                  collapsible
+                  expanded={expandedListId === entity.id}
+                  onExpand={() => setExpandedListId(entity.id)}
+                  onCollapse={() => setExpandedListId(null)}
+                />
+                {renderSharedBy("list", entity.id, shared_by)}
+              </View>
+            ))}
           </View>
         </Section>
 
