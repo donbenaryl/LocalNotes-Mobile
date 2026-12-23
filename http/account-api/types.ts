@@ -26,6 +26,8 @@ export interface profileItemDAO {
   first_name?: string;
   last_name?: string;
   email: string;
+  /** Own profile only. False for accounts that never set a password. */
+  has_password?: boolean;
   account_type: string;
   website?: string;
   followers_count: number;

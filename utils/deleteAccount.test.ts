@@ -2,7 +2,9 @@ import en from '@/locales/en';
 import {
   DELETE_CONFIRM_WORD,
   buildDeleteAccountDTO,
+  canSubmitAccountDeletion,
   deleteAccountErrorMessage,
+  deleteAccountPasswordMode,
   isDeleteConfirmValid,
 } from './deleteAccount';
 
@@ -14,6 +16,28 @@ describe('isDeleteConfirmValid', () => {
     expect(isDeleteConfirmValid('delete')).toBe(false);
     expect(isDeleteConfirmValid('')).toBe(false);
     expect(isDeleteConfirmValid('DELETE ')).toBe(false);
+  });
+});
+
+describe('deleteAccountPasswordMode', () => {
+  it('follows has_password, staying optional when unknown', () => {
+    expect(deleteAccountPasswordMode(true)).toBe('required');
+    expect(deleteAccountPasswordMode(false)).toBe('hidden');
+    expect(deleteAccountPasswordMode(undefined)).toBe('optional');
+  });
+});
+
+describe('canSubmitAccountDeletion', () => {
+  const base = { confirmText: 'DELETE', password: '' };
+  it('requires a password only for password accounts', () => {
+    expect(canSubmitAccountDeletion({ ...base, hasPassword: true })).toBe(false);
+    expect(canSubmitAccountDeletion({ ...base, password: '  ', hasPassword: true })).toBe(false);
+    expect(canSubmitAccountDeletion({ ...base, password: 'x', hasPassword: true })).toBe(true);
+    expect(canSubmitAccountDeletion({ ...base, hasPassword: false })).toBe(true);
+    expect(canSubmitAccountDeletion({ ...base, hasPassword: undefined })).toBe(true);
+  });
+  it('always requires the confirm word', () => {
+    expect(canSubmitAccountDeletion({ ...base, confirmText: 'delete', hasPassword: false })).toBe(false);
   });
 });
 

@@ -346,6 +346,7 @@ export default function AccountSettingsMenu() {
         onClose={() => setDeleteModalVisible(false)}
         onConfirm={handleConfirmDeleteAccount}
         isLoading={isDeletingAccount}
+        hasPassword={profile?.has_password}
       />
 
       <HomeLocationFormModal

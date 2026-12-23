@@ -8,6 +8,30 @@ export function isDeleteConfirmValid(text: string): boolean {
 }
 
 /**
+ * How the modal treats the password field. `hasPassword` is undefined while the
+ * profile is loading or on an older backend, where the field stays optional.
+ */
+export function deleteAccountPasswordMode(
+  hasPassword: boolean | undefined,
+): 'required' | 'optional' | 'hidden' {
+  if (hasPassword === undefined) return 'optional';
+  return hasPassword ? 'required' : 'hidden';
+}
+
+export function canSubmitAccountDeletion({
+  confirmText,
+  password,
+  hasPassword,
+}: {
+  confirmText: string;
+  password: string;
+  hasPassword: boolean | undefined;
+}): boolean {
+  if (!isDeleteConfirmValid(confirmText)) return false;
+  return deleteAccountPasswordMode(hasPassword) !== 'required' || password.trim().length > 0;
+}
+
+/**
  * Builds the request body. `confirm` is trimmed and `password` is omitted when
  * blank (social sign-in users have no password). The password is never altered.
  */
