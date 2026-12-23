@@ -45,6 +45,8 @@ interface SearchFilterHeaderProps {
   showVibeFilter?: boolean;
   /** Location and distance do not apply to the People tab. */
   showLocationFilter?: boolean;
+  /** Business search only filters by location, so the sheet offers distance alone. */
+  distanceOnly?: boolean;
   className?: string;
   style?: StyleProp<ViewStyle>;
   onMeasuredBottomChange?: (bottom: number) => void;
@@ -61,6 +63,7 @@ export const SearchFilterHeader = memo(function SearchFilterHeader({
   histogramSurface = "lists",
   showVibeFilter = true,
   showLocationFilter = true,
+  distanceOnly = false,
   className = "",
   style,
   onMeasuredBottomChange,
@@ -87,15 +90,24 @@ export const SearchFilterHeader = memo(function SearchFilterHeader({
   const sort = useSearchStore((s) => s.sort);
   const coordinates = useEffectiveSearchLocation();
 
-  const advancedActiveCount = countActiveAdvancedFilters({
-    selectedVibes: showVibeFilter ? selectedVibes : [],
-    matchThreshold,
-    matchPriorities,
-    distanceMiles: showLocationFilter ? distanceMiles : null,
-    selectedCategories,
-    followingOnly,
-    sort,
-  });
+  const advancedActiveCount = countActiveAdvancedFilters(
+    distanceOnly
+      ? {
+          distanceMiles,
+          selectedCategories: [],
+          followingOnly: false,
+          sort: "best",
+        }
+      : {
+          selectedVibes: showVibeFilter ? selectedVibes : [],
+          matchThreshold,
+          matchPriorities,
+          distanceMiles: showLocationFilter ? distanceMiles : null,
+          selectedCategories,
+          followingOnly,
+          sort,
+        },
+  );
 
   const histogramFilters = useMemo(() => {
     const locationFilters = (() => {
@@ -257,6 +269,7 @@ export const SearchFilterHeader = memo(function SearchFilterHeader({
         histogramFilters={histogramFilters}
         showVibeFilter={showVibeFilter}
         showDistanceFilter={showLocationFilter}
+        distanceOnly={distanceOnly}
       />
     </View>
   );

@@ -1,17 +1,20 @@
 import type { ListItemDAO, ListItemPublic } from "@/http/list-api/types";
+import type { BusinessItemDAO } from "@/http/business-api/types";
 import { selectSearchMapInputs } from "@/utils/searchMapData";
 import { getMarkerSetKey, planMarkerSwap } from "@/utils/searchMapMarkerSwap";
 
 const picks = [{ id: "pick-1" }] as unknown as ListItemPublic[];
 const lists = [{ id: "list-1" }] as unknown as ListItemDAO[];
-const sources = { picks, lists };
+const businesses = [{ id: "biz-1" }] as unknown as BusinessItemDAO[];
+const sources = { picks, lists, businesses };
 
 describe("selectSearchMapInputs", () => {
-  it("shows picks and lists, never people, on the All tab", () => {
+  it("shows picks, lists and businesses, never people, on the All tab", () => {
     expect(selectSearchMapInputs("all", sources)).toEqual({
       mode: "all",
       picks,
       lists,
+      businesses,
     });
   });
 
@@ -25,6 +28,13 @@ describe("selectSearchMapInputs", () => {
     const result = selectSearchMapInputs("lists", sources);
     expect(result.lists).toBe(lists);
     expect(result.picks).toBeUndefined();
+  });
+
+  it("shows only businesses on the Businesses tab", () => {
+    expect(selectSearchMapInputs("businesses", sources)).toEqual({
+      mode: "places",
+      businesses,
+    });
   });
 
   it("shows no pins on the People tab", () => {

@@ -138,9 +138,6 @@ export function SearchMap({
   const suppressFitAfterGestureRef = useRef(false);
   const lastFitContentKeyRef = useRef<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [selectedMarker, setSelectedMarker] = useState<SearchMapMarker | null>(
-    null,
-  );
 
   const fallbackCenter = useEffectiveSearchLocation();
   const fillParent = heightRatio >= 1;
@@ -160,6 +157,7 @@ export function SearchMap({
       return [
         ...buildPickMapMarkers(picks ?? []),
         ...buildListMapMarkers(lists),
+        ...buildBusinessMapMarkers(businesses),
         ...buildPeopleMapMarkers(people ?? []),
       ];
     }
@@ -243,11 +241,9 @@ export function SearchMap({
 
   const handlePinPress = useCallback((marker: SearchMapMarker) => {
     setActiveId(marker.id);
-    setSelectedMarker(marker);
   }, []);
 
   const handleSheetClose = useCallback(() => {
-    setSelectedMarker(null);
     setActiveId(null);
   }, []);
 
@@ -321,17 +317,11 @@ export function SearchMap({
     region,
   ]);
 
-  // Keep the sheet in sync if search results refresh while open.
-  useEffect(() => {
-    if (!activeId) return;
-    const next = markers.find((marker) => marker.id === activeId);
-    if (!next) {
-      setSelectedMarker(null);
-      setActiveId(null);
-      return;
-    }
-    setSelectedMarker(next);
-  }, [markers, activeId]);
+  // Derived, so the sheet stays in sync if search results refresh while open.
+  const selectedMarker =
+    markers.find((marker) => marker.id === activeId) ?? null;
+  // Forget a pin that dropped out of the results so it can't reopen later.
+  if (activeId && !selectedMarker) setActiveId(null);
 
   // Legal-label clip is Apple Maps only. Extra MapView height + overflow:hidden
   // blanks Google Maps TextureView on Android even when the host has pixels.

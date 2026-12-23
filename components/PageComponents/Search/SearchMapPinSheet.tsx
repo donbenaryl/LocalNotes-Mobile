@@ -1,11 +1,16 @@
+import { useEffect } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
+import { AppOverlayHost } from "@/components/ui/AppOverlayHost";
 import { Modal } from "@/components/ui/Modal";
 import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
 import { PicksMasonryGrid } from "@/components/ui/PicksMasonryGrid";
-import { BusinessCard } from "@/components/PageComponents/Business/BusinessCard";
+import { BusinessCardDetailed } from "@/components/ui/BusinessCardDetailed";
 import { PeopleCard } from "@/components/PageComponents/People/PeopleCard";
+import { useListDetailOpenStore } from "@/stores/useListDetailOpenStore";
+import { patchBusinessSearchFollow } from "@/utils/businessCachePatch";
 import type { SearchMapMarker } from "@/utils/searchMapMarkers";
 
 /** Modal drag handle (pt-3 pb-3) + sheet bottom padding (pb-10). */
@@ -26,6 +31,18 @@ export function SearchMapPinSheet({
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scrollMaxHeight = height - insets.top - SHEET_CHROME;
+  const queryClient = useQueryClient();
+
+  // Business cards share through the overlay host, which must nest in this
+  // modal on iOS. Registering makes the root host stand down, as ListDetailModal does.
+  const hostsOverlays = visible && marker?.kind === "business";
+  const pushOverlayHost = useListDetailOpenStore((s) => s.push);
+  const popOverlayHost = useListDetailOpenStore((s) => s.pop);
+  useEffect(() => {
+    if (!hostsOverlays) return;
+    pushOverlayHost();
+    return () => popOverlayHost();
+  }, [hostsOverlays, pushOverlayHost, popOverlayHost]);
 
   const countLabel = (() => {
     if (!marker) return "";
@@ -92,10 +109,18 @@ export function SearchMapPinSheet({
 
         {marker?.kind === "business"
           ? marker.items.map((business) => (
-              <BusinessCard key={business.id} data={business} />
+              <BusinessCardDetailed
+                key={business.id}
+                business={business}
+                viewOrigin="search"
+                onFollowChange={(id, isFollowed) =>
+                  patchBusinessSearchFollow(queryClient, id, isFollowed)
+                }
+              />
             ))
           : null}
       </ScrollView>
+      {hostsOverlays ? <AppOverlayHost scope="listDetail" /> : null}
     </Modal>
   );
 }

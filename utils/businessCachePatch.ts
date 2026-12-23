@@ -3,7 +3,7 @@ import type { BusinessItemDAO } from "@/http/business-api/types";
 
 export type BusinessSavePatch = Pick<BusinessItemDAO, "is_saved" | "save_count">;
 
-interface BusinessPage {
+export interface BusinessPage {
   businesses: BusinessItemDAO[];
   next: number | null;
 }
@@ -20,7 +20,7 @@ export function nextBusinessSaveState(
 export function applyBusinessPatch(
   items: BusinessItemDAO[] | undefined,
   businessId: string,
-  patch: BusinessSavePatch,
+  patch: Partial<BusinessItemDAO>,
 ): BusinessItemDAO[] | undefined {
   if (!items) return items;
   return items.map((item) => (item.id === businessId ? { ...item, ...patch } : item));
@@ -29,7 +29,7 @@ export function applyBusinessPatch(
 export function applyBusinessPatchToPages(
   data: InfiniteData<BusinessPage> | undefined,
   businessId: string,
-  patch: BusinessSavePatch,
+  patch: Partial<BusinessItemDAO>,
 ): InfiniteData<BusinessPage> | undefined {
   if (!data) return data;
   return {
@@ -41,7 +41,7 @@ export function applyBusinessPatchToPages(
   };
 }
 
-const BUSINESS_FEED_KEYS = ["home-businesses", "saved-businesses"];
+const BUSINESS_FEED_KEYS = ["home-businesses", "saved-businesses", "business-search"];
 
 export function patchBusinessSaveCaches(
   queryClient: QueryClient,
@@ -55,5 +55,17 @@ export function patchBusinessSaveCaches(
   }
   queryClient.setQueryData<BusinessItemDAO | null>(["business", businessId], (prev) =>
     prev ? { ...prev, ...patch } : prev,
+  );
+}
+
+/** Keeps follow state in step across the search tabs, which each render their own cards. */
+export function patchBusinessSearchFollow(
+  queryClient: QueryClient,
+  businessId: string,
+  isFollowed: boolean,
+) {
+  queryClient.setQueriesData<InfiniteData<BusinessPage>>(
+    { queryKey: ["business-search"] },
+    (prev) => applyBusinessPatchToPages(prev, businessId, { is_followed: isFollowed }),
   );
 }

@@ -13,18 +13,19 @@ import { AppRefreshControl } from "@/components/ui/AppRefreshControl";
 import { ListCardDetailed } from "@/components/ui/ListCardDetailed";
 import { PicksMasonryGrid } from "@/components/ui/PicksMasonryGrid";
 import { CollectionsGrid } from "@/components/PageComponents/Collections/CollectionsGrid";
+import { BusinessCardDetailed } from "@/components/ui/BusinessCardDetailed";
 import { PeopleCard } from "@/components/PageComponents/People/PeopleCard";
 import { SearchResultsLayout } from "@/components/PageComponents/Search/SearchResultsLayout";
 import { usePicksSearch } from "@/hooks/usePicksSearch";
 import { useListSearch } from "@/hooks/useListSearch";
 import { useCollectionSearch } from "@/hooks/useCollectionSearch";
 import { usePeopleSearch } from "@/hooks/usePeopleSearch";
+import { useBusinessSearch } from "@/hooks/useBusinessSearch";
+import type { SearchResultCountKind } from "@/stores/useSearchChromeStore";
 import { getPreviewItems, shouldShowSeeAll } from "@/utils/searchPreview";
 
-type SearchAllTabId = "picks" | "lists" | "collections" | "people";
-
 interface SearchAllProps {
-  onSeeAll: (tabId: SearchAllTabId) => void;
+  onSeeAll: (tabId: SearchResultCountKind) => void;
 }
 
 function SectionHeader({
@@ -67,6 +68,7 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
   const listsSearch = useListSearch();
   const collectionsSearch = useCollectionSearch();
   const peopleSearch = usePeopleSearch();
+  const businessSearch = useBusinessSearch();
 
   const previewPicks = useMemo(
     () => getPreviewItems(picksSearch.picks),
@@ -80,6 +82,10 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
     () => getPreviewItems(collectionsSearch.collections),
     [collectionsSearch.collections],
   );
+  const previewBusinesses = useMemo(
+    () => getPreviewItems(businessSearch.businesses),
+    [businessSearch.businesses],
+  );
   const previewPeople = useMemo(
     () => getPreviewItems(peopleSearch.people),
     [peopleSearch.people],
@@ -89,16 +95,19 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
     (picksSearch.isPending ||
       listsSearch.isPending ||
       collectionsSearch.isPending ||
+      businessSearch.isPending ||
       peopleSearch.isPending) &&
     picksSearch.picks.length === 0 &&
     listsSearch.lists.length === 0 &&
     collectionsSearch.collections.length === 0 &&
+    businessSearch.businesses.length === 0 &&
     peopleSearch.people.length === 0;
 
   const error =
     picksSearch.error &&
     listsSearch.error &&
     collectionsSearch.error &&
+    businessSearch.error &&
     peopleSearch.error
       ? picksSearch.error
       : null;
@@ -107,12 +116,14 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
     picksSearch.picks.length > 0 ||
     listsSearch.lists.length > 0 ||
     collectionsSearch.collections.length > 0 ||
+    businessSearch.businesses.length > 0 ||
     peopleSearch.people.length > 0;
 
   const handleRetry = () => {
     void picksSearch.refetch();
     void listsSearch.refetch();
     void collectionsSearch.refetch();
+    void businessSearch.refetch();
     void peopleSearch.refetch();
   };
 
@@ -129,6 +140,7 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
         picksSearch.isFetching ||
         listsSearch.isFetching ||
         collectionsSearch.isFetching ||
+        businessSearch.isFetching ||
         peopleSearch.isFetching
       }
       isPending={isPending}
@@ -204,6 +216,24 @@ export function SearchAll({ onSeeAll }: SearchAllProps) {
                   onSeeAll={() => onSeeAll("collections")}
                 />
                 <CollectionsGrid collections={previewCollections} />
+              </View>
+            ) : null}
+
+            {previewBusinesses.length > 0 ? (
+              <View className="gap-3">
+                <SectionHeader
+                  title={t("search.tabs.businesses")}
+                  totalCount={businessSearch.totalCount}
+                  onSeeAll={() => onSeeAll("businesses")}
+                />
+                {previewBusinesses.map((business) => (
+                  <BusinessCardDetailed
+                    key={business.id}
+                    business={business}
+                    viewOrigin="search"
+                    onFollowChange={businessSearch.setFollowed}
+                  />
+                ))}
               </View>
             ) : null}
 

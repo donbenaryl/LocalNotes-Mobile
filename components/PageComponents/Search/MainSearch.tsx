@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { usePathname, useRouter, type Href } from "expo-router";
-import { Building2, FolderOpen, LayoutGrid, List, Users } from "lucide-react-native";
+import {
+  Building2,
+  FolderOpen,
+  LayoutGrid,
+  List,
+  Store,
+  Users,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Tabs, type TabItem } from "@/components/ui/Tabs";
 import { type SectionPagerPage } from "@/components/ui/SectionPager";
@@ -13,9 +20,13 @@ import { SearchPicks } from "@/components/PageComponents/Search/SearchPicks/Sear
 import { SearchLists } from "@/components/PageComponents/Search/SearchLists/SearchLists";
 import { SearchCollections } from "@/components/PageComponents/Search/SearchCollections/SearchCollections";
 import { SearchResultsStage } from "@/components/PageComponents/Search/SearchResultsStage";
+import { SearchBusinesses } from "@/components/PageComponents/Search/SearchBusinesses/SearchBusinesses";
 import { SearchPeople } from "@/components/PageComponents/Search/SearchPeople/SearchPeople";
 import { PickDetailModal } from "@/components/PageComponents/Profile/PickDetailModal";
-import { useSearchChromeStore } from "@/stores/useSearchChromeStore";
+import {
+  type SearchResultCountKind,
+  useSearchChromeStore,
+} from "@/stores/useSearchChromeStore";
 import { useSearchStore } from "@/stores/useSearchStore";
 import { useSectionRouteStore } from "@/stores/useSectionRouteStore";
 import { resolveSectionTabFromPathname } from "@/utils/sectionTabSync";
@@ -33,7 +44,14 @@ interface SearchTabItem extends TabItem {
 }
 
 /** Sub-tab order — shared by the tab bar, the pager and the highlight index. */
-const TAB_ORDER = ["all", "picks", "lists", "collections", "people"] as const;
+const TAB_ORDER = [
+  "all",
+  "picks",
+  "lists",
+  "collections",
+  "businesses",
+  "people",
+] as const;
 
 function tabIndex(tabId: string): number {
   return Math.max(0, TAB_ORDER.findIndex((id) => id === tabId));
@@ -45,6 +63,7 @@ const TAB_HREFS: Record<string, Href> = {
   picks: "/(app)/(tabs)/search/picks",
   lists: "/(app)/(tabs)/search/lists",
   collections: "/(app)/(tabs)/search/collections",
+  businesses: "/(app)/(tabs)/search/businesses",
   people: "/(app)/(tabs)/search/people",
 };
 
@@ -53,6 +72,7 @@ const CHROME_STYLE = { zIndex: 10 } as const;
 
 function getActiveTab(pathname: string): string {
   if (pathname.includes("/people")) return "people";
+  if (pathname.includes("/businesses")) return "businesses";
   if (pathname.includes("/collections")) return "collections";
   if (pathname.includes("/lists")) return "lists";
   if (pathname.includes("/picks")) return "picks";
@@ -75,33 +95,30 @@ export default function MainSearch() {
     highlightIndex.set(tabIndex(activeTab));
   }, [activeTab, highlightIndex]);
 
-  useEffect(() => {
-    const lastHref = useSectionRouteStore.getState().lastHrefBySection.search;
-    setActiveTab((current) => {
-      const tab = resolveSectionTabFromPathname({
-        pathname,
-        sectionSegment: "/search",
-        defaultTabId: "all",
-        getActiveTabFromPathname: getActiveTab,
-        lastHref,
-        currentActiveTab: current,
-      });
-      return tab ?? current;
+  // Adjusted during render (not in an effect) so a stale tab is never painted.
+  const [syncedPathname, setSyncedPathname] = useState<string | null>(null);
+  if (syncedPathname !== pathname) {
+    setSyncedPathname(pathname);
+    const tab = resolveSectionTabFromPathname({
+      pathname,
+      sectionSegment: "/search",
+      defaultTabId: "all",
+      getActiveTabFromPathname: getActiveTab,
+      lastHref: useSectionRouteStore.getState().lastHrefBySection.search,
+      currentActiveTab: activeTab,
     });
-  }, [pathname]);
+    if (tab) setActiveTab(tab);
+  }
 
   // Re-tapping the active footer tab resets to the first sub-tab — see MainHome.
   const resetToken = useSectionRouteStore(
     (s) => s.sectionResetTokens.search ?? 0,
   );
-  const didMountRef = useRef(false);
-  useEffect(() => {
-    if (!didMountRef.current) {
-      didMountRef.current = true;
-      return;
-    }
+  const [seenResetToken, setSeenResetToken] = useState(resetToken);
+  if (seenResetToken !== resetToken) {
+    setSeenResetToken(resetToken);
     setActiveTab("all");
-  }, [resetToken]);
+  }
 
   const locationMode = useSearchStore((s) => s.locationMode);
   const setLocationMode = useSearchStore((s) => s.setLocationMode);
@@ -118,17 +135,12 @@ export default function MainSearch() {
     resultCounts.picks +
     resultCounts.lists +
     resultCounts.collections +
+    resultCounts.businesses +
     resultCounts.people;
   const activeResultCount =
     activeTab === "all"
       ? allResultCount
-      : activeTab === "picks"
-        ? resultCounts.picks
-        : activeTab === "lists"
-          ? resultCounts.lists
-          : activeTab === "collections"
-            ? resultCounts.collections
-            : resultCounts.people;
+      : resultCounts[activeTab as SearchResultCountKind];
 
   const { cityLabel: detectedCityLabel, isLoading: isLocationLoading } =
     useHomeLocationLabel();
@@ -167,6 +179,13 @@ export default function MainSearch() {
         href: TAB_HREFS.collections,
       },
       {
+        id: "businesses",
+        label: t("search.tabs.businesses"),
+        stat: resultCounts.businesses,
+        icon: Store,
+        href: TAB_HREFS.businesses,
+      },
+      {
         id: "people",
         label: t("search.tabs.people"),
         stat: resultCounts.people,
@@ -180,11 +199,12 @@ export default function MainSearch() {
       resultCounts.picks,
       resultCounts.lists,
       resultCounts.collections,
+      resultCounts.businesses,
       resultCounts.people,
     ],
   );
 
-  const handleSeeAll = useCallback((tabId: "picks" | "lists" | "collections" | "people") => {
+  const handleSeeAll = useCallback((tabId: SearchResultCountKind) => {
     setActiveTab(tabId);
   }, []);
 
@@ -201,6 +221,11 @@ export default function MainSearch() {
         id: "collections",
         href: TAB_HREFS.collections,
         render: () => <SearchCollections />,
+      },
+      {
+        id: "businesses",
+        href: TAB_HREFS.businesses,
+        render: () => <SearchBusinesses />,
       },
       {
         id: "people",
@@ -298,6 +323,7 @@ export default function MainSearch() {
               activeTab === "picks"
             }
             showLocationFilter={activeTab !== "people"}
+            distanceOnly={activeTab === "businesses"}
           />
         </View>
       </View>

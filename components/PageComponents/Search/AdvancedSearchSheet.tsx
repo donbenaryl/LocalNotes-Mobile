@@ -38,6 +38,8 @@ interface AdvancedSearchSheetProps {
   showVibeFilter?: boolean;
   /** Distance does not apply to the People tab. */
   showDistanceFilter?: boolean;
+  /** Offers distance alone and leaves every other stored filter untouched. */
+  distanceOnly?: boolean;
 }
 
 export function AdvancedSearchSheet({
@@ -48,6 +50,7 @@ export function AdvancedSearchSheet({
   histogramFilters,
   showVibeFilter = true,
   showDistanceFilter = true,
+  distanceOnly = false,
 }: AdvancedSearchSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -63,7 +66,8 @@ export function AdvancedSearchSheet({
 
   const [draftVibes, setDraftVibes] = useState<string[]>(selectedVibes);
   const matchDraft = useMatchDraft({
-    isActive: isVisible,
+    // Inactive skips the match histogram request.
+    isActive: isVisible && !distanceOnly,
     initialThreshold: matchThreshold,
     initialPriorities: matchPriorities,
     histogramSurface,
@@ -111,15 +115,24 @@ export function AdvancedSearchSheet({
 
   const { reset: resetMatchDraft } = matchDraft;
   const handleReset = useCallback(() => {
+    if (distanceOnly) {
+      setDraftDistance(null);
+      return;
+    }
     setDraftVibes([]);
     resetMatchDraft();
     setDraftDistance(null);
     setDraftCategories([]);
     setDraftFollowingOnly(false);
     setDraftSort("best");
-  }, [resetMatchDraft]);
+  }, [distanceOnly, resetMatchDraft]);
 
   const handleApply = useCallback(() => {
+    if (distanceOnly) {
+      useSearchStore.setState({ distanceMiles: draftDistance });
+      onClose();
+      return;
+    }
     // Single store write avoids cascading header/query re-renders mid-modal dismiss.
     const nextPriorities: MatchPriorities = matchDraft.localPriorities;
     if (showVibeFilter) void recordVibeUsage(draftVibes);
@@ -142,6 +155,7 @@ export function AdvancedSearchSheet({
     draftCategories,
     draftFollowingOnly,
     draftSort,
+    distanceOnly,
     onClose,
   ]);
 
@@ -196,7 +210,7 @@ export function AdvancedSearchSheet({
         }}
         keyboardShouldPersistTaps="handled"
       >
-        {showVibeFilter ? (
+        {showVibeFilter && !distanceOnly ? (
           <View className="mb-6">
             <SectionLabel label={t("search.filters.vibe")} className="mb-3" />
             <VibeFilter
@@ -209,9 +223,11 @@ export function AdvancedSearchSheet({
           </View>
         ) : null}
 
-        <View className="mb-6">
-          <MatchThresholdBody draft={matchDraft} showHeader={false} />
-        </View>
+        {distanceOnly ? null : (
+          <View className="mb-6">
+            <MatchThresholdBody draft={matchDraft} showHeader={false} />
+          </View>
+        )}
 
         {showDistanceFilter ? (
           <>
@@ -237,45 +253,49 @@ export function AdvancedSearchSheet({
           </>
         ) : null}
 
-        <SectionLabel label={t("search.filters.categories")} className="mb-3" />
-        <View className="mb-6 flex-row flex-wrap gap-2">
-          {categories.map((category) => (
-            <CategoryChip
-              key={category.id}
-              label={category.name}
-              isSelected={draftCategories.includes(category.id)}
-              onPress={() => handleToggleCategory(category.id)}
+        {distanceOnly ? null : (
+          <>
+            <SectionLabel label={t("search.filters.categories")} className="mb-3" />
+            <View className="mb-6 flex-row flex-wrap gap-2">
+              {categories.map((category) => (
+                <CategoryChip
+                  key={category.id}
+                  label={category.name}
+                  isSelected={draftCategories.includes(category.id)}
+                  onPress={() => handleToggleCategory(category.id)}
+                />
+              ))}
+            </View>
+
+            <SectionLabel label={t("search.filters.trusted")} className="mb-3" />
+            <View className="mb-6 flex-row items-center justify-between gap-3 rounded-xl border border-gray-200 bg-card px-3 py-3 dark:border-dk-border dark:bg-dk-card">
+              <View className="flex-1 pr-2">
+                <Text className="font-geist-semibold text-sm text-ink dark:text-dk-text">
+                  {t("search.filters.trustedTitle")}
+                </Text>
+                <Text className="mt-0.5 font-geist text-xs text-gray-500 dark:text-dk-muted">
+                  {t("search.filters.trustedHelp")}
+                </Text>
+              </View>
+              <SwitchToggle
+                value={draftFollowingOnly}
+                onChange={setDraftFollowingOnly}
+              />
+            </View>
+
+            <SectionLabel label={t("search.filters.sort")} className="mb-3" />
+            <Toggle
+              value={draftSort}
+              onChange={setDraftSort}
+              fullWidth
+              options={[
+                { value: "best", label: t("search.filters.sortBest") },
+                { value: "nearest", label: t("search.filters.sortNearest") },
+                { value: "newest", label: t("search.filters.sortNewest") },
+              ]}
             />
-          ))}
-        </View>
-
-        <SectionLabel label={t("search.filters.trusted")} className="mb-3" />
-        <View className="mb-6 flex-row items-center justify-between gap-3 rounded-xl border border-gray-200 bg-card px-3 py-3 dark:border-dk-border dark:bg-dk-card">
-          <View className="flex-1 pr-2">
-            <Text className="font-geist-semibold text-sm text-ink dark:text-dk-text">
-              {t("search.filters.trustedTitle")}
-            </Text>
-            <Text className="mt-0.5 font-geist text-xs text-gray-500 dark:text-dk-muted">
-              {t("search.filters.trustedHelp")}
-            </Text>
-          </View>
-          <SwitchToggle
-            value={draftFollowingOnly}
-            onChange={setDraftFollowingOnly}
-          />
-        </View>
-
-        <SectionLabel label={t("search.filters.sort")} className="mb-3" />
-        <Toggle
-          value={draftSort}
-          onChange={setDraftSort}
-          fullWidth
-          options={[
-            { value: "best", label: t("search.filters.sortBest") },
-            { value: "nearest", label: t("search.filters.sortNearest") },
-            { value: "newest", label: t("search.filters.sortNewest") },
-          ]}
-        />
+          </>
+        )}
       </ScrollView>
     </Modal>
   );

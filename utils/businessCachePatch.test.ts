@@ -1,9 +1,11 @@
-import type { InfiniteData } from "@tanstack/react-query";
+import { type InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { BusinessItemDAO } from "@/http/business-api/types";
 import {
   applyBusinessPatch,
   applyBusinessPatchToPages,
   nextBusinessSaveState,
+  patchBusinessSaveCaches,
+  patchBusinessSearchFollow,
 } from "./businessCachePatch";
 
 const biz = (id: string, save_count = 0): BusinessItemDAO =>
@@ -52,5 +54,41 @@ describe("applyBusinessPatchToPages", () => {
 
   it("passes undefined through", () => {
     expect(applyBusinessPatchToPages(undefined, "a", { save_count: 1 })).toBeUndefined();
+  });
+});
+
+describe("patchBusinessSearchFollow", () => {
+  it("updates follow state in cached business search pages", () => {
+    const queryClient = new QueryClient();
+    const key = ["business-search", "coffee"];
+    queryClient.setQueryData(key, {
+      pages: [{ businesses: [biz("a")], next: null }],
+      pageParams: [1],
+    });
+
+    patchBusinessSearchFollow(queryClient, "a", true);
+
+    const data =
+      queryClient.getQueryData<InfiniteData<{ businesses: BusinessItemDAO[] }>>(key);
+    expect(data?.pages[0].businesses[0].is_followed).toBe(true);
+    queryClient.clear();
+  });
+});
+
+describe("patchBusinessSaveCaches", () => {
+  it("updates save state in cached business search pages", () => {
+    const queryClient = new QueryClient();
+    const key = ["business-search", "coffee"];
+    queryClient.setQueryData(key, {
+      pages: [{ businesses: [biz("a")], next: null }],
+      pageParams: [1],
+    });
+
+    patchBusinessSaveCaches(queryClient, "a", { is_saved: true, save_count: 1 });
+
+    const data =
+      queryClient.getQueryData<InfiniteData<{ businesses: BusinessItemDAO[] }>>(key);
+    expect(data?.pages[0].businesses[0]).toMatchObject({ is_saved: true, save_count: 1 });
+    queryClient.clear();
   });
 });
