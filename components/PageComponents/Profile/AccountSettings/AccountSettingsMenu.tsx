@@ -20,6 +20,7 @@ import {
   Sun,
   Trash2,
   User,
+  UserRound,
 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -34,6 +35,9 @@ import { useThemeStore } from '@/stores/useThemeStore';
 import { useReviewConnections } from '@/hooks/useProfileReviews';
 import { toast } from '@/components/ui/Toast';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
+import { useDowngradeStatus } from '@/hooks/useDowngradeAccount';
+import { hydrateUserProfile } from '@/services/authBootstrap';
+import { formatDowngradeDate } from '@/utils/downgrade';
 import { DELETE_CONFIRM_WORD } from '@/utils/deleteAccount';
 import { performSessionCleanup } from '@/utils/sessionCleanup';
 import { isBusinessAccountType } from '@/utils/businessAccount';
@@ -42,6 +46,7 @@ import { DeleteAccountModal } from './DeleteAccountModal';
 import { SettingsNavRow } from './SettingsNavRow';
 import { SettingsSection } from './SettingsSection';
 import { SettingsSwitchRow } from './SettingsSwitchRow';
+import { SwitchToIndividualModal } from './SwitchToIndividualModal';
 import { isBiometricHardwareAvailable } from '@/services/biometricAuth';
 
 export default function AccountSettingsMenu() {
@@ -59,6 +64,7 @@ export default function AccountSettingsMenu() {
   const setBiometricEnabled = useBiometricStore((s) => s.setEnabled);
   const enableBiometricWithPrompt = useBiometricStore((s) => s.enableWithPrompt);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [downgradeModalVisible, setDowngradeModalVisible] = useState(false);
   const [homeLocationModalVisible, setHomeLocationModalVisible] = useState(false);
 
   useEffect(() => {
@@ -101,6 +107,18 @@ export default function AccountSettingsMenu() {
   const canClaimBusiness = isBusinessAccountType(accountType);
   const canConvertToBusiness = Boolean(accountType) && !canClaimBusiness;
   const canAddAnotherBusiness = canClaimBusiness;
+  const { data: downgradeStatus } = useDowngradeStatus(canClaimBusiness);
+  const isDowngradePending = downgradeStatus?.status === 'pending';
+  const downgradeDate = formatDowngradeDate(downgradeStatus?.effective_date, locale);
+
+  // A scheduled downgrade finishes server-side; bring the session up to date.
+  const isSessionStale =
+    profile?.account_type !== undefined &&
+    !isBusinessAccountType(profile.account_type) &&
+    isBusinessAccountType(authAccountType ?? undefined);
+  useEffect(() => {
+    if (isSessionStale) void hydrateUserProfile(queryClient);
+  }, [isSessionStale, queryClient]);
   const { data: reviewConnections = [] } = useReviewConnections();
   const connectedSummary = reviewConnections
     .filter((p) => p.connected)
@@ -288,6 +306,20 @@ export default function AccountSettingsMenu() {
               onPress={() =>
                 router.push('/(app)/(stack)/claim-business')
               }
+            />
+          ) : null}
+          {canClaimBusiness ? (
+            <SettingsNavRow
+              icon={UserRound}
+              title={t('accountSettings.downgrade.title')}
+              subtitle={
+                !isDowngradePending
+                  ? t('accountSettings.downgrade.rowSub')
+                  : downgradeDate
+                    ? t('accountSettings.downgrade.rowPending', { date: downgradeDate })
+                    : t('accountSettings.downgrade.rowPendingNoDate')
+              }
+              onPress={() => setDowngradeModalVisible(true)}
               isLast
             />
           ) : null}
@@ -346,6 +378,13 @@ export default function AccountSettingsMenu() {
         onClose={() => setDeleteModalVisible(false)}
         onConfirm={handleConfirmDeleteAccount}
         isLoading={isDeletingAccount}
+        hasPassword={profile?.has_password}
+      />
+
+      <SwitchToIndividualModal
+        visible={downgradeModalVisible}
+        onClose={() => setDowngradeModalVisible(false)}
+        status={downgradeStatus}
         hasPassword={profile?.has_password}
       />
 

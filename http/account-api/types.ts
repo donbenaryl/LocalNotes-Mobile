@@ -175,6 +175,21 @@ export interface completeOnboardingIndividualDTO {
 
 export type completeOnboardingDTO = completeOnboardingIndividualDTO | FormData;
 
+export type DowngradeStatusDAO = {
+  /** `completed` means the account is already individual. */
+  status: 'none' | 'pending' | 'completed';
+  requested_at: string | null;
+  /** Null when nothing is paid for, or the end date isn't known. */
+  effective_date: string | null;
+  pending_items: {
+    type: 'insights' | 'offer' | 'spotlight';
+    name: string;
+    ends_at: string | null;
+  }[];
+  /** Businesses that will become unclaimed. */
+  businesses: string[];
+};
+
 export type DeleteAccountDTO = { confirm: string; password?: string };
 export interface topCreatorItem {
   id: string;

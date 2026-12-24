@@ -39,6 +39,9 @@ export async function syncSessionFromProfile(
     if (queryClient && businessInfo?.id) {
       queryClient.setQueryData(['business-info', businessInfo.id], businessInfo);
     }
+  } else {
+    // A downgrade can finish while the app holds business data from earlier.
+    useBusinessStore.getState().reset();
   }
 
   if (queryClient) {

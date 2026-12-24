@@ -473,6 +473,31 @@ const en = {
   },
   accountSettings: {
     title: 'Settings',
+    downgrade: {
+      title: 'Switch to individual account',
+      rowSub: 'Give up your business tools',
+      rowPending: 'Switching on {{date}}',
+      rowPendingNoDate: 'Switching when your paid period ends',
+      message:
+        'You will lose your business tools. Your picks and lists stay. Offers and ads stop, and staff lose access.',
+      unclaimed: 'These businesses will become unclaimed: {{names}}',
+      waitsUntil:
+        'Renewal will be turned off. Your account stays a business account and switches on {{date}}.',
+      waitsNoDate:
+        'Renewal will be turned off. Your account stays a business account until your paid period ends.',
+      pendingOn: 'Your account switches to individual on {{date}}. Renewal is off.',
+      pendingNoDate:
+        'Your account switches to individual when your paid period ends. Renewal is off.',
+      passwordLabel: 'Enter your password to confirm',
+      confirm: 'Switch account',
+      keep: 'Keep business account',
+      manageBilling: 'Turn renewal back on (web)',
+      openWebError: 'Could not open the web page.',
+      scheduled: 'Your switch is scheduled.',
+      completed: 'You now have an individual account.',
+      withdrawn: 'Switch canceled. Renewal stays off.',
+      failed: 'Could not update your account. Please try again.',
+    },
     edit: 'Edit',
     sections: {
       account: 'Account',

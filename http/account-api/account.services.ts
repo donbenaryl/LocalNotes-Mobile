@@ -1,12 +1,12 @@
 import { AppHttpService } from "..";
 import type { RNFile, ViewTrackingDTO } from "../types";
 import type {
+  DowngradeStatusDAO,
   profileItemDAO,
   SharedByMeDAO,
   SharedEntityType,
   SharedWithMeDAO,
   UserProfileData,
-  topCreatorDAO,
   topCreatorItem,
   newCreatorItem,
   searchUserDTO,
@@ -57,6 +57,25 @@ class AccountService extends AppHttpService {
       method: "delete",
       path: "/delete-account",
       body: dto,
+    });
+  }
+  async getDowngradeStatus() {
+    return await this.SendRequest<DowngradeStatusDAO>({
+      method: "get",
+      path: "/downgrade-to-individual",
+    });
+  }
+  async downgradeToIndividual(dto: { password?: string }) {
+    return await this.SendRequest<DowngradeStatusDAO, { password?: string }>({
+      method: "post",
+      path: "/downgrade-to-individual",
+      body: dto,
+    });
+  }
+  async withdrawDowngrade() {
+    return await this.SendRequest<DowngradeStatusDAO>({
+      method: "delete",
+      path: "/downgrade-to-individual",
     });
   }
   async completeOnboarding(dto: completeOnboardingDTO) {
