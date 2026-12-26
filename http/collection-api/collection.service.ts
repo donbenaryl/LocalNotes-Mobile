@@ -14,6 +14,7 @@ import type {
   DiscoverCollectionsQuery,
   MoveCollectionItemDTO,
   MyCollectionsQuery,
+  ProfileCollectionsQuery,
   UpdateCollectionDTO,
 } from "./types";
 
@@ -23,7 +24,7 @@ class AccountCollectionsService extends AppHttpService {
     super({ baseURL: "/accounts" });
   }
 
-  async fetchProfileCollections(userId: string, query: CollectionPageQuery = {}) {
+  async fetchProfileCollections(userId: string, query: ProfileCollectionsQuery = {}) {
     return await this.SendRequest<CollectionDAO[]>({
       method: "get",
       path: `/${userId}/collections/`,
@@ -56,7 +57,7 @@ class CollectionService extends AppHttpService {
     });
   }
 
-  async fetchProfileCollections(userId: string, query: CollectionPageQuery = {}) {
+  async fetchProfileCollections(userId: string, query: ProfileCollectionsQuery = {}) {
     return await this.accountCollections.fetchProfileCollections(userId, query);
   }
 

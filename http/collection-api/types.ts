@@ -13,6 +13,9 @@ export const COLLECTION_NAME_MAX_LENGTH = 30;
 /** Max description length; matches the list intro note. */
 export const COLLECTION_DESCRIPTION_MAX_LENGTH = 280;
 
+/** Home, Search and profiles hide other people's collections with fewer items than this. */
+export const COLLECTION_FEED_MIN_ITEMS = 2;
+
 /** Max nesting depth (Phase 0.3): root = 1. */
 export const COLLECTION_MAX_DEPTH = 3;
 
@@ -91,6 +94,11 @@ export interface CollectionPageQuery {
   page?: number;
 }
 
+export interface ProfileCollectionsQuery extends CollectionPageQuery {
+  /** Hide other people's collections with fewer visible items (never the viewer's own). */
+  min_items?: number;
+}
+
 export interface MembershipQuery extends CollectionPageQuery {
   /** A collection id for its children, or `root` for top-level only. */
   parent?: string;
@@ -113,6 +121,8 @@ export interface DiscoverCollectionsQuery extends CollectionPageQuery {
   include_own?: boolean;
   /** With a location filter, also list collections without any located content, after the matches. */
   include_unlocated?: boolean;
+  /** Hide other people's collections with fewer visible items (never the viewer's own). */
+  min_items?: number;
 }
 
 export interface CreateCollectionDTO {

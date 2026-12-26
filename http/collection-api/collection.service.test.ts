@@ -32,9 +32,9 @@ describe("collectionService", () => {
   });
 
   it("fetches profile collections under /accounts", async () => {
-    await collectionService.fetchProfileCollections("u1", { page: 1 });
+    await collectionService.fetchProfileCollections("u1", { page: 1, min_items: 2 });
     expect(mockSendRequest).toHaveBeenCalledWith({
-      base: "/accounts", method: "get", path: "/u1/collections/", query: { page: 1 },
+      base: "/accounts", method: "get", path: "/u1/collections/", query: { page: 1, min_items: 2 },
     });
   });
 
